@@ -49,7 +49,7 @@ export interface Template {
 export interface WeightEntry {
   date: string // YYYY-MM-DD
   kg: number
-  source?: 'screenshot' | 'fitnotes' | 'app'
+  source?: 'screenshot' | 'fitnotes' | 'app' | 'health'
 }
 
 export const MEASURE_FIELDS = [

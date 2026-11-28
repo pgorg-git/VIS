@@ -1,4 +1,5 @@
 import { kcalTarget } from './nutrition'
+import type { HealthDay } from './health'
 import type { FoodEntry, Phase, WeightEntry } from './types'
 
 /**
@@ -6,6 +7,11 @@ import type { FoodEntry, Phase, WeightEntry } from './types'
  * expenditure comes from what was eaten and how the smoothed weight moved:
  *   expenditure = average intake − (trend change × 7700 kcal/kg) / days
  * and the new target is that plus / minus what the phase's pace needs.
+ *
+ * With a health app (steps + active calories): the measured expenditure is the
+ * average over the 3 weeks. If the last 7 days were more or less active than
+ * that average, the target follows: half of the difference in active calories
+ * goes on top (or comes off) – movement trackers overestimate, so not all of it.
  */
 
 const DAY = 864e5
@@ -53,11 +59,13 @@ export interface Checkin {
   target: number
   current: number | null
   phase: Phase
+  /** from the health app; null without one */
+  activity: { steps: number; activeKcal: number; recentSteps: number; recentKcal: number; adjust: number } | null
 }
 export type CheckinResult = Checkin | { ok: false; reason: 'phase' | 'food' | 'weight'; have: number; need: number }
 
 /** The check-in from the last 3 weeks (today not counted, it's still open). */
-export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], phases: Phase[], today: string): CheckinResult {
+export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], phases: Phase[], today: string, health: HealthDay[] = []): CheckinResult {
   const phase = [...phases].sort((a, b) => a.start.localeCompare(b.start)).reverse().find((p) => p.start <= today)
   if (!phase) return { ok: false, reason: 'phase', have: 0, need: 1 }
   const end = iso(t(today) - DAY)
@@ -77,10 +85,23 @@ export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], pha
   const intake = full.reduce((n, [, k]) => n + k, 0) / full.length
   const expenditure = intake - ((b - a) * 7700) / days
   const pace = PACE[phase.type]
-  const target = Math.round((expenditure + (b * pace * 7700) / 7) / 50) * 50
+  // activity: window average vs. the last 7 days (needs 10+ days in the window and 5+ recent ones)
+  const act = (from: string) => health.filter((h) => h.date >= from && h.date <= end && (h.steps > 0 || h.activeKcal > 0))
+  const win = act(start), recent = act(iso(t(today) - 7 * DAY))
+  const avg = (xs: HealthDay[], k: 'steps' | 'activeKcal') => xs.reduce((n, h) => n + h[k], 0) / xs.length
+  const activity = win.length >= 10 && recent.length >= 5
+    ? (() => {
+        const steps = avg(win, 'steps'), activeKcal = avg(win, 'activeKcal')
+        const recentSteps = avg(recent, 'steps'), recentKcal = avg(recent, 'activeKcal')
+        // half of the change, at most ±300 kcal
+        const adjust = Math.max(-300, Math.min(300, (recentKcal - activeKcal) * 0.5))
+        return { steps: Math.round(steps), activeKcal: Math.round(activeKcal), recentSteps: Math.round(recentSteps), recentKcal: Math.round(recentKcal), adjust: Math.round(adjust / 10) * 10 }
+      })()
+    : null
+  const target = Math.round((expenditure + (activity?.adjust ?? 0) + (b * pace * 7700) / 7) / 50) * 50
   return {
     ok: true, expenditure: Math.round(expenditure / 10) * 10, intake: Math.round(intake), days: full.length,
-    trendNow: b, perWeek: ((b - a) / days) * 7, pace, target, current: kcalTarget(phases, today), phase,
+    trendNow: b, perWeek: ((b - a) / days) * 7, pace, target, current: kcalTarget(phases, today), phase, activity,
   }
 }
 

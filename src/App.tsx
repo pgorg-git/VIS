@@ -6,6 +6,7 @@ import { Paywall } from './components/Paywall'
 import { loadOverrides } from './foodCorrections'
 import { Onboarding, onboarded, setOnboarded } from './components/Onboarding'
 import { Welcome } from './components/Welcome'
+import { HealthSync } from './components/HealthSync'
 import { Icon, Tap, Toast } from './components/ui'
 import { getLang, t } from './i18n'
 import { haptic } from './lib'
@@ -151,6 +152,7 @@ function Shell() {
         {paywall && <Paywall reason={paywall.reason} onClose={() => setPaywall(false)} />}
         {intro && <Onboarding onClose={() => setIntro(false)} toast={setToast} />}
         <Welcome />
+        <HealthSync />
         <FriendsSync />
       </div>
     </NavCtx.Provider>
