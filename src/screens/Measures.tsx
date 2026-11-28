@@ -92,7 +92,8 @@ export function Measures() {
 
 function stripDate(m?: Measurement): Partial<Measurement> {
   if (!m) return {}
-  const { date: _date, ...rest } = m
+  const rest: Partial<Measurement> = { ...m }
+  delete rest.date
   return rest
 }
 

@@ -16,6 +16,8 @@ export function PushupCounter({ onDone, onClose }: { onDone: (reps: number) => v
   const [dist, setDist] = useState<{ meters: number; down: boolean; tracking: boolean }>({ meters: 0, down: false, tracking: false })
   const [err, setErr] = useState('')
   const stopRef = useRef<(() => Promise<number>) | null>(null)
+  /** false once the counter is closed – a camera that only starts afterwards is stopped right away */
+  const open = useRef(true)
   const range = useRef({ lo: 0.12, hi: 0.5 })
 
   const begin = () => {
@@ -37,13 +39,19 @@ export function PushupCounter({ onDone, onClose }: { onDone: (reps: number) => v
           }
           setDist(d)
         },
-      ).then((stop) => { stopRef.current = stop }).catch((e) => { setErr(String((e as Error).message ?? e)); setPhase('ready') })
+      ).then((stop) => {
+        if (open.current) stopRef.current = stop
+        else void stop() // closed while the camera was still starting
+      }).catch((e) => { setErr(String((e as Error).message ?? e)); setPhase('ready') })
       return
     }
     const id = setTimeout(() => { setLeft((x) => x - 1); haptic() }, 1000)
     return () => clearTimeout(id)
   }, [phase, left])
-  useEffect(() => () => { stopRef.current?.() }, [])
+  useEffect(() => {
+    open.current = true
+    return () => { open.current = false; void stopRef.current?.() }
+  }, [])
 
   const finish = async () => {
     const n = (await stopRef.current?.()) ?? reps
