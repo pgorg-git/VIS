@@ -11,6 +11,8 @@ export interface FriendStats {
   weekWorkouts: number
   totalWorkouts: number
   streakWeeks: number
+  /** days in a row with at least 70 % of the calorie target (0 without a phase) */
+  eatStreak?: number
   rank: string
   stars: number
   achievements: number
