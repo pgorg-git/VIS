@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { healthName, useActivity } from '../health'
 import { createPortal } from 'react-dom'
 import { foodAi } from '../foodAi'
 import { dec, t } from '../i18n'
@@ -64,19 +65,24 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
   const [err, setErr] = useState<string | null>(null)
   const [plan, setPlan] = useState<Plan | null>(null)
 
+  const health = useActivity()
   const data = useMemo(() => buildPlanData({
     settings: store.settings, weights: store.weights, measurements: store.measurements, phases: store.phases,
-    workouts: store.workouts, foodLog: store.foodLog, scores,
-  }), [store.settings, store.weights, store.measurements, store.phases, store.workouts, store.foodLog, scores])
+    workouts: store.workouts, foodLog: store.foodLog, scores, health, healthSource: healthName(),
+  }), [store.settings, store.weights, store.measurements, store.phases, store.workouts, store.foodLog, scores, health])
 
   const missing = !data.heightCm || !data.age || !data.sex
 
   const run = async () => {
     setErr(null)
-    if (!activity.trim()) { setErr(t('Beschreib kurz, wie aktiv du gerade bist.', 'Briefly describe how active you are right now.')); return }
+    // measured activity from the health app is enough on its own
+    const text = activity.trim() || (data.activity
+      ? t(`Laut ${data.activity.source}: im Schnitt ${data.activity.avgSteps} Schritte und ${data.activity.avgActiveKcal} aktive kcal pro Tag (letzte 4 Wochen).`, `According to ${data.activity.source}: on average ${data.activity.avgSteps} steps and ${data.activity.avgActiveKcal} active kcal per day (last 4 weeks).`)
+      : '')
+    if (!text) { setErr(t('Beschreib kurz, wie aktiv du gerade bist.', 'Briefly describe how active you are right now.')); return }
     setState('loading')
     try {
-      const d = await foodAi({ mode: 'plan', goal, activity, wish, data })
+      const d = await foodAi({ mode: 'plan', goal, activity: text, wish, data })
       const p = d as Plan
       if (!(p?.kcal > 0)) throw new Error(t('Kein Ergebnis – nochmal versuchen.', 'No result – please try again.'))
       // keep it sane whatever comes back
@@ -111,6 +117,11 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
             <label className="lbl">{t('Wie aktiv bist du gerade?', 'How active are you right now?')}</label>
             <textarea className="input plan-text" rows={3} value={activity} onChange={(e) => setActivity(e.target.value)}
               placeholder={t('z. B. 3× Gym, 2× Fußball (je 90 min), Bürojob, ca. 8000 Schritte', 'e.g. 3× gym, 2× football (90 min each), office job, about 8000 steps')} />
+            {data.activity && (
+              <div className="faint" style={{ fontSize: 12, margin: '-4px 2px 8px' }}>
+                {t(`Aus ${data.activity.source}: Ø ${fmtInt(data.activity.avgSteps)} Schritte · ${fmtInt(data.activity.avgActiveKcal)} aktive kcal pro Tag – fließt automatisch ein, Text ist optional.`, `From ${data.activity.source}: avg ${fmtInt(data.activity.avgSteps)} steps · ${fmtInt(data.activity.avgActiveKcal)} active kcal per day – used automatically, the text is optional.`)}
+              </div>
+            )}
             <label className="lbl">{t('Wunsch (optional)', 'Wish (optional)')}</label>
             <input className="input" value={wish} onChange={(e) => setWish(e.target.value)} placeholder={t('z. B. bis Juni, Zielgewicht 78 kg, eher langsam', 'e.g. by June, target weight 78 kg, rather slow')} />
 

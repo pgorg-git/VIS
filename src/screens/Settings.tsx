@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { HealthCard } from '../components/HealthCard'
 import { openOnboarding } from '../components/Onboarding'
 import { AiCreditCard } from '../components/AiCreditCard'
 import { CloudCard } from '../components/CloudCard'
@@ -141,6 +142,9 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
         on={store.settings.liveVolume !== false} set={(v) => store.saveSettings({ ...store.settings, liveVolume: v })} />
       <Toggle label={t('RIR erfassen', 'Track RIR')} sub={t('Wie viele Wiederholungen noch drin gewesen wären – für Fortgeschrittene', 'How many reps you had left – for advanced lifters')}
         on={!!store.settings.rir} set={(v) => store.saveSettings({ ...store.settings, rir: v })} />
+
+      <div className="section-title"><h2>{t('Gesundheits-Apps', 'Health apps')}</h2></div>
+      <HealthCard />
 
       <div className="section-title"><h2>Cloud</h2></div>
       <CloudCard toast={toast} />

@@ -1,3 +1,4 @@
+import { activityAverage, type HealthDay } from './health'
 import type { PhaseScore } from './phaseScore'
 import { avgCalories, calorieSteps, type FoodEntry, type Measurement, type Phase, type Settings, type WeightEntry, type Workout } from './types'
 
@@ -20,6 +21,8 @@ export interface PlanData {
   /** measured maintenance from phase calories (or logged food) and weight trend */
   measured: { kcal: number; weeks: number; basis: 'Essenslog' | 'Phasenkalorien'; avgIntake: number; kgPerWeek: number } | null
   workoutsPerWeek: number
+  /** measured by the health app (Apple Health / Health Connect), last 4 weeks; null without one */
+  activity: { source: string; days: number; avgSteps: number; avgActiveKcal: number; last7Steps: number | null; last7ActiveKcal: number | null } | null
   phases: { type: Phase['type']; start: string; weeks: number; avgKcal: number; kgPerWeek: number | null; pctPerWeek: number | null; current: boolean }[]
 }
 
@@ -39,7 +42,7 @@ function slope(pts: { x: number; y: number }[]) {
 
 export function buildPlanData(input: {
   settings: Settings; weights: WeightEntry[]; measurements: Measurement[]; phases: Phase[]
-  workouts: Workout[]; foodLog: FoodEntry[]; scores: PhaseScore[]
+  workouts: Workout[]; foodLog: FoodEntry[]; scores: PhaseScore[]; health?: HealthDay[]; healthSource?: string
 }): PlanData {
   const { settings, weights, measurements, phases, workouts, foodLog, scores } = input
   const now = Date.now()
@@ -108,7 +111,12 @@ export function buildPlanData(input: {
     kgPerWeek: s.rate, pctPerWeek: s.ratePct, current: s.current,
   }))
 
-  return { weightKg, heightCm, age, sex, bodyFatPct, muscleKg, bmr, bmrFormula, measured, workoutsPerWeek, phases: recent }
+  const a28 = activityAverage(input.health ?? [], 28)
+  const a7 = activityAverage(input.health ?? [], 7)
+  const activity = a28
+    ? { source: input.healthSource ?? 'Health', days: a28.days, avgSteps: a28.steps, avgActiveKcal: a28.activeKcal, last7Steps: a7?.steps ?? null, last7ActiveKcal: a7?.activeKcal ?? null }
+    : null
+  return { weightKg, heightCm, age, sex, bodyFatPct, muscleKg, bmr, bmrFormula, measured, workoutsPerWeek, activity, phases: recent }
 }
 
 /** calories of a phase on a given day */
