@@ -52,6 +52,9 @@ input { font: inherit; color: inherit; }
   padding: var(--pad-top) 16px calc(var(--tab-h) + var(--safe-bottom) + 28px);
   max-width: 640px; width: 100%; margin: 0 auto;
 }
+/* home: the date sits higher (half the usual gap below the status bar); the top fade shrinks with it */
+.screen.home { --pad-top: calc(var(--safe-top) + 14px); }
+.app:has(> .app > .screen.home) .top-blur { height: calc(var(--safe-top) + 10px); }
 .screen.no-tabs { padding-bottom: calc(var(--safe-bottom) + 140px); }
 .overlay { position: fixed; inset: 0 0 0 0; z-index: 15; background: var(--bg); display: flex; flex-direction: column; animation: slide-in .26s cubic-bezier(.2,.9,.3,1); }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
@@ -704,6 +707,11 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
   margin: 0 -16px; padding: 10px 16px 10px;
   background: rgba(0,0,0,.82); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--line);
+}
+/* while stuck: solid black and reaching up into the safe area, so nothing scrolls past next to the Dynamic Island */
+.range-bar.stuck { background: #000; }
+.range-bar.stuck::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--safe-top) + 1px); background: #000;
 }
 .range-bar-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); margin-bottom: 8px; }
 .range-bar-head .faint { text-transform: none; letter-spacing: 0; font-weight: 500; }

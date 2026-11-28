@@ -114,7 +114,7 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
       {step === 'tour' && <div className="ob-progress" style={{ transform: `scaleX(${progress})` }} />}
       <div className="ob-top">
         <span className="ob-brand chrome-text">VIS</span>
-        <button className="ob-skip" onClick={() => { haptic(); step === 'tour' ? next() : finish() }}>
+        <button className="ob-skip" onClick={() => { haptic(); if (step === 'tour') next(); else finish() }}>
           {step === 'tour' ? t('Überspringen', 'Skip') : t('Später', 'Later')}
         </button>
       </div>
