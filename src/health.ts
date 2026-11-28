@@ -107,7 +107,11 @@ const WO_WRITTEN = 'vis.healthWorkouts' // ids we saved
 const LAST = 'vis.healthLast'
 
 export const lastHealthSync = () => LS.raw<string | null>(LAST, null)
-const isoDaysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
+/** local calendar date n days ago (not UTC – after midnight it is already the new day here) */
+const isoDaysAgo = (n: number) => {
+  const d = new Date(Date.now() - n * 864e5)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 const r1 = (v: number) => Math.round(v * 10) / 10
 
 let running: Promise<void> | null = null
@@ -121,8 +125,10 @@ async function run({ weights, workouts, foodLog, saveWeight }: SyncInput) {
   const s = healthSettings()
   if (!s.on || !healthKind()) return
   const from = isoDaysAgo(60)
+  // each part on its own: a missing permission for one doesn't stop the others
+  const part = async (fn: () => Promise<void>) => { try { await fn() } catch { /* next time */ } }
 
-  if (s.weight) {
+  if (s.weight) await part(async () => {
     // in: weigh-ins from scales / other apps for days without a VIS entry
     const read = new Set(LS.raw<string[]>(W_READ, []))
     const have = new Set(weights.map((w) => w.date))
@@ -148,9 +154,9 @@ async function run({ weights, workouts, foodLog, saveWeight }: SyncInput) {
       for (const it of items) { if (it.kg == null) delete written[it.date]; else written[it.date] = it.kg }
       LS.set(W_WRITTEN, written)
     }
-  }
+  })
 
-  if (s.workouts) {
+  if (s.workouts) await part(async () => {
     const done = new Set(LS.raw<string[]>(WO_WRITTEN, []))
     const fresh = workouts.filter((w) => w.status === 'done' && w.startedAt.slice(0, 10) >= isoDaysAgo(14) && !done.has(w.id))
     for (const w of fresh) {
@@ -160,9 +166,9 @@ async function run({ weights, workouts, foodLog, saveWeight }: SyncInput) {
       done.add(w.id)
     }
     if (fresh.length) LS.set(WO_WRITTEN, [...done].slice(-300))
-  }
+  })
 
-  if (s.nutrition) {
+  if (s.nutrition) await part(async () => {
     // day totals of the last 7 days; a day whose total changed is rewritten (0 removes it)
     const written = LS.raw<Record<string, string>>(N_WRITTEN, {})
     const totals = new Map<string, { kcal: number; p: number; c: number; f: number }>()
@@ -185,12 +191,12 @@ async function run({ weights, workouts, foodLog, saveWeight }: SyncInput) {
       for (const k of Object.keys(written)) if (k < isoDaysAgo(30)) delete written[k]
       LS.set(N_WRITTEN, written)
     }
-  }
+  })
 
-  if (s.activity) {
+  if (s.activity) await part(async () => {
     const { days } = await Native.readActivity({ days: 42 })
     LS.set(ACT, days)
-  }
+  })
 
   LS.set(LAST, new Date().toISOString())
   window.dispatchEvent(new CustomEvent('vis-health'))
