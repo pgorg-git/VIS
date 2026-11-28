@@ -5,6 +5,7 @@ import * as fr from '../friends'
 import { t } from '../i18n'
 import { fmtInt, fmtKg, haptic, weekKey } from '../lib'
 import { useStore } from '../store'
+import { eatStreak } from '../screens/Nutrition'
 import { useAchievements } from '../screens/Profile'
 import { useWeekScore } from './WeeklyReport'
 import { Icon, Sheet } from './ui'
@@ -29,15 +30,16 @@ export function useMyFriendStats(): fr.FriendStats {
       return b ? Math.round(b) : undefined
     }
     const stars = ach.reduce((n, a) => n + a.stars, 0)
+    const eat = eatStreak(store.foodLog, store.phases)
     return {
       name: store.settings.name ?? '',
-      weekScore: week.score, weekWorkouts: week.workouts, totalWorkouts: done.length, streakWeeks: streak,
+      weekScore: week.score, weekWorkouts: week.workouts, totalWorkouts: done.length, streakWeeks: streak, eatStreak: eat.hasTarget ? eat.days : 0,
       rank: rankFor(stars).name, stars, achievements: ach.filter((a) => a.stars > 0).length,
       volumeWeek: Math.round(week.volume),
       lifts: { bench: best(/bench-press/), squat: best(/squat/), deadlift: best(/deadlift/) },
       lastWorkout: done[done.length - 1]?.startedAt.slice(0, 10),
     }
-  }, [store.workouts, store.progress.state, store.settings.name, week, ach])
+  }, [store.workouts, store.foodLog, store.phases, store.progress.state, store.settings.name, week, ach])
 }
 
 /** Publishes the summary after changes (signed in with a friend profile only). */
@@ -177,7 +179,10 @@ function Friends({ onClose }: { onClose: () => void }) {
                     <span className="fr-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
                     <span className="grow">
                       <b>{f.name}</b>
-                      <small className="faint">{f.stats ? `${f.stats.rank} · ${f.stats.weekWorkouts} ${t('Workouts', 'workouts')}` : t('noch keine Daten', 'no data yet')}</small>
+                      <small className="faint">
+                        {f.stats ? `${f.stats.rank} · ${f.stats.weekWorkouts} ${t('Workouts', 'workouts')}` : t('noch keine Daten', 'no data yet')}
+                        {!!f.stats?.eatStreak && <span className="fr-eat"><Flame />{f.stats.eatStreak}</span>}
+                      </small>
                     </span>
                     <span className="fr-score num">{f.stats?.weekScore ?? '–'}</span>
                   </button>
@@ -203,6 +208,7 @@ function Compare({ me, friend, onClose, onRemove }: { me: fr.FriendStats; friend
     [t('Workouts diese Woche', 'Workouts this week'), me.weekWorkouts, o?.weekWorkouts, String],
     [t('Volumen diese Woche', 'Volume this week'), me.volumeWeek, o?.volumeWeek, (v) => (v >= 1000 ? `${fmtKg(Math.round(v / 100) / 10)} t` : `${fmtInt(v)} kg`)],
     [t('Wochen-Serie', 'Week streak'), me.streakWeeks, o?.streakWeeks, String],
+    [t('Ess-Streak', 'Eating streak'), me.eatStreak, o?.eatStreak, (v) => `${v} ${t('Tage', 'days')}`],
     [t('Workouts gesamt', 'Total workouts'), me.totalWorkouts, o?.totalWorkouts, String],
     [t('Sterne', 'Stars'), me.stars, o?.stars, String],
     [t('Bankdrücken 1RM', 'Bench 1RM'), me.lifts.bench, o?.lifts.bench, (v) => `${v} kg`],
@@ -233,3 +239,7 @@ function Compare({ me, friend, onClose, onRemove }: { me: fr.FriendStats; friend
   )
 }
 
+/** the same small flame as the eating streak on the nutrition page */
+function Flame() {
+  return <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M12 2.5c.6 3.2 4.8 5.6 4.8 10.4A4.8 4.8 0 0 1 12 17.7a4.8 4.8 0 0 1-4.8-4.8c0-2 1-3.4 2.1-4.6.2 1.5.9 2.6 2 3.1C10.8 8.7 11.2 5.3 12 2.5Z" fill="currentColor" /></svg>
+}

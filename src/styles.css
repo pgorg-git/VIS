@@ -1307,3 +1307,5 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 /* the parts that make way for the bar, driven by --np */
 .np-fade { opacity: calc(1 - var(--np, 0) * 1.8); transform: translateY(calc(var(--np, 0) * -14px)); }
 .np-shrink { opacity: calc(1 - var(--np, 0) * 1.15); transform: scale(calc(1 - var(--np, 0) * .12)); transform-origin: 50% 0; }
+
+.fr-eat { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: #7ff0bf; font-weight: 700; }
