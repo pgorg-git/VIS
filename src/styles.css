@@ -1428,3 +1428,50 @@ html[data-theme="light"] .rank-card .rank-ult .chev { color: var(--text-2); }
 .nut-ring-card.aurora-host .nut-macro .track { background: rgba(255,255,255,.12); }
 html[data-theme="light"] .nut-ring-card.aurora-host .faint, html[data-theme="light"] .nut-ring-card.aurora-host .nut-left { color: var(--text); }
 html[data-theme="light"] .nut-ring-card.aurora-host .nut-macro .track { background: rgba(0,0,0,.08); }
+
+/* nutrition: the day box as four swipeable views with dots */
+.nut-ring-card.nut-pager-card { display: block; padding: 16px 0 10px; }
+.nut-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.nut-pages::-webkit-scrollbar { display: none; }
+.nut-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 16px; display: flex; align-items: center; }
+.nut-v { width: 100%; }
+.nut-v-ring { display: flex; align-items: center; gap: 16px; }
+.nut-dots { display: flex; justify-content: center; gap: 7px; margin-top: 10px; }
+.nut-dots button { width: 6px; height: 6px; padding: 0; border-radius: 3px; background: rgba(var(--fg-rgb),.22); transition: width .25s ease, background .25s ease; }
+.nut-dots button.on { width: 18px; background: rgba(var(--fg-rgb),.85); }
+.nut-v-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 14px; }
+.nut-v-head .eyebrow { margin: 0; }
+.nut-v-head b { font-weight: 750; }
+/* macro rings */
+.nut-mrings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.nut-mring { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+.nut-mring-g { position: relative; width: 76px; height: 76px; }
+.nut-mring-g svg { display: block; }
+.nut-mring-g b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 750; }
+.nut-mring-l { font-size: 13px; font-weight: 600; margin-top: 4px; white-space: nowrap; }
+/* plain numbers */
+.nut-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nut-nums > div { display: flex; flex-direction: column; }
+.nut-nums > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.nut-nums b { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.nut-nums b.over { color: var(--danger); }
+.nut-nums span { font-size: 12.5px; margin-top: 2px; }
+.nut-split { display: flex; gap: 3px; height: 10px; margin-top: 16px; border-radius: 5px; overflow: hidden; background: rgba(var(--fg-rgb),.08); }
+.nut-split i { display: block; min-width: 3px; }
+.nut-split-l { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+.nut-split-l span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.nut-split-l i { width: 8px; height: 8px; border-radius: 2px; }
+.nut-split-l b { color: var(--text); font-weight: 700; }
+.sp { background: #3fd69a; }
+.sc { background: rgba(var(--fg-rgb),.78); }
+.sf { background: rgba(var(--fg-rgb),.36); }
+/* last seven days */
+.nut-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.nut-wd { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--text-3); }
+.nut-wd.today { color: var(--text); font-weight: 700; }
+.nut-wd-bar { position: relative; width: 100%; max-width: 26px; height: 78px; border-radius: 6px; background: rgba(var(--fg-rgb),.06); display: flex; align-items: flex-end; overflow: hidden; }
+.nut-wd-bar > div { width: 100%; border-radius: 6px; transition: height .5s ease; }
+.nut-wd-t { position: absolute; left: -2px; right: -2px; height: 0; border-top: 1.5px dashed rgba(var(--fg-rgb),.45); z-index: 1; }
+/* on the aurora glow (target reached) the grey bits get lighter */
+.nut-ring-card.aurora-host .eyebrow, .nut-ring-card.aurora-host .nut-wd, .nut-ring-card.aurora-host .nut-split-l { color: rgba(255,255,255,.8); }
+html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="light"] .nut-ring-card.aurora-host .nut-wd, html[data-theme="light"] .nut-ring-card.aurora-host .nut-split-l { color: var(--text-2); }

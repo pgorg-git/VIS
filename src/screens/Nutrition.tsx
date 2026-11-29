@@ -1,7 +1,7 @@
 import { decStr, t as tr } from '../i18n'
 import { CheckinNudge } from '../components/Checkin'
 import { overrideKcal, sendCorrection, withOverride } from '../foodCorrections'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Num, useTween } from '../anim'
 import { requireAi } from '../components/AiCredit'
@@ -133,14 +133,22 @@ export function Nutrition() {
       </div>
 
       <CheckinNudge />
-      <div className={'card chrome-edge nut-ring-card np-shrink' + (reached ? ' aurora-host' : '')} ref={ringCard}>
+      <div className={'card chrome-edge nut-ring-card nut-pager-card np-shrink' + (reached ? ' aurora-host' : '')} ref={ringCard}>
         {reached && <Aurora bloom strength={0.8} />}
-        <KcalRing eaten={total.kcal} target={target.kcal} flash={added} onClick={() => { haptic(); setSuggest(true) }} />
-        <div className="nut-macros">
-          <MacroBar label={tr('Eiweiß', 'Protein')} v={total.p} t={target.p} />
-          <MacroBar label={tr('Kohlenhydrate', 'Carbs')} v={total.c} t={target.c} />
-          <MacroBar label={tr('Fett', 'Fat')} v={total.f} t={target.f} />
-        </div>
+        {/* four views of the day: swipe sideways, the dots show which one */}
+        <NutPager pages={[
+          <div className="nut-v nut-v-ring" key="ring">
+            <KcalRing eaten={total.kcal} target={target.kcal} flash={added} onClick={() => { haptic(); setSuggest(true) }} />
+            <div className="nut-macros">
+              <MacroBar label={tr('Eiweiß', 'Protein')} v={total.p} t={target.p} />
+              <MacroBar label={tr('Kohlenhydrate', 'Carbs')} v={total.c} t={target.c} />
+              <MacroBar label={tr('Fett', 'Fat')} v={total.f} t={target.f} />
+            </div>
+          </div>,
+          <MacroRings key="rings" total={total} target={target} />,
+          <KcalNumbers key="nums" total={total} target={target} />,
+          <KcalWeek key="week" foodLog={foodLog} phases={phases} date={date} />,
+        ]} />
       </div>
       {/* scrolled down: the nutrition box rides along at the top as a thin bar */}
       <CompactNutrition show={compact} kcal={total.kcal} target={target} total={total} onTap={() => {
@@ -290,6 +298,145 @@ function CompactNutrition({ show, kcal, target, total, onTap }: {
       <div className="ncb-track"><div style={{ width: `${Math.min(100, frac * 100)}%`, background: `linear-gradient(90deg, ${col.from}, ${col.to})` }} /></div>
     </button>,
     document.body,
+  )
+}
+
+// ---------------------------------------------------------------- the swipeable day box
+
+const PAGE_KEY = 'vis.nutPage'
+
+/** Pages side by side: swipe left / right, the dots below show where you are (remembered). */
+function NutPager({ pages }: { pages: React.ReactNode[] }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [i, setI] = useState(() => {
+    try { return Math.max(0, Math.min(pages.length - 1, Number(localStorage.getItem(PAGE_KEY)) || 0)) } catch { return 0 }
+  })
+  // open on the page seen last time
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el) el.scrollLeft = i * el.clientWidth
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const onScroll = () => {
+    const el = ref.current
+    if (!el || !el.clientWidth) return
+    const n = Math.max(0, Math.min(pages.length - 1, Math.round(el.scrollLeft / el.clientWidth)))
+    if (n === i) return
+    setI(n)
+    haptic()
+    try { localStorage.setItem(PAGE_KEY, String(n)) } catch { /* ignore */ }
+  }
+  const go = (n: number) => { const el = ref.current; if (el) el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' }) }
+  return (
+    <>
+      <div className="nut-pages" ref={ref} onScroll={onScroll}>
+        {pages.map((p, k) => <div className="nut-page" key={k} aria-hidden={k !== i}>{p}</div>)}
+      </div>
+      <div className="nut-dots" role="tablist">
+        {pages.map((_, k) => <button key={k} role="tab" aria-selected={k === i} className={k === i ? 'on' : ''} aria-label={tr(`Ansicht ${k + 1}`, `View ${k + 1}`)} onClick={() => go(k)} />)}
+      </div>
+    </>
+  )
+}
+
+type DayTarget = { kcal: number | null; p: number; c: number | null; f: number | null }
+
+/** Page 2: one small ring per macro under the calories. */
+function MacroRings({ total, target }: { total: Macros; target: DayTarget }) {
+  const items: [string, number, number | null][] = [
+    [tr('Eiweiß', 'Protein'), total.p, target.p],
+    [tr('Kohlenhydrate', 'Carbs'), total.c, target.c],
+    [tr('Fett', 'Fat'), total.f, target.f],
+  ]
+  const r = 30
+  const c = 2 * Math.PI * r
+  return (
+    <div className="nut-v">
+      <div className="nut-v-head">
+        <span className="eyebrow">{tr('Makros', 'Macros')}</span>
+        <span className="num"><b>{fmtInt(total.kcal)}</b><span className="faint">{target.kcal ? ` / ${fmtInt(target.kcal)}` : ''} kcal</span></span>
+      </div>
+      <div className="nut-mrings">
+        {items.map(([label, v, t]) => {
+          const frac = t ? v / t : 0
+          const col = progressColors(frac)
+          return (
+            <div key={label} className="nut-mring">
+              <div className="nut-mring-g">
+                <svg viewBox="0 0 72 72" width="76" height="76">
+                  <circle cx="36" cy="36" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.08)' }} strokeWidth="6" />
+                  <circle cx="36" cy="36" r={r} fill="none" stroke={col.to} strokeWidth="6" strokeLinecap="round"
+                    strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, frac))} transform="rotate(-90 36 36)" style={{ transition: 'stroke-dashoffset .6s ease' }} />
+                </svg>
+                <b className="num">{Math.round(v)}</b>
+              </div>
+              <span className="nut-mring-l">{label}</span>
+              <span className="faint num">{t ? `/ ${t} g` : 'g'}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Page 3: the plain numbers – eaten, left, and how the calories split into macros. */
+function KcalNumbers({ total, target }: { total: Macros; target: DayTarget }) {
+  const left = target.kcal != null ? Math.round(target.kcal - total.kcal) : null
+  const kp = total.p * 4, kc = total.c * 4, kf = total.f * 9
+  const all = kp + kc + kf
+  const pct = (v: number) => (all ? Math.round((v / all) * 100) : 0)
+  return (
+    <div className="nut-v">
+      <div className="nut-nums">
+        <div><b className="num">{fmtInt(total.kcal)}</b><span className="faint">{tr('kcal gegessen', 'kcal eaten')}</span></div>
+        <div>
+          <b className={'num' + (left != null && left < 0 ? ' over' : '')}>{left == null ? '–' : fmtInt(Math.abs(left))}</b>
+          <span className="faint">{left == null ? tr('kein Ziel', 'no target') : left >= 0 ? tr('kcal übrig', 'kcal left') : tr('kcal drüber', 'kcal over')}</span>
+        </div>
+      </div>
+      <div className="nut-split">{all > 0 && <><i className="sp" style={{ flex: kp }} /><i className="sc" style={{ flex: kc }} /><i className="sf" style={{ flex: kf }} /></>}</div>
+      <div className="nut-split-l">
+        <span><i className="sp" />{tr('Eiweiß', 'Protein')} <b className="num">{pct(kp)} %</b></span>
+        <span><i className="sc" />{tr('Kohlenh.', 'Carbs')} <b className="num">{pct(kc)} %</b></span>
+        <span><i className="sf" />{tr('Fett', 'Fat')} <b className="num">{pct(kf)} %</b></span>
+      </div>
+    </div>
+  )
+}
+
+/** Page 4: the last seven days against the target. */
+function KcalWeek({ foodLog, phases, date }: { foodLog: FoodEntry[]; phases: Phase[]; date: string }) {
+  const days = useMemo(() => Array.from({ length: 7 }, (_, k) => {
+    const d = addDays(date, k - 6)
+    return { d, kcal: dayTotals(foodLog, d).kcal, p: dayTotals(foodLog, d).p, target: kcalTarget(phases, d) }
+  }), [foodLog, phases, date])
+  const logged = days.filter((x) => x.kcal > 0)
+  const avg = logged.length ? Math.round(logged.reduce((n, x) => n + x.kcal, 0) / logged.length) : 0
+  const avgP = logged.length ? Math.round(logged.reduce((n, x) => n + x.p, 0) / logged.length) : 0
+  const max = Math.max(1, ...days.map((x) => Math.max(x.kcal, x.target ?? 0))) * 1.08
+  const wd = (d: string) => new Date(d + 'T12:00').toLocaleDateString(tr('de-AT', 'en-GB'), { weekday: 'narrow' })
+  return (
+    <div className="nut-v">
+      <div className="nut-v-head">
+        <span className="eyebrow">{tr('7 Tage', '7 days')}</span>
+        <span className="num faint">Ø <b>{fmtInt(avg)}</b> kcal · Ø <b>{avgP}</b> g {tr('Eiweiß', 'protein')}</span>
+      </div>
+      <div className="nut-week">
+        {days.map((x) => {
+          const frac = x.target ? x.kcal / x.target : 0
+          const col = progressColors(frac)
+          return (
+            <div key={x.d} className={'nut-wd' + (x.d === date ? ' today' : '')}>
+              <div className="nut-wd-bar">
+                {x.target != null && <span className="nut-wd-t" style={{ bottom: `${(x.target / max) * 100}%` }} />}
+                <div style={{ height: `${(x.kcal / max) * 100}%`, background: `linear-gradient(0deg, ${col.from}, ${col.to})` }} />
+              </div>
+              <span>{wd(x.d)}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
