@@ -1431,3 +1431,11 @@ html[data-theme="light"] .fullsheet.aurora-host, .pr-flash.aurora-host { positio
 .pr-flash.aurora-host { background: #0b3d29; }
 .nut-ring-card.aurora-host { overflow: hidden; }
 .fr-row.lead { border-radius: 14px; padding-left: 8px; padding-right: 8px; border-bottom-color: transparent; }
+
+/* training tab: the four overview tiles inside one chrome-edged box */
+.home-box { padding: 10px; }
+.home-box .grid-2 { gap: 10px; }
+.home-box .card:not(.home-box) { background: rgba(var(--fg-rgb),.035); border: 1px solid var(--line); border-radius: 14px; }
+.home-box .kcal-strip, .home-box .score-mini { margin-top: 10px; }
+.home-box .kpi { padding: 14px 13px; }
+.home-box .kpi .value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

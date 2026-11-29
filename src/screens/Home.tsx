@@ -128,6 +128,8 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
         </button>
       )}
 
+      {/* weight, phase, calories and week score together in one box, like the week score in Stats */}
+      <div className="card chrome-edge home-box">
       <div className="grid-2">
         <button className="card kpi kpi-link" onClick={() => onOpenBody()}>
           <div className="label">{tr('Gewicht', 'Weight')}</div>
@@ -155,6 +157,7 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
         </div>
         <span className="chev"><Icon.chevron /></span>
       </button>
+      </div>
 
       <div className="section-title">
         <h2>{tr('Training starten', 'Start training')}</h2>
