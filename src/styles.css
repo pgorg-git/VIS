@@ -1073,7 +1073,7 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
   box-shadow: 0 30px 60px rgba(0,0,0,.8), inset 0 0 0 1px rgba(var(--fg-rgb),.18); transform: rotate(var(--tilt, 0deg)); }
 .ob-bezel { width: 100%; height: 100%; border-radius: calc(var(--w) * .145); background: #000; padding: calc(var(--w) * .022); }
 .ob-screen { position: relative; width: 100%; height: 100%; border-radius: calc(var(--w) * .125); overflow: hidden; background: #000; }
-.ob-screen img { width: 100%; display: block; }
+.ob-screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .ob-screen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.09), rgba(255,255,255,0) 35%); pointer-events: none; }
 .ob-island { position: absolute; z-index: 2; top: 3.2%; left: 50%; width: 30%; height: 3.6%; transform: translateX(-50%); border-radius: 999px; background: #000; }
 

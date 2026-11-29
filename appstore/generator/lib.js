@@ -8,12 +8,15 @@ const OUT = path.join(__dirname, 'raw')
 async function open() {
   const browser = await puppeteer.launch({
     executablePath: EDGE, headless: true,
-    userDataDir: path.join(__dirname, 'profile'),
+    // outside the project, or Vite's file watcher trips over the browser's locked files
+    userDataDir: path.join(require('os').tmpdir(), 'vis-store-profile'),
     args: ['--hide-scrollbars', '--lang=de-DE'],
   })
   const page = await browser.newPage()
   await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
   await page.emulateTimezone('Europe/Vienna')
+  // the intro for new users would cover the app: mark it as seen
+  await page.evaluateOnNewDocument(() => { try { localStorage.setItem('vis.onboarded', '1') } catch { /* ignore */ } })
   return { browser, page }
 }
 

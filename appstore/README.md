@@ -33,3 +33,14 @@ profile ("Max", 15 weeks of training) in a separate browser profile.
    coach without plan check) that must not be committed.
 4. `node render.js de out-de` / `node render.js en out-en` renders
    `store.html` and cuts it into the six images.
+
+## Screens for the in-app intro (Settings › Anleitung)
+
+Same demo profile and server. `node intro.js de` / `node intro.js en` write
+`raw-intro-<lang>/` (not committed), `python -I appstore/generator/intro_webp.py`
+turns them into `public/intro/<lang>/*.webp` (540 wide, the exact shape of the phone
+frame, so every screen fills its phone). Besides the hooks above it needs
+`window.__mockFriends` in `src/friends.ts` (staged friends), `requireAi` letting
+`__mockAi` through and the icon picker as paid – none of them may be committed.
+The browser profile lives in the system temp folder (`vis-store-profile`), outside the
+project, so Vite's file watcher does not trip over it.
