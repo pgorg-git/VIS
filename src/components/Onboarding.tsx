@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getLang, t } from '../i18n'
 import { haptic } from '../lib'
+import { openPaywall, usePlan } from './AiCredit'
 import { CloudCard } from './CloudCard'
 import { Aurora } from './ui'
 
@@ -113,7 +114,14 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
     const el = body.current
     if (el) setProgress(Math.min(1, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)))
   }
-  const finish = () => { setOnboarded(); onClose() }
+  // only the first time: afterwards the plans page, where Free is a real choice
+  const [first] = useState(() => !onboarded())
+  const plan = usePlan()
+  const finish = () => {
+    setOnboarded()
+    onClose()
+    if (first && !(plan?.plan && plan.active)) setTimeout(() => openPaywall('intro'), 250)
+  }
   const next = () => { haptic(true); setStep('account'); body.current?.scrollTo({ top: 0 }) }
 
   return createPortal(

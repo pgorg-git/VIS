@@ -81,8 +81,8 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 ## Pläne
 - Free: Training, Statistik, Körper, Ernährung – ohne KI, bis zu 3 Vorlagen.
 - Solo (5 €/Monat oder 50 €/Jahr): alle KI-Funktionen (Essensfoto, Text, Nährwerttabelle, Was soll ich noch essen, Phasenplaner, Trainings-Import), Kalorien-Check-in, unbegrenzt Vorlagen, eigene App-Icons – mit einem KI-Limit für Normalgebrauch.
-- Solo+ (9 €/Monat oder 90 €/Jahr): alles aus Solo mit 150 % Limit.
-- Ultra (10 €/Monat oder 100 €/Jahr): alles aus Solo, 200 % Limit und der KI-Coach – für nur 1 € mehr als Solo+ die beste Wahl.
+- Solo+ (8 €/Monat oder 80 €/Jahr): alles aus Solo mit 150 % Limit.
+- Ultra (10 €/Monat oder 100 €/Jahr): alles aus Solo, 200 % Limit und der KI-Coach – für nur 2 € mehr als Solo+ die beste Wahl.
 - Wie viel vom Limit verbraucht ist, steht in Einstellungen › Konto & Cloud (Balken "Noch übrig diesen Monat"). Fotos brauchen am meisten, Text, Etiketten und Vorschläge nur einen Bruchteil. Nenne keine Dollarbeträge und keine genaue Anzahl Fotos.
 - Jährlich = 2 Monate gratis. "Friend"-Konten zahlen die Hälfte. Das KI-Kontingent startet jeden Monatsersten neu. Pläne findet man über das Plan-Abzeichen im Profil. Für KI und Abos braucht man ein Konto (Einstellungen › Konto & Cloud).
 
