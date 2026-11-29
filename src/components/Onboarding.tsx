@@ -53,7 +53,7 @@ const sections = (): Section[] => [
     key: 'food', shot: 'food', eyebrow: t('Ernährung', 'Nutrition'),
     title: t('Kalorien ohne Stress', 'Calories made easy'),
     text: t('Barcode scannen, suchen, Favoriten und eigene Rezepte. Ziel und Makros kommen aus deiner Phase – die Tagesbox oben lässt sich zur Seite wischen: Ring, Makro-Ringe, Zahlen und die letzten 7 Tage.', 'Scan barcodes, search, favourites and your own recipes. Target and macros come from your phase – swipe the day box sideways: ring, macro rings, numbers and the last 7 days.'),
-    points: [t('Ziel erreicht? Die Box leuchtet grün', 'Target reached? The box glows green'), t('Millionen Produkte per Barcode', 'Millions of products by barcode'), t('Menge vom letzten Mal wird vorgeschlagen', 'Last amount is suggested'), t('Ess-Streak ab 70 % deines Ziels', 'Eating streak from 70 % of your target'), t('Wöchentlicher Kalorien-Check-in (Solo / Ultra)', 'Weekly calorie check-in (Solo / Ultra)')],
+    points: [t('Ziel erreicht? Die Box leuchtet grün', 'Target reached? The box glows green'), t('Millionen Produkte per Barcode', 'Millions of products by barcode'), t('Menge vom letzten Mal wird vorgeschlagen', 'Last amount is suggested'), t('Ess-Streak ab 70 % deines Ziels', 'Eating streak from 70 % of your target'), t('Wöchentlicher Kalorien-Check-in (ab Solo)', 'Weekly calorie check-in (from Solo)')],
   },
   {
     key: 'ai', shot: 'ai-food', eyebrow: t('KI', 'AI'),
@@ -88,7 +88,7 @@ const sections = (): Section[] => [
   {
     key: 'look', shot: 'look', eyebrow: t('Darstellung', 'Appearance'),
     title: t('Hell, dunkel, dein Icon', 'Light, dark, your icon'),
-    text: t('VIS gibt es dunkel und hell. Mit Solo oder Ultra wählst du dein App-Icon: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'VIS comes in dark and light. With Solo or Ultra you pick your app icon: emerald, barbell, noir, aurora, chrome or the classic VIS.'),
+    text: t('VIS gibt es dunkel und hell. Ab Solo wählst du dein App-Icon: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'VIS comes in dark and light. From Solo up you pick your app icon: emerald, barbell, noir, aurora, chrome or the classic VIS.'),
     points: [t('Einstellungen › Darstellung', 'Settings › Appearance'), t('Alles Zusätzliche einzeln abschaltbar', 'Every extra can be switched off')],
   },
 ]

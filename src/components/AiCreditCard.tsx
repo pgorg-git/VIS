@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  PLANS, addTopup, openPaywall, creditColor, fmtEuro, fmtPct, fmtUsd, leftColor, markSettled, planPhotos, planPrice, setPlan, useCredit,
+  PLANS, addTopup, openPaywall, creditColor, fmtEuro, fmtPct, fmtUsd, isPaid, leftColor, markSettled, planLimit, planPrice, setPlan, useCredit,
   type Credit, type Person,
 } from './AiCredit'
 import { TrainingImport } from './TrainingImport'
@@ -9,7 +9,7 @@ import { dec, locale, t } from '../i18n'
 const ct = (usd: number) => dec(usd * 100, 2) + ' ct'
 const who = (p: Person) => (p.isMe ? t('Du', 'You') : p.email.split('@')[0] || p.email)
 const dateDe = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
-const PLAN_NAME = { dev: 'Developer', fam: 'Fam', free: 'Free', friend: 'Friend', solo: 'Solo', ultra: 'Ultra' }
+const PLAN_NAME = { dev: 'Developer', fam: 'Fam', free: 'Free', friend: 'Friend', solo: 'Solo', soloplus: 'Solo+', ultra: 'Ultra' }
 
 /**
  * Settings "KI & Abo".
@@ -29,7 +29,7 @@ export function AiCreditCard({ toast }: { toast: (t: string) => void }) {
     <>
       <div className="section-title"><h2>{t('KI & Abo', 'AI & subscription')}</h2></div>
       {!active && <Offer credit={credit} />}
-      {active && (credit.plan === 'solo' || credit.plan === 'ultra') && <PaidStatus credit={credit} />}
+      {active && isPaid(credit.plan) && <PaidStatus credit={credit} />}
       {active && (credit.plan === 'dev' || credit.plan === 'fam') && <UsageCard credit={credit} reload={reload} toast={toast} />}
       {active && (
         <button className="ai-row" style={{ marginTop: 12 }} onClick={() => setImporting(true)}>
@@ -45,10 +45,10 @@ export function AiCreditCard({ toast }: { toast: (t: string) => void }) {
   )
 }
 
-/** VIS Pro offer: Solo / Ultra, monthly or yearly. Buying comes with the App Store / Play Store release. */
+/** VIS Pro offer: Solo / Solo+ / Ultra, monthly or yearly. Buying comes with the App Store / Play Store release. */
 function Offer({ credit }: { credit: Credit }) {
   const [yearly, setYearly] = useState(false)
-  const expired = (credit.plan === 'solo' || credit.plan === 'ultra') && !credit.active
+  const expired = isPaid(credit.plan) && !credit.active
   const f = credit.friend
   return (
     <div className="card">
@@ -63,7 +63,7 @@ function Offer({ credit }: { credit: Credit }) {
         <button className={yearly ? 'on' : ''} onClick={() => setYearly(true)}>{t('Jährlich', 'Yearly')}</button>
       </div>
       <div className="plan-offers">
-        {(['solo', 'ultra'] as const).map((k) => {
+        {(['solo', 'soloplus', 'ultra'] as const).map((k) => {
           const p = PLANS[k]
           return (
             <div key={k} className={'plan-offer' + (k === 'ultra' ? ' hi' : '')}>
@@ -71,8 +71,8 @@ function Offer({ credit }: { credit: Credit }) {
               <div className="plan-offer-price num">{fmtEuro(planPrice(k, yearly, f))} €<span>/{yearly ? t('Jahr', 'year') : t('Monat', 'month')}</span></div>
               {yearly && <div className="plan-offer-save num">{dec(planPrice(k, true, f) / 12, 2)} € {t('im Monat · 2 Monate gratis', 'a month · 2 months free')}</div>}
               <div className="faint" style={{ fontSize: 12.5, lineHeight: 1.4 }}>
-                {k === 'ultra' ? t('200 % Limit', '200% limit') : t('Alle KI-Funktionen', 'All AI features')}
-                <br />{t(`ca. ${planPhotos(k, f)} Essensfotos im Monat`, `about ${planPhotos(k, f)} food photos a month`)}
+                {k === 'ultra' ? t('+ KI-Coach', '+ AI coach') : t('Alle KI-Funktionen', 'All AI features')}
+                <br />{planLimit(k)}
               </div>
             </div>
           )
@@ -88,7 +88,7 @@ function Offer({ credit }: { credit: Credit }) {
 function PaidStatus({ credit }: { credit: Credit }) {
   const used = credit.usedPct ?? 0
   const left = 100 - used
-  const p = PLANS[credit.plan as 'solo' | 'ultra']
+  const p = PLANS[credit.plan as 'solo' | 'soloplus' | 'ultra']
   return (
     <div className="card">
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -99,8 +99,8 @@ function PaidStatus({ credit }: { credit: Credit }) {
       <div className="pr-row num"><span className="muted">{t('Noch übrig diesen Monat', 'Left this month')}</span><b>{fmtPct(left)}</b></div>
       {credit.resetsAt && <div className="pr-row num"><span className="muted">{t('Wieder 100 % ab', 'Back to 100 % on')}</span><b>{dateDe(credit.resetsAt)}</b></div>}
       {credit.paidUntil && <div className="pr-row num"><span className="muted">{t('Abo läuft bis', 'Subscription runs until')}</span><b>{dateDe(credit.paidUntil)}</b></div>}
-      {credit.plan === 'solo' && used >= 80 && (
-        <div className="hint"><span>{t('Fast aufgebraucht? ', 'Almost used up? ')}<b>Ultra</b>{t(` gibt dir 200 % Limit für ${fmtEuro(planPrice('ultra', false, credit.friend))} € im Monat.`, ` gives you a 200% limit for ${fmtEuro(planPrice('ultra', false, credit.friend))} € a month.`)}</span></div>
+      {(credit.plan === 'solo' || credit.plan === 'soloplus') && used >= 80 && (
+        <div className="hint"><span>{t('Fast aufgebraucht? ', 'Almost used up? ')}<b>Ultra</b>{t(` gibt dir 200 % Limit und den KI-Coach für ${fmtEuro(planPrice('ultra', false, credit.friend))} € im Monat.`, ` gives you a 200% limit and the AI coach for ${fmtEuro(planPrice('ultra', false, credit.friend))} € a month.`)}</span></div>
       )}
     </div>
   )
@@ -113,7 +113,7 @@ function UsageCard({ credit, reload, toast }: { credit: Credit; reload: () => vo
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
   const [email, setEmail] = useState('')
-  const [newPlan, setNewPlan] = useState<'fam' | 'friend' | 'solo' | 'ultra' | 'none'>('solo')
+  const [newPlan, setNewPlan] = useState<'fam' | 'friend' | 'solo' | 'soloplus' | 'ultra' | 'none'>('solo')
   const [period, setPeriod] = useState<'month' | 'year'>('month')
 
   const save = async () => {
@@ -179,7 +179,7 @@ function UsageCard({ credit, reload, toast }: { credit: Credit; reload: () => vo
         <>
           <div className="eyebrow" style={{ marginTop: 14 }}>{t('Nutzer', 'Users')}</div>
           {others.map((p) => {
-            const paid = p.plan === 'solo' || p.plan === 'ultra'
+            const paid = isPaid(p.plan)
             const expired = paid && p.paidUntil != null && new Date(p.paidUntil) < new Date()
             return (
               <div key={p.userId} className="ai-person">
@@ -222,11 +222,11 @@ function UsageCard({ credit, reload, toast }: { credit: Credit; reload: () => vo
           <label className="lbl">{t('Abo vergeben', 'Grant subscription')}</label>
           <input className="input" type="email" inputMode="email" autoCapitalize="none" placeholder={t('E-Mail des Accounts', 'Account email')} value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="segmented" style={{ marginTop: 8 }}>
-            {(['solo', 'ultra', 'fam', 'friend', 'none'] as const).map((k) => (
+            {(['solo', 'soloplus', 'ultra', 'fam', 'friend', 'none'] as const).map((k) => (
               <button key={k} className={newPlan === k ? 'on' : ''} onClick={() => setNewPlan(k)}>{k === 'none' ? '✕' : PLAN_NAME[k]}</button>
             ))}
           </div>
-          {(newPlan === 'solo' || newPlan === 'ultra') && (
+          {isPaid(newPlan as never) && (
             <div className="segmented" style={{ marginTop: 8 }}>
               <button className={period === 'month' ? 'on' : ''} onClick={() => setPeriod('month')}>{t('1 Monat', '1 month')}</button>
               <button className={period === 'year' ? 'on' : ''} onClick={() => setPeriod('year')}>{t('1 Jahr', '1 year')}</button>
@@ -235,7 +235,7 @@ function UsageCard({ credit, reload, toast }: { credit: Credit; reload: () => vo
           <button className="btn btn-chrome btn-block" style={{ marginTop: 8 }} disabled={busy || !email.includes('@')} onClick={grant}>
             {newPlan === 'none' ? t('Zugang entfernen', 'Remove access') : t('Vergeben', 'Grant')}
           </button>
-          <div className="hint"><span>{t('Fam = alle KI-Funktionen ohne Limit. Friend = halber Preis auf Solo/Ultra (Limit 2 $ bzw. 4 $). Beide bekommen eine Nachricht und ein Willkommens-Pop-up. Ein laufendes Abo wird ab seinem Ende verlängert.', 'Fam = all AI features without a limit. Friend = half price on Solo/Ultra (limit 2 $ / 4 $). Both get a message and a welcome pop-up. A running subscription is extended from its end.')}</span></div>
+          <div className="hint"><span>{t('Fam = alle KI-Funktionen ohne Limit. Friend = halber Preis auf jedes Abo (Limit Solo 0,64 $, Solo+ 0,96 $, Ultra 1,28 $ statt 0,80 / 1,20 / 1,60 $). Beide bekommen eine Nachricht und ein Willkommens-Pop-up. Ein laufendes Abo wird ab seinem Ende verlängert.', 'Fam = all AI features without a limit. Friend = half price on every plan (limit Solo 0.64 $, Solo+ 0.96 $, Ultra 1.28 $ instead of 0.80 / 1.20 / 1.60 $). Both get a message and a welcome pop-up. A running subscription is extended from its end.')}</span></div>
         </>
       )}
     </div>
