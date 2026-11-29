@@ -1,6 +1,13 @@
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// version number: how many commits the branch has – it goes up with every change
+// (the deploy workflow checks out the full history so the count is right)
+const version = (() => {
+  try { return Number(execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || 0 } catch { return 0 }
+})()
 
 export default defineConfig({
   base: './',
@@ -12,6 +19,7 @@ export default defineConfig({
   },
   define: {
     __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')),
+    __VERSION__: JSON.stringify(version),
   },
   plugins: [
     react(),

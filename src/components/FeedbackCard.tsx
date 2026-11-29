@@ -24,7 +24,7 @@ export function FeedbackCard({ toast }: { toast: (t: string) => void }) {
         body: {
           kind, message, name: store.settings.name ?? '',
           meta: {
-            version: __BUILD__,
+            version: `${__VERSION__} · ${__BUILD__}`,
             screen: `${window.screen.width}×${window.screen.height} @${window.devicePixelRatio}x`,
             userAgent: navigator.userAgent,
             stats: `${store.workouts.length} Workouts · ${store.weights.length} Gewichte · ${store.foodLog.length} Essenseinträge · ${store.phases.length} Phasen`,
