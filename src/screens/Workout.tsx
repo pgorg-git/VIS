@@ -2,7 +2,7 @@ import { t as tr } from '../i18n'
 import { muscleLabel, musclesFor } from '../muscles'
 import { MuscleIcon } from '../components/MuscleMap'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Icon, ProgressBadges, SetMark, Sheet, Tap, Wheel } from '../components/ui'
+import { Aurora, Icon, ProgressBadges, SetMark, Sheet, Tap, Wheel } from '../components/ui'
 import { clock, fmtKg, haptic, isRealSet, localIso, uid, workoutVolume, fmtInt } from '../lib'
 import { rateWorkout } from '../progress'
 import { cancelRestPush, moveRestPush, scheduleRestPush } from '../push'
@@ -461,7 +461,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
         <Icon.plus /> {tr('Übung hinzufügen', 'Add exercise')}
       </button>
 
-      {prFlash && <div className="pr-flash"><Icon.cup size={18} /> {tr('Neuer Rekord!', 'New record!')}</div>}
+      {prFlash && <div className="pr-flash aurora-host"><Aurora bloom /><Icon.cup size={18} /> {tr('Neuer Rekord!', 'New record!')}</div>}
 
       {(restEnd || restDone) && (
         <RestDock

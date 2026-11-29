@@ -8,7 +8,7 @@ import { requireAi } from '../components/AiCredit'
 import { FoodPhoto, type KnownFood, type PhotoItem } from '../components/FoodPhoto'
 import { MealSuggest } from '../components/MealSuggest'
 import { Scanner } from '../components/Scanner'
-import { HWheel, Icon, Sheet, Tap } from '../components/ui'
+import { Aurora, HWheel, Icon, Sheet, Tap } from '../components/ui'
 import { BASICS } from '../data/foods'
 import { foodAi, shrink } from '../foodAi'
 import { dateLabel, fmtInt, haptic, localIso, today, uid } from '../lib'
@@ -75,6 +75,8 @@ export function Nutrition() {
   // one movement while scrolling down: the header and the ring card fade and shrink
   // away while the thin bar slides in (--np 0 → 1 on <html>, the bar lives in <body>)
   const ringCard = useRef<HTMLDivElement>(null)
+  // the day's calorie target reached: the ring card glows emerald
+  const reached = !!target.kcal && total.kcal >= target.kcal
   const [compact, setCompact] = useState(false)
   useEffect(() => {
     const el = ringCard.current
@@ -131,7 +133,8 @@ export function Nutrition() {
       </div>
 
       <CheckinNudge />
-      <div className="card chrome-edge nut-ring-card np-shrink" ref={ringCard}>
+      <div className={'card chrome-edge nut-ring-card np-shrink' + (reached ? ' aurora-host' : '')} ref={ringCard}>
+        {reached && <Aurora bloom strength={0.8} />}
         <KcalRing eaten={total.kcal} target={target.kcal} flash={added} onClick={() => { haptic(); setSuggest(true) }} />
         <div className="nut-macros">
           <MacroBar label={tr('Eiweiß', 'Protein')} v={total.p} t={target.p} />

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { haptic } from '../lib'
 import { FREE_TEMPLATES, PLANS, fmtEuro, openPaywall, planPhotos, planPrice, useCredit, usePlan, type Plan } from './AiCredit'
-import { Icon, Sheet } from './ui'
+import { Aurora, Icon, Sheet } from './ui'
 
 /** plan badges: chrome pills for Free and Solo, a cut emerald for Ultra, Fam and Dev */
 const PLAN_TIER: Record<Plan, { label: string; gem: boolean }> = {
@@ -236,7 +236,8 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         <div className="grow" />
       </div>
       <div className="fullsheet-body">
-        <div className="pw-hero">
+        <div className="pw-hero aurora-host open">
+          <Aurora soft />
           <div className="pw-spark" aria-hidden="true">✦</div>
           <h1>VIS Pro</h1>
           <p>{t('Weniger tippen, mehr trainieren. Die KI erledigt das Eintragen und plant mit deinen Daten.', 'Less typing, more training. The AI does the logging and plans with your data.')}</p>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { getLang, t } from '../i18n'
 import { haptic } from '../lib'
 import { CloudCard } from './CloudCard'
+import { Aurora } from './ui'
 
 /**
  * Intro for new users: phones with real screens like the App Store images,
@@ -121,8 +122,8 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
       <div className="ob-body" ref={body} onScroll={onScroll} key={step}>
         {step === 'tour' ? (
           <>
-            <section className="ob-hero">
-              <div className="ob-glow" />
+            <section className="ob-hero aurora-host open">
+              <Aurora soft className="ob-aurora" />
               <div className="ob-hero-phones">
                 <Phone src="workout" tilt={-12} className="ob-side left" />
                 <Phone src="home" className="ob-main" />
