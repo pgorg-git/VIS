@@ -8,6 +8,7 @@ class VISBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NativeTabsPlugin())
         bridge?.registerPluginInstance(PushupCounterPlugin())
         bridge?.registerPluginInstance(HealthPlugin())
+        bridge?.registerPluginInstance(AppIconPlugin())
     }
 }
 
