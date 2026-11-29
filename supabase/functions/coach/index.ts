@@ -5,6 +5,7 @@
 // Same access, quota and cost booking as food-photo (ai_quota / ai_ledger, migration 0012).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { APP_GUIDE } from './appGuide.ts'
 
 const MODEL = Deno.env.get('FAST_MODEL') || 'claude-haiku-5-5'
 // $ per million tokens [input, output]
@@ -97,7 +98,10 @@ Aktionen ("actions"): Wenn der Nutzer möchte, dass du etwas anlegst, einträgst
 - food: Werte pro 100 g, wie auf der Packung (wenn der Nutzer sie nennt) oder übliche Tabellenwerte.
 - recipe / log: items mit ref aus der Lebensmittelliste, wenn eindeutig dasselbe (dann zählen deren Werte), sonst ref "" und übliche Werte pro 100 g. Übliche Portionen, wenn keine Menge genannt ist. Rezepte (id beginnt mit r-) haben ein Gewicht für das ganze Gericht; "eine Portion" ohne Angabe = ein Viertel davon. log: date heute, wenn nichts anderes gesagt; meal passend zur Uhrzeit oder zum Gesagten.
 - weight: nur, was der Nutzer sagt. phase: gleiche Phase wie die aktuelle = nur die Kalorien ab start ändern.
-- Was du nicht kannst: löschen, Trainings eintragen oder ändern, Einstellungen außer der Pausenzeit. Sag das ehrlich.`
+- Was du nicht kannst: löschen, Trainings eintragen oder ändern, Einstellungen außer der Pausenzeit. Sag das ehrlich.
+
+Fragen zur App ("Was macht …?", "Wo finde ich …?", "Wie funktioniert …?"): antworte mit dem Handbuch unten, mit dem genauen Weg in der App.
+Fragen zu Achievements und Rang: nimm "achievements" aus den Nutzerdaten. "Am nächsten dran" = die mit dem höchsten Fortschritt zum nächsten Stern (Prozent), nenne jeweils wie viel noch fehlt (Wert für den nächsten Stern minus aktueller Wert) und einen konkreten Tipp, wie man es schafft.`
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -134,9 +138,11 @@ Deno.serve(async (req) => {
   const catalog = (body.catalog ?? []).slice(0, 400).map((e) => `${String(e.id).slice(0, 60)} | ${String(e.name).slice(0, 60)}`).join('\n')
   const foods = (body.foods ?? []).slice(0, 300)
     .map((f) => `${String(f.id).slice(0, 40)} | ${String(f.name).slice(0, 50)} | ${r(f.kcal)} kcal ${r(f.p)} E ${r(f.c)} K ${r(f.f)} F${f.g ? ` | Gericht ${Math.round(f.g)} g` : ''}`).join('\n')
-  const system = SYSTEM
-    + `\n\nJetzt: ${String(body.now ?? '').slice(0, 16)}`
-    + `\n\nDaten des Nutzers (aus der App, JSON):\n${String(body.context ?? '{}').slice(0, 12000)}`
+  // the fixed part (rules + app guide) is cached; the user's data changes every time
+  const fixed = SYSTEM + '\n\n' + APP_GUIDE
+  const system = ''
+    + `Jetzt: ${String(body.now ?? '').slice(0, 16)}`
+    + `\n\nDaten des Nutzers (aus der App, JSON):\n${String(body.context ?? '{}').slice(0, 30000)}`
     + `\n\nReferenz-Split (Upper/Lower, 3 Tage):\n${String(body.starter ?? '').slice(0, 1500)}`
     + `\n\nÜbungskatalog (id | Name):\n${catalog}`
     + `\n\nLebensmittelliste (id | Name | pro 100 g):\n${foods || '(keine)'}`
@@ -147,7 +153,10 @@ Deno.serve(async (req) => {
     const res = await client.beta.messages.create({
       model: MODEL,
       max_tokens: 6000,
-      system,
+      system: [
+        { type: 'text', text: fixed, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: system },
+      ],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       messages: history,
     // deno-lint-ignore no-explicit-any

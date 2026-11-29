@@ -6,6 +6,8 @@ import { foodAi } from '../foodAi'
 import { getLang, t } from '../i18n'
 import { e1rm, haptic, isRealSet, localIso, today, uid, workoutSetCount, workoutVolume } from '../lib'
 import { dayTotals, kcalTarget } from '../nutrition'
+import { MAX_STARS, fmtMetric, nextRank, rankFor } from '../achievements'
+import { useAchievements } from '../screens/Profile'
 import { useStore } from '../store'
 import { nextTemplate, orderedTemplates } from '../templateOrder'
 import { CreditPill, useCredit } from './AiCredit'
@@ -34,6 +36,7 @@ const keep = (m: Msg[]) => { try { localStorage.setItem(KEY, JSON.stringify(m.sl
 export function Coach({ onClose }: { onClose: () => void }) {
   const store = useStore()
   const week = useWeekScore(0)
+  const ach = useAchievements()
   const { credit } = useCredit()
   const [msgs, setMsgs] = useState<Msg[]>(load)
   const [text, setText] = useState('')
@@ -77,10 +80,24 @@ export function Coach({ onClose }: { onClose: () => void }) {
       diaryToday: store.foodLog.filter((e) => e.date === d).map((e) => `${e.meal}: ${Math.round(e.grams)} g ${e.name} (${Math.round(e.kcal)} kcal)`),
       recipes: store.recipes.map((r) => r.name),
       restSec: store.settings.restSec,
+      achievements: (() => {
+        // rank, stars and every achievement with its next tier, so the coach can say which ones are closest
+        const total = ach.reduce((n, a) => n + a.stars, 0)
+        const nr = nextRank(total)
+        const group = (d: (typeof ach)[number]['def']) => (d.fun ? 'Just for fun' : d.body ? 'Kraft & Körper' : d.prog ? 'Rekorde & Fortschritt' : d.score ? 'Scores & Features' : 'Achievements (zählt für Shōgun)')
+        const core = ach.filter((a) => !a.def.fun && !a.def.body && !a.def.prog && !a.def.score)
+        return {
+          rank: rankFor(total).name, stars: total, maxStars: MAX_STARS,
+          nextRank: nr ? `${nr.name} – noch ${nr.min - total} Sterne` : 'höchster Rang erreicht',
+          shogun: `${core.filter((a) => a.stars === 5).length} / ${core.length} Achievements auf 5 Sternen`,
+          format: 'Name [Gruppe] Sterne/5 · aktueller Wert → Wert für den nächsten Stern Einheit (Fortschritt zum nächsten Stern) – Beschreibung',
+          list: ach.map((a) => `${a.def.name} [${group(a.def)}] ${a.stars}/5 · ${fmtMetric(a.value)}${a.next != null ? ` → ${fmtMetric(a.next)}` : ' (voll)'} ${a.def.unit}${a.next != null ? ` (${Math.round(a.progress * 100)} %)` : ''} – ${a.def.desc}`),
+        }
+      })(),
       topLifts90d: [...lifts].sort((a, b) => b[1].sets - a[1].sets).slice(0, 10).map(([id, l]) => `${name(id)}: ${l.sets} Sätze, bestes e1RM ${Math.round(l.best)} kg`),
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.workouts, store.phases, store.weights, store.foodLog, store.templates, store.recipes, store.settings, week.score])
+  }, [store.workouts, store.phases, store.weights, store.foodLog, store.templates, store.recipes, store.settings, week.score, ach])
   const known = useMemo(() => knownFoods(store), [store])
   const knownMap = useMemo(() => new Map(known.map((k) => [k.id, k])), [known])
 
