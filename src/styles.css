@@ -1451,3 +1451,9 @@ html[data-theme="light"] .fullsheet.aurora-host, .pr-flash.aurora-host { positio
 html[data-theme="light"] .rank-card .eyebrow { color: var(--text-2); }
 html[data-theme="light"] .rank-card .muted, html[data-theme="light"] .rank-card .faint { color: var(--text); }
 html[data-theme="light"] .rank-card .rank-ult .chev { color: var(--text-2); }
+
+/* calorie target reached: the grey text is lighter on the aurora glow */
+.nut-ring-card.aurora-host .faint, .nut-ring-card.aurora-host .nut-left { color: rgba(255,255,255,.85); }
+.nut-ring-card.aurora-host .nut-macro .track { background: rgba(255,255,255,.12); }
+html[data-theme="light"] .nut-ring-card.aurora-host .faint, html[data-theme="light"] .nut-ring-card.aurora-host .nut-left { color: var(--text); }
+html[data-theme="light"] .nut-ring-card.aurora-host .nut-macro .track { background: rgba(0,0,0,.08); }
