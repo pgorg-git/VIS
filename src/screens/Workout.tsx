@@ -716,7 +716,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
 /** standard plates in kg, heaviest first; the bar weighs 20 kg */
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
 const BAR = 20
-const PLATE_COLOR: Record<number, string> = { 25: '#d64545', 20: '#3f6fd6', 15: '#e0b43a', 10: '#3fae6a', 5: '#e9e9ee', 2.5: '#9a9aa2', 1.25: '#6c6c74' }
+const PLATE_COLOR: Record<number, string> = { 25: '#d64545', 20: '#3f6fd6', 15: '#e0b43a', 10: '#3fae6a', 5: '#e9e9ed', 2.5: '#9a9aa2', 1.25: '#6c6c74' }
 
 /** Which plates go on each side of the bar for a weight, drawn like a loaded barbell. */
 function PlateView({ kg, onChange }: { kg: number; onChange: (v: number) => void }) {
