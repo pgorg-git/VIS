@@ -1443,3 +1443,11 @@ html[data-theme="light"] .fullsheet.aurora-host, .pr-flash.aurora-host { positio
 .home-box .kcal-strip { padding: 12px 16px 14px; }
 .home-box .score-mini { padding: 12px 16px 12px 8px; }
 .home-box .kpi .value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* rank card: the grey labels were hard to read on the aurora – lighter there */
+.rank-card .eyebrow { color: rgba(255,255,255,.72); }
+.rank-card .muted, .rank-card .faint { color: rgba(255,255,255,.82); }
+.rank-card .rank-ult .chev { color: rgba(255,255,255,.7); }
+html[data-theme="light"] .rank-card .eyebrow { color: var(--text-2); }
+html[data-theme="light"] .rank-card .muted, html[data-theme="light"] .rank-card .faint { color: var(--text); }
+html[data-theme="light"] .rank-card .rank-ult .chev { color: var(--text-2); }
