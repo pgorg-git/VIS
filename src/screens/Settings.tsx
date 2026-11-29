@@ -100,6 +100,17 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
 
       {!sec && (
         <>
+          {/* the guide, on top and highlighted so it is easy to find */}
+          <button className="set-guide" onClick={() => { haptic(); openOnboarding() }}>
+            <span className="set-guide-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5ZM12 6v13.5" /></svg>
+            </span>
+            <span className="grow">
+              <b>{t('Anleitung', 'Guide')}</b>
+              <small>{t('Alle Funktionen von VIS kurz erklärt', 'Every VIS feature, briefly explained')}</small>
+            </span>
+            <Icon.chevron />
+          </button>
           <div className="card set-menu">
             {SECTIONS.map((x) => (
               <button key={x.key} onClick={() => open(x.key)}>
