@@ -8,21 +8,28 @@ import { dec, t } from '../i18n'
  *   fam    - unlimited, own use in $
  *   solo / ultra - paid plans with a monthly quota; they only ever see a percentage
  *   free   - no AI (a friend without a subscription)
- * `friend` is a status on top: half price on Solo / Ultra with a lower limit.
+ * `friend` is a status on top: half price on every paid plan with a lower limit.
+ *
+ * Paid plans (monthly AI limit in migration 0015): Solo = the limit for normal use,
+ * Solo+ = 150 % of it, Ultra = 200 % plus the coach. Solo+ is priced just under Ultra
+ * on purpose, so Ultra looks like the obvious pick.
  */
-export type Plan = 'dev' | 'fam' | 'free' | 'solo' | 'ultra'
+export type Plan = 'dev' | 'fam' | 'free' | 'solo' | 'soloplus' | 'ultra'
+export type PaidPlan = 'solo' | 'soloplus' | 'ultra'
 
 export const PLANS = {
-  solo: { name: 'Solo', month: 5, year: 50, photos: 300, friendPhotos: 240 },
-  ultra: { name: 'Ultra', month: 10, year: 100, photos: 600, friendPhotos: 480 },
+  solo: { name: 'Solo', month: 5, year: 50, limit: 100 },
+  soloplus: { name: 'Solo+', month: 9, year: 90, limit: 150 },
+  ultra: { name: 'Ultra', month: 10, year: 100, limit: 200 },
 } as const
 
 /** what a plan costs; friends pay half */
-export const planPrice = (k: 'solo' | 'ultra', yearly: boolean, friend = false) => {
+export const planPrice = (k: PaidPlan, yearly: boolean, friend = false) => {
   const v = yearly ? PLANS[k].year : PLANS[k].month
   return friend ? v / 2 : v
 }
-export const planPhotos = (k: 'solo' | 'ultra', friend = false) => (friend ? PLANS[k].friendPhotos : PLANS[k].photos)
+/** the AI limit in words: Solo is the normal-use limit, the others a share of it */
+export const planLimit = (k: PaidPlan) => (k === 'solo' ? t('Limit für Normalgebrauch', 'Limit for normal use') : t(`${PLANS[k].limit} % Limit`, `${PLANS[k].limit}% limit`))
 /** 5 → "5", 2.5 → "2,50" */
 export const fmtEuro = (v: number) => (Number.isInteger(v) ? String(v) : dec(v, 2))
 
@@ -50,7 +57,7 @@ export interface Credit {
   balance: number; topups: number; people: Person[]
 }
 
-const isPaid = (p: Plan | null) => p === 'solo' || p === 'ultra'
+export const isPaid = (p: Plan | null | undefined): p is PaidPlan => p === 'solo' || p === 'soloplus' || p === 'ultra'
 
 // ---- plan state for the AI buttons. Read synchronously on tap, so a file
 // picker can still open from the same tap; undefined = not known yet.
@@ -160,7 +167,7 @@ export async function addTopup(usd: number) {
 }
 
 /** developer: give an account a plan by e-mail ('none' removes the access) */
-export async function setPlan(email: string, plan: 'fam' | 'friend' | 'solo' | 'ultra' | 'none', period: 'month' | 'year') {
+export async function setPlan(email: string, plan: 'fam' | 'friend' | PaidPlan | 'none', period: 'month' | 'year') {
   const { error } = await supabase!.rpc('ai_set_plan', { target_email: email, new_plan: plan, new_period: period })
   if (error) throw new Error(error.message.includes('unknown user') ? t('Kein Account mit dieser E-Mail', 'No account with this email') : t('Hat nicht geklappt', 'That did not work'))
 }

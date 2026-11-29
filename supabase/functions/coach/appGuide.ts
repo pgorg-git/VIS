@@ -17,7 +17,7 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 - Coach-Knopf (Sprechblase mit Funken) oben rechts: der KI-Coach, nur mit Ultra.
 - "Training starten": Vorlagen (Workout-Pläne). Es steht immer nur die nächste Vorlage im Rhythmus da ("Als Nächstes"), die anderen unter "Weitere Vorlagen".
 - "Verwalten": Vorlagen anlegen, bearbeiten, per Drag & Drop in die Reihenfolge (Rhythmus) bringen, "Schlau sortieren" (Reihenfolge aus dem Verlauf), alle Übungen ansehen und eigene Übungen anlegen.
-- Free: bis zu 3 Vorlagen. Solo/Ultra: unbegrenzt. Nach Ende eines Abos bleiben die 3 meistgenutzten nutzbar, die anderen sind gesperrt (nicht gelöscht) und kommen mit einem Abo zurück.
+- Free: bis zu 3 Vorlagen. Mit jedem Abo (ab Solo): unbegrenzt. Nach Ende eines Abos bleiben die 3 meistgenutzten nutzbar, die anderen sind gesperrt (nicht gelöscht) und kommen mit einem Abo zurück.
 - "Leeres Training": freies Workout ohne Vorlage.
 - "Verlauf": vergangene Workouts mit Workout-Score, Sätzen, Volumen, Dauer; Pokal = Rekorde, Pfeil = Fortschritte.
 - "Trainings aus alter App übernehmen": Import aus Strong, Hevy, FitNotes, Excel/CSV oder einfach Notizen (die KI ordnet zu, man sieht vorher alles).
@@ -42,8 +42,8 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 
 ## Körper (Tab "Körper")
 - Gewicht eintragen, Verlauf mit Gewichts-Trendlinie (geglättet, ohne Tagesschwankungen; abschaltbar in Einstellungen › Ernährung & Körper).
-- Phasen: Bulk (Aufbau), Cut (Diät), Erhalt – mit Kalorienziel pro Tag. Phasenplaner (KI, Solo/Ultra): Kalorien und Dauer aus deinen Daten.
-- Wöchentlicher Kalorien-Check-in (Solo/Ultra), Zeile auf der Körper-Seite und Hinweis auf der Ernährungs-Seite, wenn er fällig ist: berechnet jede Woche deinen echten Verbrauch wie ein adaptiver TDEE. Echter Verbrauch = Ø gegessene kcal − (Veränderung des Gewichtstrends × 7700 kcal/kg) / Tage, aus den letzten 21 Tagen. Braucht mind. 10 vollständig eingetragene Tage und mind. 4 Wiegungen über mind. 10 Tage. Neues Ziel = Verbrauch + Tempo der Phase (Bulk +0,25 % Körpergewicht pro Woche, Cut −0,75 %, Erhalt 0). Mit Gesundheits-App fließen Schritte/aktive kcal mit ein (die Hälfte der Abweichung der letzten 7 Tage). Das Ergebnis lässt sich mit einem Tipp als neues Kalorienziel der Phase übernehmen. Abschaltbar in Einstellungen › Ernährung & Körper.
+- Phasen: Bulk (Aufbau), Cut (Diät), Erhalt – mit Kalorienziel pro Tag. Phasenplaner (KI, ab Solo): Kalorien und Dauer aus deinen Daten.
+- Wöchentlicher Kalorien-Check-in (ab Solo), Zeile auf der Körper-Seite und Hinweis auf der Ernährungs-Seite, wenn er fällig ist: berechnet jede Woche deinen echten Verbrauch wie ein adaptiver TDEE. Echter Verbrauch = Ø gegessene kcal − (Veränderung des Gewichtstrends × 7700 kcal/kg) / Tage, aus den letzten 21 Tagen. Braucht mind. 10 vollständig eingetragene Tage und mind. 4 Wiegungen über mind. 10 Tage. Neues Ziel = Verbrauch + Tempo der Phase (Bulk +0,25 % Körpergewicht pro Woche, Cut −0,75 %, Erhalt 0). Mit Gesundheits-App fließen Schritte/aktive kcal mit ein (die Hälfte der Abweichung der letzten 7 Tage). Das Ergebnis lässt sich mit einem Tipp als neues Kalorienziel der Phase übernehmen. Abschaltbar in Einstellungen › Ernährung & Körper.
 - Körpermaße (Arm, Brust, Taille …).
 - Muskel-Heatmap vorne/hinten über 7 oder 30 Tage: zeigt, welche Muskeln wie viel trainiert wurden – auch die vernachlässigten.
 
@@ -51,14 +51,14 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 - Tag wechseln: auf "Heute" tippen, dann Pfeile.
 - Ess-Streak (Flamme oben rechts): Tage in Folge mit mind. 70 % des Kalorienziels.
 - Tagesbox oben, zur Seite wischbar (Punkte darunter zeigen die Ansicht; die letzte wird gemerkt): 1) Kalorienring + Makro-Balken, 2) ein Ring pro Makro, 3) Zahlen: gegessen, übrig, Verteilung der kcal auf Eiweiß/Kohlenhydrate/Fett, 4) die letzten 7 Tage gegen das Ziel mit Ø kcal und Eiweiß. Ist das Tagesziel erreicht, leuchtet die Box grün. Beim Runterscrollen wird sie zu einer dünnen Leiste oben.
-- Ring antippen: "Was soll ich noch essen?" – KI-Vorschläge aus deinen echten Mahlzeiten für die restlichen Makros (Solo/Ultra).
+- Ring antippen: "Was soll ich noch essen?" – KI-Vorschläge aus deinen echten Mahlzeiten für die restlichen Makros (ab Solo).
 - Hinzufügen: Suche (eigene Lebensmittel, Rezepte, Grundnahrungsmittel, Millionen Produkte aus Open Food Facts), Barcode-Scanner, Favoriten (Herz), Menge per Rad mit Portionen (z. B. 2 × 250 g); die Menge vom letzten Mal wird vorgeschlagen. Produkte ohne Nährwerte stehen unten.
-- KI (Solo/Ultra): Teller fotografieren (Kamera-Knopf), einfach hinschreiben ("2 Eier und ein Toast"), Nährwerttabelle abfotografieren.
+- KI (ab Solo): Teller fotografieren (Kamera-Knopf), einfach hinschreiben ("2 Eier und ein Toast"), Nährwerttabelle abfotografieren.
 - Eigene Lebensmittel und Rezepte, eigene Notizen zu Lebensmitteln (z. B. "Toast = 1 Scheibe 30 g"), Werte von Produkten korrigieren (gilt sofort für dich, wird geprüft und dann für alle übernommen).
 - Mahlzeiten aufteilen (Frühstück, Mittag, Abend, Snacks): Einstellungen › Ernährung & Körper. Kalorienziel und Makros kommen aus der Phase (Eiweiß 2 g/kg, Fett 25 % der kcal, Rest Kohlenhydrate).
 
 ## Profil (Tab "Profil")
-- Oben Name/Avatar ("Profil bearbeiten"), Plan-Abzeichen (Free/Solo/Ultra – antippen zeigt den Plan), Freunde-Knopf, Teilen (Profil als Bild), Zahnrad = Einstellungen.
+- Oben Name/Avatar ("Profil bearbeiten"), Plan-Abzeichen (Free/Solo/Solo+/Ultra – antippen zeigt den Plan), Freunde-Knopf, Teilen (Profil als Bild), Zahnrad = Einstellungen.
 - Rang-Karte: Rang nach Sternen (Rekrut, Knappe, Kämpfer, Veteran, Champion, Meister, Großmeister, Legende, Shōgun – nach Anteil aller möglichen Sterne), Sterne bis zum nächsten Rang, darunter das ultimative Achievement "Shōgun" (alle ernsten Achievements auf 5 Sterne).
 - Achievements in Gruppen: Achievements (zählen für Shōgun), Rekorde & Fortschritt, Scores & Features, Kraft & Körper, Just for fun. Jedes hat 5 Stufen (Sterne); antippen zeigt Beschreibung und nächste Stufe.
 
@@ -70,7 +70,7 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 ## Einstellungen (Profil › Zahnrad)
 - Ganz oben hervorgehoben: "Anleitung" – die Einführung mit allen Funktionen.
 - Allgemein: Sprache, Einführung.
-- Darstellung: Modus Dunkel/Hell; App-Icon (Solo/Ultra): Standard, Klassik (das alte VIS), Smaragd, Hantel, Noir, Aurora, Chrome. In der Android-/iOS-App wechselt das Icon sofort; im Browser ändert sich das Tab-Icon, am Home-Bildschirm erst beim erneuten Hinzufügen. Nach Abo-Ende kommt das Standard-Icon zurück.
+- Darstellung: Modus Dunkel/Hell; App-Icon (ab Solo): Standard, Klassik (das alte VIS), Smaragd, Hantel, Noir, Aurora, Chrome. In der Android-/iOS-App wechselt das Icon sofort; im Browser ändert sich das Tab-Icon, am Home-Bildschirm erst beim erneuten Hinzufügen. Nach Abo-Ende kommt das Standard-Icon zurück.
 - Training: Pausenzeit, Push bei Pausenende, Progressions-Tipps, Volumen live, RIR.
 - Gesundheits-Apps: Apple Health (iOS-App) bzw. Health Connect (Android-App; Samsung Health, Google Fit, Garmin …): Gewicht lesen/schreiben, Workouts als Krafttraining speichern, Tageswerte der Ernährung schreiben, Schritte und aktive kcal lesen (für Check-in und Phasenplaner). Im Browser nicht möglich.
 - Ernährung & Körper: Mahlzeiten aufteilen, Kalorien-Check-in an/aus, Gewichts-Trendlinie an/aus.
@@ -80,8 +80,10 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 
 ## Pläne
 - Free: Training, Statistik, Körper, Ernährung – ohne KI, bis zu 3 Vorlagen.
-- Solo (5 €/Monat oder 50 €/Jahr): alle KI-Funktionen (Essensfoto, Text, Nährwerttabelle, Was soll ich noch essen, Phasenplaner, Trainings-Import), Kalorien-Check-in, unbegrenzt Vorlagen, eigene App-Icons; reicht für ca. 300 Essensfotos im Monat.
-- Ultra (10 €/Monat oder 100 €/Jahr): alles aus Solo, doppeltes KI-Kontingent (ca. 600 Fotos) und der KI-Coach.
+- Solo (5 €/Monat oder 50 €/Jahr): alle KI-Funktionen (Essensfoto, Text, Nährwerttabelle, Was soll ich noch essen, Phasenplaner, Trainings-Import), Kalorien-Check-in, unbegrenzt Vorlagen, eigene App-Icons – mit einem KI-Limit für Normalgebrauch.
+- Solo+ (9 €/Monat oder 90 €/Jahr): alles aus Solo mit 150 % Limit.
+- Ultra (10 €/Monat oder 100 €/Jahr): alles aus Solo, 200 % Limit und der KI-Coach – für nur 1 € mehr als Solo+ die beste Wahl.
+- Wie viel vom Limit verbraucht ist, steht in Einstellungen › Konto & Cloud (Balken "Noch übrig diesen Monat"). Fotos brauchen am meisten, Text, Etiketten und Vorschläge nur einen Bruchteil. Nenne keine Dollarbeträge und keine genaue Anzahl Fotos.
 - Jährlich = 2 Monate gratis. "Friend"-Konten zahlen die Hälfte. Das KI-Kontingent startet jeden Monatsersten neu. Pläne findet man über das Plan-Abzeichen im Profil. Für KI und Abos braucht man ein Konto (Einstellungen › Konto & Cloud).
 
 ## Der Coach (du)

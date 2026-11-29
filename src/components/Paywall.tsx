@@ -2,13 +2,14 @@ import { dec, t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { haptic } from '../lib'
-import { FREE_TEMPLATES, PLANS, fmtEuro, openPaywall, planPhotos, planPrice, useCredit, usePlan, type Plan } from './AiCredit'
+import { FREE_TEMPLATES, PLANS, fmtEuro, isPaid, openPaywall, planLimit, planPrice, useCredit, usePlan, type PaidPlan, type Plan } from './AiCredit'
 import { Aurora, Icon, Sheet } from './ui'
 
 /** plan badges: chrome pills for Free and Solo, a cut emerald for Ultra, Fam and Dev */
 const PLAN_TIER: Record<Plan, { label: string; gem: boolean }> = {
   free: { label: 'Free', gem: false },
   solo: { label: 'Solo', gem: false },
+  soloplus: { label: 'Solo+', gem: false },
   ultra: { label: 'Ultra', gem: true },
   fam: { label: 'Fam', gem: true },
   dev: { label: 'Dev', gem: true },
@@ -38,12 +39,13 @@ const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(
 
 function PlanStatus({ plan, friend, onClose }: { plan: Exclude<Plan, 'free'>; friend: boolean; onClose: () => void }) {
   const { credit } = useCredit()
-  const coach = plan !== 'solo'
+  const coach = plan !== 'solo' && plan !== 'soloplus'
+  const small = plan === 'solo' || plan === 'soloplus'
   const unlimited = plan === 'fam' || plan === 'dev'
   const pct = credit?.usedPct ?? null
   const rows: [string, string][] = [
     [t('Plan', 'Plan'), PLAN_TIER[plan].label + (friend ? ' · Friend' : '')],
-    ...(plan === 'solo' || plan === 'ultra' ? [
+    ...(isPaid(plan) ? [
       [t('Abrechnung', 'Billing'), credit?.period === 'year' ? t('jährlich', 'yearly') : credit?.period === 'month' ? t('monatlich', 'monthly') : '–'] as [string, string],
       [t('Bezahlt bis', 'Paid until'), fmtDate(credit?.paidUntil ?? null)] as [string, string],
     ] : []),
@@ -54,7 +56,7 @@ function PlanStatus({ plan, friend, onClose }: { plan: Exclude<Plan, 'free'>; fr
     <Sheet onClose={onClose}>
       <div className="ps-head">
         <span className={'pw-tier ' + tierClass(plan)}>{PLAN_TIER[plan].label}</span>
-        <h3>{plan === 'solo' ? t('Das kann dein Solo', 'What Solo gives you') : t('Dein Status', 'Your status')}</h3>
+        <h3>{small ? t(`Das kann dein ${PLAN_TIER[plan].label}`, `What ${PLAN_TIER[plan].label} gives you`) : t('Dein Status', 'Your status')}</h3>
       </div>
       {!unlimited && pct != null && (
         <div className="ps-meter"><div style={{ width: `${Math.min(100, pct)}%` }} /></div>
@@ -68,7 +70,7 @@ function PlanStatus({ plan, friend, onClose }: { plan: Exclude<Plan, 'free'>; fr
         ))}
         <div className={'ps-feature' + (coach ? '' : ' off')}><span className="ps-check">{coach ? '✓' : '✦'}</span>{t('KI-Coach', 'AI coach')}{!coach && <span className="ps-only">Ultra</span>}</div>
       </div>
-      {plan === 'solo' && (
+      {small && (
         <>
           <div className="pw-killer ps-killer">
             <div className="pw-killer-tag">{t('Nur mit Ultra', 'Only with Ultra')}</div>
@@ -115,7 +117,7 @@ const FEATURES: { icon: React.JSX.Element; title: string; text: string; coach?: 
   { icon: <path d="M3 18c3 0 4-9 7-9s3 6 5 6 3-9 6-9M3 21h18" />, get title() { return t('Phasenplaner', 'Phase planner') }, get text() { return t('Kalorien und Dauer für Bulk oder Cut aus deinen eigenen Daten.', 'Calories and duration for a bulk or cut from your own data.') } },
   { icon: <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />, get title() { return t('Trainings importieren', 'Import workouts') }, get text() { return t('Strong, Hevy, FitNotes oder Notizen – deine Historie kommt mit.', 'Strong, Hevy, FitNotes or notes – your history comes along.') } },
   { icon: <path d="M4 19h16M6 16l4-5 3 3 5-7M18 7h-3M18 7v3" />, get title() { return t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in') }, get text() { return t('Echter Verbrauch aus deinem Essen und Gewichtstrend – jede Woche ein passendes neues Kalorienziel.', 'Real expenditure from your food and weight trend – a fitting new calorie target every week.') } },
-  { templates: true, icon: <path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />, get title() { return t('Unbegrenzt Vorlagen', 'Unlimited templates') }, get text() { return t(`Free hat bis zu ${FREE_TEMPLATES} Vorlagen – mit Solo und Ultra so viele du willst.`, `Free has up to ${FREE_TEMPLATES} templates – with Solo and Ultra as many as you like.`) } },
+  { templates: true, icon: <path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />, get title() { return t('Unbegrenzt Vorlagen', 'Unlimited templates') }, get text() { return t(`Free hat bis zu ${FREE_TEMPLATES} Vorlagen – mit jedem Abo so viele du willst.`, `Free has up to ${FREE_TEMPLATES} templates – with Solo and Ultra as many as you like.`) } },
   { icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" />, get title() { return t('Eigene App-Icons', 'Custom app icons') }, get text() { return t('Smaragd, Hantel, Noir, das alte VIS und mehr – dein Icon am Home-Bildschirm.', 'Emerald, barbell, noir, the old VIS and more – your icon on the home screen.') } },
   { coach: true, icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" />, get title() { return t('KI-Coach · Ultra', 'AI coach · Ultra') }, get text() { return COACH_TEXT() } },
 ]
@@ -191,15 +193,16 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
   const s = usePlan()
   const [yearly, setYearly] = useState(true)
   const current: Plan | 'free' = s?.plan && s.active ? s.plan : 'free'
-  const [pick, setPick] = useState<'solo' | 'ultra'>(current === 'ultra' ? 'ultra' : 'solo')
-  const expired = (s?.plan === 'solo' || s?.plan === 'ultra') && !s.active
+  // Ultra is preselected: the plan the page leads to
+  const [pick, setPick] = useState<PaidPlan>('ultra')
+  const expired = isPaid(s?.plan) && !s?.active
   const friend = !!s?.friend
 
-  const card = (k: 'free' | 'solo' | 'ultra') => {
+  const card = (k: 'free' | PaidPlan) => {
     const tier = PLAN_TIER[k]
     const p = k === 'free' ? null : PLANS[k]
-    const price = p ? planPrice(k as 'solo' | 'ultra', yearly, friend) : 0
-    const full = p ? planPrice(k as 'solo' | 'ultra', yearly) : 0
+    const price = p ? planPrice(k as PaidPlan, yearly, friend) : 0
+    const full = p ? planPrice(k as PaidPlan, yearly) : 0
     const on = k !== 'free' && pick === k
     return (
       <button
@@ -210,20 +213,22 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           <span className={'pw-tier ' + tierClass(k)}>{tier.label}</span>
           {current === k && <span className="pw-current">{t('Dein Plan', 'Your plan')}</span>}
           {p && friend && current !== k && <span className="pw-current pw-friend">Friend −50 %</span>}
-          {k === 'ultra' && !friend && current !== 'ultra' && <span className="pw-current">{t('Für Vielnutzer', 'For heavy users')}</span>}
+          {k === 'ultra' && !friend && current !== 'ultra' && <span className="pw-current pw-best">{t('Beste Wahl', 'Best value')}</span>}
         </div>
         <div className="pw-price num">
           {p && friend && <s className="pw-old">{fmtEuro(full)} €</s>}<Tween value={price} /> €{p && <span key={yearly ? 'y' : 'm'} className="pw-unit">/{yearly ? t('Jahr', 'year') : t('Monat', 'month')}</span>}
         </div>
         {p && (
           <div className={'pw-save' + (yearly ? ' open' : '')}>
-            <div><div className="plan-offer-save num">{dec(planPrice(k as 'solo' | 'ultra', true, friend) / 12, 2)} € {t('im Monat · 2 Monate gratis', 'a month · 2 months free')}</div></div>
+            <div><div className="plan-offer-save num">{dec(planPrice(k as PaidPlan, true, friend) / 12, 2)} € {t('im Monat · 2 Monate gratis', 'a month · 2 months free')}</div></div>
           </div>
         )}
+        {p && <div className="pw-limit">{planLimit(k as PaidPlan)}</div>}
         <div className="pw-desc">
           {k === 'free' && t(`Training, Statistiken, Körper und Ernährung – ohne KI, bis zu ${FREE_TEMPLATES} Vorlagen.`, `Training, stats, body and nutrition – no AI, up to ${FREE_TEMPLATES} templates.`)}
-          {k === 'solo' && t(`Alle KI-Funktionen, unbegrenzt Vorlagen und eigene App-Icons. Reicht für ca. ${planPhotos('solo', friend)} Essensfotos im Monat.`, `All AI features, unlimited templates and custom app icons. Enough for about ${planPhotos('solo', friend)} food photos a month.`)}
-          {k === 'ultra' && t(`200 % Limit + KI-Coach + unbegrenzt Vorlagen – ca. ${planPhotos('ultra', friend)} Essensfotos im Monat.`, `200% limit + AI coach + unlimited templates – about ${planPhotos('ultra', friend)} food photos a month.`)}
+          {k === 'solo' && t('Alle KI-Funktionen, unbegrenzt Vorlagen und eigene App-Icons.', 'All AI features, unlimited templates and custom app icons.')}
+          {k === 'soloplus' && t('Alles aus Solo, mit mehr KI.', 'Everything in Solo, with more AI.')}
+          {k === 'ultra' && t('Alles aus Solo, doppelt so viel KI – und dein persönlicher KI-Coach.', 'Everything in Solo, twice the AI – and your personal AI coach.')}
         </div>
       </button>
     )
@@ -245,25 +250,25 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         {reason === 'templates-locked' && (
           <div className="pw-reason">
             <b>{t('Diese Vorlage ist gesperrt', 'This template is locked')}</b>
-            <span>{t(`Mit Free bleiben deine ${FREE_TEMPLATES} meistgenutzten Vorlagen. Mit Solo oder Ultra sind alle wieder da – nichts ist gelöscht.`, `On Free your ${FREE_TEMPLATES} most used templates stay. With Solo or Ultra all of them are back – nothing was deleted.`)}</span>
+            <span>{t(`Mit Free bleiben deine ${FREE_TEMPLATES} meistgenutzten Vorlagen. Mit einem Abo sind alle wieder da – nichts ist gelöscht.`, `On Free your ${FREE_TEMPLATES} most used templates stay. With Solo or Ultra all of them are back – nothing was deleted.`)}</span>
           </div>
         )}
         {reason === 'checkin' && (
           <div className="pw-reason">
-            <b>{t('Kalorien-Check-in mit Solo oder Ultra', 'Calorie check-in with Solo or Ultra')}</b>
+            <b>{t('Kalorien-Check-in ab Solo', 'Calorie check-in from Solo up')}</b>
             <span>{t('Jede Woche rechnet VIS aus deinem Essen und Gewichtstrend deinen echten Verbrauch aus und schlägt ein neues Kalorienziel vor.', 'Every week VIS works out your real expenditure from your food and weight trend and suggests a new calorie target.')}</span>
           </div>
         )}
         {reason === 'icons' && (
           <div className="pw-reason">
-            <b>{t('App-Icons mit Solo oder Ultra', 'App icons with Solo or Ultra')}</b>
+            <b>{t('App-Icons ab Solo', 'App icons from Solo up')}</b>
             <span>{t('Wähle dein Icon für den Home-Bildschirm: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'Pick your home-screen icon: emerald, barbell, noir, aurora, chrome or the classic VIS.')}</span>
           </div>
         )}
         {reason === 'templates' && (
           <div className="pw-reason">
             <b>{t(`Free: bis zu ${FREE_TEMPLATES} Vorlagen`, `Free: up to ${FREE_TEMPLATES} templates`)}</b>
-            <span>{t('Mit Solo oder Ultra legst du so viele Vorlagen an, wie du willst.', 'With Solo or Ultra you can create as many templates as you like.')}</span>
+            <span>{t('Mit jedem Abo legst du so viele Vorlagen an, wie du willst.', 'With any plan you can create as many templates as you like.')}</span>
           </div>
         )}
         {expired && <div className="hint" style={{ justifyContent: 'center' }}><span>{t('Dein Abo ist abgelaufen – verlängere es, um die KI weiter zu nutzen.', 'Your subscription has expired – renew it to keep using the AI.')}</span></div>}
@@ -296,6 +301,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         </div>
         <div className="pw-plans">
           {card('ultra')}
+          {card('soloplus')}
           {card('solo')}
           {card('free')}
         </div>

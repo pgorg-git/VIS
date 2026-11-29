@@ -175,7 +175,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
               <button className={store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: true })}>{t('An', 'On')}</button>
             </div>
           </div>
-          <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (Solo / Ultra)', 'Real expenditure + new target, every week (Solo / Ultra)')}
+          <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (ab Solo)', 'Real expenditure + new target, every week (from Solo)')}
             on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
 
           <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
@@ -297,7 +297,7 @@ function IconPicker({ toast }: { toast: (t: string) => void }) {
           ? nativeIcons()
             ? t('Das Icon wechselt sofort am Home-Bildschirm.', 'The icon changes right away on your home screen.')
             : t('Im Browser ändert sich das Tab-Icon. Am Home-Bildschirm gilt es, wenn du VIS neu hinzufügst – in der App sofort.', 'In the browser the tab icon changes. On the home screen it applies when you add VIS again – in the app right away.')
-          : t('Eigene App-Icons gibt es mit Solo und Ultra. Kündigst du, kommt das Standard-Icon zurück.', 'Custom app icons come with Solo and Ultra. If you cancel, the standard icon returns.')}
+          : t('Eigene App-Icons gibt es ab Solo. Kündigst du, kommt das Standard-Icon zurück.', 'Custom app icons come with every plan from Solo. If you cancel, the standard icon returns.')}
       </p>
     </>
   )
