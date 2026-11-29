@@ -304,7 +304,7 @@ function DbTab({ ov }: { ov: Overview }) {
       <section className="of-card">
         <div className="of-row"><b>Auslastung</b><span className="num">{mb(ov.dbBytes)} / 500 MB</span></div>
         <Meter value={ov.dbBytes} max={DB_LIMIT} />
-        <div className="faint of-small">Gratis-Kontingent von Supabase. Backups: die letzten 30 pro Nutzer.</div>
+        <div className="faint of-small">Gratis-Kontingent von Supabase. Backups: die letzten 5 + je einer pro Tag der letzten 7 Tage (max. 12 pro Nutzer).</div>
       </section>
       <section className="of-card">
         <div className="of-row"><b>Tabellen</b></div>
