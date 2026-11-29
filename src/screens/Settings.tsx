@@ -125,7 +125,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             ))}
           </div>
           <p className="faint num" style={{ fontSize: 12, textAlign: 'center', marginTop: 28 }}>
-            VIS · Version {__BUILD__} UTC
+            VIS · Version {__VERSION__} · {__BUILD__} UTC
           </p>
         </>
       )}
