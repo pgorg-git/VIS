@@ -11,6 +11,7 @@ import { Icon, Tap, Toast } from './components/ui'
 import { getLang, t } from './i18n'
 import { haptic } from './lib'
 import { NavCtx, type Overlay } from './nav'
+import { useTheme } from './theme'
 import { Body } from './screens/Body'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { ExerciseLibrary } from './screens/ExerciseLibrary'
@@ -38,6 +39,7 @@ const TABS: { id: Tab; label: () => string; icon: () => React.JSX.Element }[] = 
 
 function Shell() {
   const store = useStore()
+  useTheme(store.settings.theme)
   const { active } = store
   // switching the language remounts the screens (not the navigation state), so every string re-renders
   const lang = getLang()

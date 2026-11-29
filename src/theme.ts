@@ -1,0 +1,32 @@
+import { useEffect } from 'react'
+
+/**
+ * Dark (default, how VIS always looked) or light mode. The choice lives in the
+ * synced settings; a copy in localStorage applies it before React starts, so
+ * the app doesn't flash dark first.
+ */
+export type Theme = 'dark' | 'light'
+const KEY = 'vis.theme'
+
+export function applyTheme(theme: Theme) {
+  const root = document.documentElement
+  if (theme === 'light') root.dataset.theme = 'light'
+  else delete root.dataset.theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#ffffff' : '#000000')
+  try { localStorage.setItem(KEY, theme) } catch { /* ignore */ }
+}
+
+/** at start, before the data is loaded */
+export function applyStoredTheme() {
+  let t: Theme = 'dark'
+  try { if (localStorage.getItem(KEY) === 'light') t = 'light' } catch { /* ignore */ }
+  applyTheme(t)
+}
+
+/** follows the setting */
+export function useTheme(theme: Theme | undefined) {
+  const t = theme ?? 'dark'
+  useEffect(() => {
+    applyTheme(t)
+  }, [t])
+}

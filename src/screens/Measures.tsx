@@ -17,7 +17,7 @@ function Spark({ values }: { values: number[] }) {
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 2 - ((v - min) / (max - min || 1)) * (H - 4)}`)
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="spark" aria-hidden="true">
-      <polyline points={pts.join(' ')} fill="none" stroke="#c7c7cc" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts.join(' ')} fill="none" style={{ stroke: 'var(--chart-bar, #c7c7cc)' }} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }

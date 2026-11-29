@@ -591,9 +591,9 @@ function RestDock({ left, msLeft, total, done, onAdd, onSkip }: {
   return (
     <div className={'dock' + (done ? ' over' : !done && left <= 3 && left > 0 ? ' ending' : '')}>
       <svg className="ring" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" />
+        <circle cx="24" cy="24" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.1)' }} strokeWidth="4" />
         <circle
-          cx="24" cy="24" r={r} fill="none" stroke={done ? 'var(--good)' : '#e5e5ea'} strokeWidth="4" strokeLinecap="round"
+          cx="24" cy="24" r={r} fill="none" stroke={done ? 'var(--good)' : 'var(--gauge-1, #e5e5ea)'} strokeWidth="4" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 24 24)"
           style={{ transition: 'stroke-dashoffset .5s linear' }}
         />
@@ -692,7 +692,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
 /** standard plates in kg, heaviest first; the bar weighs 20 kg */
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
 const BAR = 20
-const PLATE_COLOR: Record<number, string> = { 25: '#d64545', 20: '#3f6fd6', 15: '#e0b43a', 10: '#3fae6a', 5: '#e9e9ee', 2.5: '#9a9aa2', 1.25: '#6c6c74' }
+const PLATE_COLOR: Record<number, string> = { 25: '#d64545', 20: '#3f6fd6', 15: '#e0b43a', 10: '#3fae6a', 5: '#e9e9ed', 2.5: '#9a9aa2', 1.25: '#6c6c74' }
 
 /** Which plates go on each side of the bar for a weight, drawn like a loaded barbell. */
 function PlateView({ kg, onChange }: { kg: number; onChange: (v: number) => void }) {

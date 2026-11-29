@@ -40,7 +40,9 @@ const mix = (a: string, b: string, t: number) => {
 const greenness = (frac: number) => Math.max(0, Math.min(1, (frac - 0.6) / 0.4))
 export const progressColors = (frac: number) => {
   const t = greenness(frac)
-  return { from: mix('#8e8e93', '#5fae73', t), to: mix('#f2f2f7', '#a6e0b2', t) }
+  // light mode: the bright end would vanish on white, so it runs from grey to graphite there
+  const light = document.documentElement.dataset.theme === 'light'
+  return { from: mix('#8e8e93', '#5fae73', t), to: mix(light ? '#2c2c2e' : '#f2f2f7', light ? '#2f9e57' : '#a6e0b2', t) }
 }
 
 /** What can be picked: a food (per 100 g) or a recipe. */
@@ -242,7 +244,7 @@ function KcalRing({ eaten, target, flash = 0, onClick }: { eaten: number; target
         <defs>
           <linearGradient id="nutRing" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={col.to} /><stop offset=".55" stopColor={col.from} /><stop offset="1" stopColor={col.to} /></linearGradient>
         </defs>
-        <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="9" />
+        <circle cx="60" cy="60" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.08)' }} strokeWidth="9" />
         <circle cx="60" cy="60" r={r} fill="none" stroke="url(#nutRing)" strokeWidth="9" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 60 60)" />
       </svg>

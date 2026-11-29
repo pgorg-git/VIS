@@ -111,7 +111,7 @@ export function Medal({ glyph, stars, size = 64, ultimate = false }: { glyph: Gl
         </linearGradient>
         <radialGradient id={`f${id}`} cx=".5" cy=".3" r=".8">
           <stop offset="0" stopColor={locked ? '#1c1c1e' : '#26262a'} />
-          <stop offset="1" stopColor="#09090a" />
+          <stop offset="1" stopColor="#0a0a0a" />
         </radialGradient>
       </defs>
       <path d={hex} fill={`url(#f${id})`} stroke={`url(#g${id})`} strokeWidth={stars === 5 ? 3.2 : 2.2} />
