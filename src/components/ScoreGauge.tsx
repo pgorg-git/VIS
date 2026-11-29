@@ -28,17 +28,17 @@ export function ScoreGauge({ score, size = 180, label }: { score: number; size?:
     <svg width={size} height={size * 0.74} viewBox="0 6 200 148" className="gauge" role="img" aria-label={t(`Wochenscore ${score} von 99`, `Week score ${score} of 99`)}>
       <defs>
         <linearGradient id={`g${id}`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#8e8e93" />
-          <stop offset=".45" stopColor="#e5e5ea" />
-          <stop offset=".7" stopColor="#aeaeb2" />
-          <stop offset="1" stopColor="#ffffff" />
+          <stop offset="0" style={{ stopColor: 'var(--gauge-0, #8e8e93)' }} />
+          <stop offset=".45" style={{ stopColor: 'var(--gauge-1, #e5e5ea)' }} />
+          <stop offset=".7" style={{ stopColor: 'var(--gauge-2, #aeaeb2)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--gauge-3, #ffffff)' }} />
         </linearGradient>
       </defs>
-      <path d={arc(START, START + SWEEP)} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="12" strokeLinecap="round" />
+      <path d={arc(START, START + SWEEP)} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.08)' }} strokeWidth="12" strokeLinecap="round" />
       {frac > 0.005 && (
         <path d={arc(START, end)} fill="none" stroke={`url(#g${id})`} strokeWidth="12" strokeLinecap="round" className="gauge-fill" />
       )}
-      {frac > 0.005 && <circle cx={kx} cy={ky} r="4" fill="#fff" />}
+      {frac > 0.005 && <circle cx={kx} cy={ky} r="4" style={{ fill: 'var(--gauge-3, #fff)' }} />}
       <text x="100" y="108" textAnchor="middle" className="gauge-num">{Math.round(shown)}</text>
       {label && <text x="100" y="132" textAnchor="middle" className="gauge-label">{label}</text>}
     </svg>
@@ -54,8 +54,8 @@ export function ScorePill({ score: target, size = 34, animate = false }: { score
   return (
     <span className="score-pill" style={{ width: size, height: size }} title={t(`Workout-Score ${score}/99`, `Workout score ${score}/99`)}>
       <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-        <circle cx="16" cy="16" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="2.6" />
-        <circle cx="16" cy="16" r={r} fill="none" stroke="#e5e5ea" strokeWidth="2.6" strokeLinecap="round"
+        <circle cx="16" cy="16" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.1)' }} strokeWidth="2.6" />
+        <circle cx="16" cy="16" r={r} fill="none" style={{ stroke: 'var(--gauge-1, #e5e5ea)' }} strokeWidth="2.6" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(1, score / 99)))} transform="rotate(-90 16 16)" />
       </svg>
       <span className="score-pill-n" style={{ fontSize: size * 0.38 }}>{score}</span>

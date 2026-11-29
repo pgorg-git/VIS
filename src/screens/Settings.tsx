@@ -86,6 +86,14 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
         </div>
       </div>
 
+      <div className="section-title"><h2>{t('Darstellung', 'Appearance')}</h2></div>
+      <div className="card">
+        <div className="segmented">
+          <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'dark' })}>{t('Dunkel', 'Dark')}</button>
+          <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'light' })}>{t('Hell', 'Light')}</button>
+        </div>
+      </div>
+
       <button className="card subtle-link" onClick={openOnboarding}>
         <span style={{ flex: 1 }}>
           {t('Einführung ansehen', 'Watch the intro')}

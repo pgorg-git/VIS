@@ -11,7 +11,8 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "select", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setVisible", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setVisible", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setTheme", returnType: CAPPluginReturnPromise)
     ]
 
     private var root: RootViewController? { RootViewController.current }
@@ -51,6 +52,15 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin {
         let visible = call.getBool("visible") ?? true
         DispatchQueue.main.async {
             self.root?.setTabBarVisible(visible)
+            call.resolve()
+        }
+    }
+
+    /// light / dark mode of the web app: status bar, background, tab bar
+    @objc func setTheme(_ call: CAPPluginCall) {
+        let light = call.getBool("light") ?? false
+        DispatchQueue.main.async {
+            self.root?.applyTheme(light: light)
             call.resolve()
         }
     }

@@ -28,6 +28,7 @@ interface NativeTabsPlugin {
   configure(o: { tabs: NativeTab[]; selected: string }): Promise<{ available: boolean; bottom?: number }>
   select(o: { id: string }): Promise<void>
   setVisible(o: { visible: boolean }): Promise<void>
+  setTheme(o: { light: boolean }): Promise<void>
   addListener(event: 'tabChange', cb: (e: { id: string }) => void): Promise<PluginListenerHandle>
   addListener(event: 'layout', cb: (e: { bottom: number }) => void): Promise<PluginListenerHandle>
 }
@@ -69,6 +70,13 @@ export const pushupCounter = {
 }
 const NativeTabs = registerPlugin<NativeTabsPlugin>('NativeTabs')
 const quiet = () => { /* older app build without the plugin, or Live Activities switched off */ }
+
+// ---------- light / dark: status bar, background and the native tab bar follow the app ----------
+
+export function nativeSetTheme(theme: 'dark' | 'light') {
+  if (!isNativeIOS()) return
+  NativeTabs.setTheme({ light: theme === 'light' }).catch(quiet)
+}
 
 // ---------- rest timer → Live Activity (Dynamic Island + lock screen) ----------
 

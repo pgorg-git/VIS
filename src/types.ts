@@ -111,6 +111,8 @@ export interface Settings {
   sex?: 'm' | 'f'
   /** UI language, German by default */
   lang?: Lang
+  /** look: dark (default) or light */
+  theme?: 'dark' | 'light'
   /** favourite foods / recipes (food id or recipe id), marked with the heart in the food search */
   favFoods?: string[]
   /** split the food diary into breakfast / lunch / dinner / snacks */

@@ -33,6 +33,10 @@ final class RootViewController: UIViewController, UITabBarControllerDelegate {
     /// web content, so the bar looks dark. Strength: see GlassBackdrop.
     private let backdrop = GlassBackdrop()
 
+    /// light mode of the web app (Settings › Darstellung)
+    private var light = false
+    private var lastTabs: [Tab] = []
+
     var onTabSelected: ((String) -> Void)?
     var onBottomInset: ((CGFloat) -> Void)?
 
@@ -83,12 +87,14 @@ final class RootViewController: UIViewController, UITabBarControllerDelegate {
     @available(iOS 26.0, *)
     func configureTabs(_ tabs: [Tab], selected: String) {
         let tbc = tabController ?? makeTabController()
+        lastTabs = tabs
         tabIds = tabs.map(\.id)
         let pages = tabs.enumerated().map { index, tab -> UIViewController in
             let page = UIViewController()
             page.view.backgroundColor = .clear
-            // the web app's own icons (Assets.xcassets/tab-<id>[-on]), SF Symbol as fallback
-            if let off = UIImage(named: "tab-\(tab.id)"), let on = UIImage(named: "tab-\(tab.id)-on") {
+            // the web app's own icons (Assets.xcassets/tab-<id>[-light][-on]), SF Symbol as fallback
+            let base = "tab-\(tab.id)" + (light ? "-light" : "")
+            if let off = UIImage(named: base), let on = UIImage(named: base + "-on") {
                 page.tabBarItem = UITabBarItem(title: tab.label,
                                                image: off.withRenderingMode(.alwaysOriginal),
                                                selectedImage: on.withRenderingMode(.alwaysOriginal))
@@ -124,18 +130,6 @@ final class RootViewController: UIViewController, UITabBarControllerDelegate {
         let tbc = UITabBarController()
         tbc.delegate = self
         tbc.view.backgroundColor = .clear
-        tbc.overrideUserInterfaceStyle = .dark // the app is dark only
-        // label colours like the web tab bar (selected #f5f5f7, others grey)
-        tbc.tabBar.tintColor = UIColor(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF7 / 255, alpha: 1)
-        tbc.tabBar.unselectedItemTintColor = UIColor(red: 0x8E / 255, green: 0x8E / 255, blue: 0x93 / 255, alpha: 1)
-        // bar colour like the web app's cards (Gewicht / Phase): --surface #0b0b0c, border --line
-        let look = UITabBarAppearance()
-        look.configureWithDefaultBackground()
-        look.backgroundEffect = nil
-        look.backgroundColor = UIColor(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0C / 255, alpha: 1)
-        look.shadowColor = UIColor.white.withAlphaComponent(0.07)
-        tbc.tabBar.standardAppearance = look
-        tbc.tabBar.scrollEdgeAppearance = look
         addChild(tbc)
         tbc.view.frame = view.bounds
         tbc.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -144,7 +138,43 @@ final class RootViewController: UIViewController, UITabBarControllerDelegate {
         view.insertSubview(backdrop, belowSubview: tbc.view)
         (view as? PassThroughView)?.tabs = tbc.view
         tabController = tbc
+        styleTabBar(tbc)
         return tbc
+    }
+
+    /// colours of the bar for dark / light (like the web tab bar and the cards)
+    private func styleTabBar(_ tbc: UITabBarController) {
+        func rgb(_ hex: UInt32) -> UIColor {
+            UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        tbc.overrideUserInterfaceStyle = light ? .light : .dark
+        // labels: selected like --text, others grey
+        tbc.tabBar.tintColor = light ? rgb(0x111114) : rgb(0xF5F5F7)
+        tbc.tabBar.unselectedItemTintColor = rgb(0x8E8E93)
+        // bar colour like the cards: --surface (#0b0b0c dark, #f2f2f4 light), border --line
+        let look = UITabBarAppearance()
+        look.configureWithDefaultBackground()
+        look.backgroundEffect = nil
+        look.backgroundColor = light ? rgb(0xF2F2F4) : rgb(0x0B0B0C)
+        look.shadowColor = (light ? UIColor.black : UIColor.white).withAlphaComponent(light ? 0.08 : 0.07)
+        tbc.tabBar.standardAppearance = look
+        tbc.tabBar.scrollEdgeAppearance = look
+    }
+
+    /// light / dark from the web app: background, status bar, bar and its icons
+    func applyTheme(light: Bool) {
+        guard light != self.light || tabController == nil else { return }
+        self.light = light
+        view.backgroundColor = light ? .white : .black
+        backdrop.color = light ? .white : .black
+        bridgeController.setStatusBarStyle(light ? .darkContent : .lightContent)
+        if let tbc = tabController {
+            styleTabBar(tbc)
+            if #available(iOS 26.0, *), !lastTabs.isEmpty {
+                let sel = tabIds.indices.contains(tbc.selectedIndex) ? tabIds[tbc.selectedIndex] : lastTabs[0].id
+                configureTabs(lastTabs, selected: sel)
+            }
+        }
     }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
@@ -179,6 +209,10 @@ final class GlassBackdrop: UIView {
 
     private let tint = UIView()
     private let fade = CAGradientLayer()
+    /// black in dark mode, white in light mode
+    var color: UIColor = .black {
+        didSet { tint.backgroundColor = color.withAlphaComponent(Self.darkness) }
+    }
     /// distance from the top where the fade reaches full black
     var solidFrom: CGFloat = fadeHeight
 

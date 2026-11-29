@@ -601,9 +601,9 @@ function RestDock({ left, msLeft, total, done, onAdd, onSkip }: {
   return (
     <div className={'dock' + (done ? ' over' : !done && left <= 3 && left > 0 ? ' ending' : '')}>
       <svg className="ring" viewBox="0 0 48 48">
-        <circle cx="24" cy="24" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="4" />
+        <circle cx="24" cy="24" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.1)' }} strokeWidth="4" />
         <circle
-          cx="24" cy="24" r={r} fill="none" stroke={done ? 'var(--good)' : '#e5e5ea'} strokeWidth="4" strokeLinecap="round"
+          cx="24" cy="24" r={r} fill="none" stroke={done ? 'var(--good)' : 'var(--gauge-1, #e5e5ea)'} strokeWidth="4" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 24 24)"
           style={{ transition: 'stroke-dashoffset .5s linear' }}
         />

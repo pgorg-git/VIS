@@ -70,8 +70,8 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
       <svg height={height} onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)} style={{ touchAction: 'pan-y' }}>
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity=".16" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0" style={{ stopColor: 'var(--chart-area, #fff)' }} stopOpacity=".16" />
+            <stop offset="1" style={{ stopColor: 'var(--chart-area, #fff)' }} stopOpacity="0" />
           </linearGradient>
         </defs>
         {bands.map((b, i) => (
@@ -83,16 +83,16 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
           {xt.map((t, i) => <text key={i} x={sx(t)} y={height - 6} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}>{span > 200 * 864e5 ? monthLabel(new Date(t)) : shortDate(new Date(t).toISOString())}</text>)}
         </g>
         <path d={area} fill={`url(#${gid})`} />
-        <path d={d} fill="none" stroke="#e5e5ea" strokeWidth={trend ? 1.4 : 2} strokeOpacity={trend ? 0.55 : 1} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={d} fill="none" style={{ stroke: 'var(--chart-line, #e5e5ea)' }} strokeWidth={trend ? 1.4 : 2} strokeOpacity={trend ? 0.55 : 1} strokeLinejoin="round" strokeLinecap="round" />
         {trend && trend.length > 1 && (
           <path d={trend.filter((p) => p.x >= x0 && p.x <= x1).map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')}
             fill="none" stroke="#3fd69a" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 4px rgba(63,214,154,.5))' }} />
         )}
-        {dots && points.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.5} fill="#e5e5ea" />)}
+        {dots && points.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.5} style={{ fill: 'var(--chart-line, #e5e5ea)' }} />)}
         {hp && (
           <g>
-            <line x1={sx(hp.x)} x2={sx(hp.x)} y1={T} y2={height - B} stroke="rgba(255,255,255,.25)" />
-            <circle cx={sx(hp.x)} cy={sy(hp.y)} r={5} fill="#fff" stroke="#000" strokeWidth={2} />
+            <line x1={sx(hp.x)} x2={sx(hp.x)} y1={T} y2={height - B} style={{ stroke: 'rgba(var(--fg-rgb),.25)' }} />
+            <circle cx={sx(hp.x)} cy={sy(hp.y)} r={5} style={{ fill: 'var(--chart-dot, #fff)', stroke: 'var(--bg)' }} strokeWidth={2} />
           </g>
         )}
       </svg>
@@ -175,7 +175,7 @@ export function BarChart({ bars, height = 160, yFmt = (v) => String(Math.round(v
               {(anim[i] ?? b.value) > 0 && h > 0.5 && (
                 <path
                   d={`M${x},${height - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${height - B}Z`}
-                  fill={hover === i ? '#ffffff' : '#c7c7cc'}
+                  style={{ fill: hover === i ? 'var(--chart-bar-hi, #ffffff)' : 'var(--chart-bar, #c7c7cc)' }}
                   opacity={hover == null || hover === i ? 1 : 0.55}
                 />
               )}
