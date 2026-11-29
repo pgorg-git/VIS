@@ -35,7 +35,7 @@ const sections = (): Section[] => [
     key: 'train', shot: 'home', eyebrow: t('Training', 'Training'),
     title: t('Dein Plan im Rhythmus', 'Your plan, in rhythm'),
     text: t('Leg Vorlagen an, bring sie in eine Reihenfolge – auf der Trainingsseite steht immer nur das nächste Workout.', 'Create templates and put them in order – the training page always shows just the next workout.'),
-    points: [t('Vorlagen per Drag & Drop', 'Templates with drag & drop'), t('„Schlau sortieren“ aus deinem Verlauf', '“Sort smartly” from your history'), t('Wochenscore auf einen Blick', 'Week score at a glance')],
+    points: [t('Gewicht, Phase, Kalorien und Wochenscore in einer Box', 'Weight, phase, calories and week score in one box'), t('Vorlagen per Drag & Drop', 'Templates with drag & drop'), t('„Schlau sortieren“ aus deinem Verlauf', '“Sort smartly” from your history')],
   },
   {
     key: 'workout', shot: 'workout', eyebrow: t('Im Gym', 'At the gym'),
@@ -52,8 +52,8 @@ const sections = (): Section[] => [
   {
     key: 'food', shot: 'food', eyebrow: t('Ernährung', 'Nutrition'),
     title: t('Kalorien ohne Stress', 'Calories made easy'),
-    text: t('Barcode scannen, suchen, Favoriten und eigene Rezepte. Ziel und Makros kommen aus deiner Phase.', 'Scan barcodes, search, favourites and your own recipes. Target and macros come from your phase.'),
-    points: [t('Millionen Produkte per Barcode', 'Millions of products by barcode'), t('Menge vom letzten Mal wird vorgeschlagen', 'Last amount is suggested'), t('Ess-Streak ab 70 % deines Ziels', 'Eating streak from 70 % of your target'), t('Wöchentlicher Kalorien-Check-in (Solo / Ultra)', 'Weekly calorie check-in (Solo / Ultra)')],
+    text: t('Barcode scannen, suchen, Favoriten und eigene Rezepte. Ziel und Makros kommen aus deiner Phase – die Tagesbox oben lässt sich zur Seite wischen: Ring, Makro-Ringe, Zahlen und die letzten 7 Tage.', 'Scan barcodes, search, favourites and your own recipes. Target and macros come from your phase – swipe the day box sideways: ring, macro rings, numbers and the last 7 days.'),
+    points: [t('Ziel erreicht? Die Box leuchtet grün', 'Target reached? The box glows green'), t('Millionen Produkte per Barcode', 'Millions of products by barcode'), t('Menge vom letzten Mal wird vorgeschlagen', 'Last amount is suggested'), t('Ess-Streak ab 70 % deines Ziels', 'Eating streak from 70 % of your target'), t('Wöchentlicher Kalorien-Check-in (Solo / Ultra)', 'Weekly calorie check-in (Solo / Ultra)')],
   },
   {
     key: 'ai', shot: 'ai-food', eyebrow: t('KI', 'AI'),
@@ -71,19 +71,25 @@ const sections = (): Section[] => [
     key: 'body', shot: 'body-muscles', eyebrow: t('Körper', 'Body'),
     title: t('Sieh, was du trainierst', 'See what you train'),
     text: t('Gewicht mit Bulk- und Cut-Phasen, Körpermaße und eine Heatmap, die jeden Muskel zeigt – auch die, die du liegen lässt.', 'Weight with bulk and cut phases, measurements and a heat map that shows every muscle – including the ones you skip.'),
-    points: [t('Gewichts-Trendlinie ohne Tagesschwankungen', 'Weight trend line without daily swings'), t('Phasenplaner mit KI', 'Phase planner with AI'), t('Heatmap vorne und hinten, 7 oder 30 Tage', 'Heat map front and back, 7 or 30 days')],
+    points: [t('Gewichts-Trendlinie ohne Tagesschwankungen', 'Weight trend line without daily swings'), t('Phasenplaner mit KI', 'Phase planner with AI'), t('Heatmap vorne und hinten, 7 oder 30 Tage', 'Heat map front and back, 7 or 30 days'), t('Apple Health und Health Connect', 'Apple Health and Health Connect')],
   },
   {
-    key: 'friends', shot: 'stats', eyebrow: t('Freunde', 'Friends'),
+    key: 'friends', shot: 'friends', eyebrow: t('Freunde', 'Friends'),
     title: t('Trainiert zusammen', 'Train together'),
     text: t('Im Profil oben das Freunde-Symbol: Code teilen, Anfragen annehmen und jede Woche in der Rangliste vergleichen – Wochenscore, Volumen, Bestwerte.', 'The friends icon at the top of your profile: share your code, accept requests and compare in a weekly ranking – week score, volume, best lifts.'),
-    points: [t('Nur dein Name und Fortschritt – nie deine E-Mail', 'Only your name and progress – never your e-mail'), t('Duell: du gegen einen Freund', 'Head-to-head: you vs a friend')],
+    points: [t('Ess-Streak in der Rangliste', 'Eating streak in the ranking'), t('Duell: du gegen einen Freund', 'Head-to-head: you vs a friend'), t('Nur dein Name und Fortschritt – nie deine E-Mail', 'Only your name and progress – never your e-mail')],
   },
   {
     key: 'awards', shot: 'profile', eyebrow: 'Achievements',
     title: t('Vom Rookie zum Shōgun', 'From rookie to Shōgun'),
     text: t('57 Achievements mit Sternen – ernste und welche zum Schmunzeln – und Ränge, die mit dir wachsen.', '57 achievements with stars – serious ones and some just for fun – and ranks that grow with you.'),
-    points: [t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image'), t('Eigene App-Icons (Solo / Ultra)', 'Custom app icons (Solo / Ultra)')],
+    points: [t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image')],
+  },
+  {
+    key: 'look', shot: 'look', eyebrow: t('Darstellung', 'Appearance'),
+    title: t('Hell, dunkel, dein Icon', 'Light, dark, your icon'),
+    text: t('VIS gibt es dunkel und hell. Mit Solo oder Ultra wählst du dein App-Icon: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'VIS comes in dark and light. With Solo or Ultra you pick your app icon: emerald, barbell, noir, aurora, chrome or the classic VIS.'),
+    points: [t('Einstellungen › Darstellung', 'Settings › Appearance'), t('Alles Zusätzliche einzeln abschaltbar', 'Every extra can be switched off')],
   },
 ]
 
