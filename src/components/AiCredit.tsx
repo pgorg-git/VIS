@@ -19,7 +19,7 @@ export type PaidPlan = 'solo' | 'soloplus' | 'ultra'
 
 export const PLANS = {
   solo: { name: 'Solo', month: 5, year: 50, limit: 100 },
-  soloplus: { name: 'Solo+', month: 9, year: 90, limit: 150 },
+  soloplus: { name: 'Solo+', month: 8, year: 80, limit: 150 },
   ultra: { name: 'Ultra', month: 10, year: 100, limit: 200 },
 } as const
 

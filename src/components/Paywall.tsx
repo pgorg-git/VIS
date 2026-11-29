@@ -247,6 +247,13 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           <h1>VIS Pro</h1>
           <p>{t('Weniger tippen, mehr trainieren. Die KI erledigt das Eintragen und plant mit deinen Daten.', 'Less typing, more training. The AI does the logging and plans with your data.')}</p>
         </div>
+        {reason === 'intro' && (
+          <div className="pw-reason pw-intro">
+            <b>{t('Wähle deinen Plan – oder bleib bei Free', 'Pick your plan – or stay on Free')}</b>
+            <span>{t('VIS ist auch ohne Abo voll nutzbar: Training, Statistik, Körper und Ernährung. Ein Abo kannst du jederzeit später über dein Profil abschließen.', 'VIS works fully without a subscription: training, stats, body and nutrition. You can subscribe any time later from your profile.')}</span>
+            <button className="btn btn-ghost btn-block" onClick={onClose}>{t('Mit Free starten', 'Start with Free')}</button>
+          </div>
+        )}
         {reason === 'templates-locked' && (
           <div className="pw-reason">
             <b>{t('Diese Vorlage ist gesperrt', 'This template is locked')}</b>
@@ -315,6 +322,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
             doneLabel={t('Kommt mit dem App-Store-Start', 'Coming with the App Store launch')}
           />
         )}
+        {reason === 'intro' && <button className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={onClose}>{t('Weiter mit Free', 'Continue with Free')}</button>}
         <div className="pw-fine">
           {s && !s.signedIn
             ? t('Für VIS Pro brauchst du einen Account: Profil › Einstellungen › Cloud.', 'VIS Pro needs an account: Profile › Settings › Cloud.')
