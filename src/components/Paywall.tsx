@@ -116,6 +116,7 @@ const FEATURES: { icon: React.JSX.Element; title: string; text: string; coach?: 
   { icon: <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />, get title() { return t('Trainings importieren', 'Import workouts') }, get text() { return t('Strong, Hevy, FitNotes oder Notizen – deine Historie kommt mit.', 'Strong, Hevy, FitNotes or notes – your history comes along.') } },
   { icon: <path d="M4 19h16M6 16l4-5 3 3 5-7M18 7h-3M18 7v3" />, get title() { return t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in') }, get text() { return t('Echter Verbrauch aus deinem Essen und Gewichtstrend – jede Woche ein passendes neues Kalorienziel.', 'Real expenditure from your food and weight trend – a fitting new calorie target every week.') } },
   { templates: true, icon: <path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />, get title() { return t('Unbegrenzt Vorlagen', 'Unlimited templates') }, get text() { return t(`Free hat bis zu ${FREE_TEMPLATES} Vorlagen – mit Solo und Ultra so viele du willst.`, `Free has up to ${FREE_TEMPLATES} templates – with Solo and Ultra as many as you like.`) } },
+  { icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" />, get title() { return t('Eigene App-Icons', 'Custom app icons') }, get text() { return t('Smaragd, Hantel, Noir, das alte VIS und mehr – dein Icon am Home-Bildschirm.', 'Emerald, barbell, noir, the old VIS and more – your icon on the home screen.') } },
   { coach: true, icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" />, get title() { return t('KI-Coach · Ultra', 'AI coach · Ultra') }, get text() { return COACH_TEXT() } },
 ]
 
@@ -221,7 +222,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         )}
         <div className="pw-desc">
           {k === 'free' && t(`Training, Statistiken, Körper und Ernährung – ohne KI, bis zu ${FREE_TEMPLATES} Vorlagen.`, `Training, stats, body and nutrition – no AI, up to ${FREE_TEMPLATES} templates.`)}
-          {k === 'solo' && t(`Alle KI-Funktionen und unbegrenzt Vorlagen. Reicht für ca. ${planPhotos('solo', friend)} Essensfotos im Monat.`, `All AI features and unlimited templates. Enough for about ${planPhotos('solo', friend)} food photos a month.`)}
+          {k === 'solo' && t(`Alle KI-Funktionen, unbegrenzt Vorlagen und eigene App-Icons. Reicht für ca. ${planPhotos('solo', friend)} Essensfotos im Monat.`, `All AI features, unlimited templates and custom app icons. Enough for about ${planPhotos('solo', friend)} food photos a month.`)}
           {k === 'ultra' && t(`200 % Limit + KI-Coach + unbegrenzt Vorlagen – ca. ${planPhotos('ultra', friend)} Essensfotos im Monat.`, `200% limit + AI coach + unlimited templates – about ${planPhotos('ultra', friend)} food photos a month.`)}
         </div>
       </button>
@@ -250,6 +251,12 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           <div className="pw-reason">
             <b>{t('Kalorien-Check-in mit Solo oder Ultra', 'Calorie check-in with Solo or Ultra')}</b>
             <span>{t('Jede Woche rechnet VIS aus deinem Essen und Gewichtstrend deinen echten Verbrauch aus und schlägt ein neues Kalorienziel vor.', 'Every week VIS works out your real expenditure from your food and weight trend and suggests a new calorie target.')}</span>
+          </div>
+        )}
+        {reason === 'icons' && (
+          <div className="pw-reason">
+            <b>{t('App-Icons mit Solo oder Ultra', 'App icons with Solo or Ultra')}</b>
+            <span>{t('Wähle dein Icon für den Home-Bildschirm: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'Pick your home-screen icon: emerald, barbell, noir, aurora, chrome or the classic VIS.')}</span>
           </div>
         )}
         {reason === 'templates' && (

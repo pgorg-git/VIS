@@ -1,0 +1,224 @@
+<!doctype html>
+<!--
+  Renders the choosable VIS app icons (paid perk) and posts the PNGs to
+  scripts/icon/save_server.py, which writes them into scripts/icon/out/.
+  Then `python -I scripts/icon/place_variants.py` copies them into public/ and android/.
+  The ids must match src/appIcons.ts.
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<title>VIS icon variants</title>
+<style>
+  body { margin: 0; background: #222; display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; font: 13px system-ui; color: #aaa; }
+  figure { margin: 0; text-align: center; }
+  canvas { width: 200px; height: 200px; border-radius: 45px; box-shadow: 0 14px 40px rgba(0,0,0,.6); display: block; }
+</style>
+</head>
+<body>
+<div id="log" style="width:100%">rendering…</div>
+<script>
+const S = 1024
+
+// ---------- backgrounds ----------
+function blobs(g, blur, spots) {
+  g.save()
+  g.filter = `blur(${blur}px)`
+  for (const s of spots) { g.fillStyle = s.col; g.beginPath(); g.arc(s.x, s.y, s.r, 0, Math.PI * 2); g.fill() }
+  g.restore()
+}
+const GRAY = [
+  { x: 280, y: 250, r: 230, col: 'rgba(199,199,204,1)' },
+  { x: 780, y: 760, r: 260, col: 'rgba(142,142,147,1)' },
+  { x: 830, y: 210, r: 120, col: 'rgba(242,242,247,0.7)' },
+  { x: 200, y: 860, r: 140, col: 'rgba(99,99,102,1)' },
+]
+const EMERALD = [
+  { x: 280, y: 250, r: 240, col: 'rgba(79,227,166,0.85)' },
+  { x: 780, y: 760, r: 270, col: 'rgba(18,160,106,1)' },
+  { x: 830, y: 210, r: 130, col: 'rgba(196,255,230,0.55)' },
+  { x: 200, y: 860, r: 150, col: 'rgba(11,110,72,1)' },
+]
+function grain(ctx, amount = 7) {
+  const img = ctx.getImageData(0, 0, S, S)
+  let seed = 7
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (rnd() - 0.5) * amount
+    img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n
+  }
+  ctx.putImageData(img, 0, 0)
+}
+/** the dark frosted glass of the standard icon; `spots` tints the light behind it */
+function glassBg(ctx, spots = GRAY, tint = 0.30) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S, S)
+  blobs(ctx, 90, spots)
+  const glass = document.createElement('canvas'); glass.width = glass.height = S
+  const gg = glass.getContext('2d')
+  gg.fillStyle = '#000'; gg.fillRect(0, 0, S, S)
+  blobs(gg, 190, spots)
+  ctx.globalAlpha = 0.85; ctx.drawImage(glass, 0, 0); ctx.globalAlpha = 1
+  ctx.fillStyle = `rgba(0,0,0,${tint})`; ctx.fillRect(0, 0, S, S)
+  const sheen = ctx.createLinearGradient(0, 0, 0, S)
+  sheen.addColorStop(0, 'rgba(255,255,255,0.10)'); sheen.addColorStop(0.45, 'rgba(255,255,255,0)')
+  ctx.fillStyle = sheen; ctx.fillRect(0, 0, S, S)
+  grain(ctx)
+}
+/** pure black with a faint light from above */
+function noirBg(ctx) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S, S)
+  const g = ctx.createRadialGradient(S / 2, 120, 40, S / 2, 300, 760)
+  g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S)
+  grain(ctx, 5)
+}
+/** polished light metal */
+function chromeBg(ctx) {
+  const g = ctx.createLinearGradient(0, 0, S, S)
+  g.addColorStop(0, '#fafafc'); g.addColorStop(0.45, '#d8d8de'); g.addColorStop(0.55, '#c7c7cc'); g.addColorStop(1, '#8e8e93')
+  ctx.fillStyle = g; ctx.fillRect(0, 0, S, S)
+  const sheen = ctx.createLinearGradient(0, 0, 0, S)
+  sheen.addColorStop(0, 'rgba(255,255,255,0.35)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)')
+  ctx.fillStyle = sheen; ctx.fillRect(0, 0, S, S)
+  grain(ctx, 6)
+}
+
+// ---------- marks ----------
+const shadow = (ctx, blur, dy, a = 0.5) => { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy }
+const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r) }
+const grad = (ctx, y0, y1, stops) => { const g = ctx.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g }
+const CHROME = [[0, '#ffffff'], [0.5, '#e5e5ea'], [1, '#9a9aa0']]
+const GEM = [[0, '#c4ffe6'], [0.35, '#4fe3a6'], [0.7, '#12a06a'], [1, '#0b6e48']]
+const INK = [[0, '#4a4a4e'], [0.5, '#1c1c1e'], [1, '#000000']]
+
+const vTop = 250, vBot = 800, vHalf = 290, arm = 150
+function vPath(ctx) {
+  ctx.beginPath()
+  ctx.moveTo(S / 2 - vHalf, vTop); ctx.lineTo(S / 2 - vHalf + arm, vTop); ctx.lineTo(S / 2, vBot - 190)
+  ctx.lineTo(S / 2 + vHalf - arm, vTop); ctx.lineTo(S / 2 + vHalf, vTop)
+  ctx.lineTo(S / 2 + 62, vBot); ctx.lineTo(S / 2 - 62, vBot); ctx.closePath()
+}
+/** the V; `stops` picks the material, `dy` moves it down (V on its own sits a bit lower) */
+function drawV(ctx, stops, light = 0.35, dark = 0.18, shadowA = 0.5) {
+  ctx.save(); shadow(ctx, 50, 14, shadowA); ctx.fillStyle = grad(ctx, vTop, vBot, stops); vPath(ctx); ctx.fill(); ctx.restore()
+  ctx.save()
+  ctx.globalAlpha = light; ctx.fillStyle = '#fff'
+  ctx.beginPath(); ctx.moveTo(S / 2 - vHalf, vTop); ctx.lineTo(S / 2 - vHalf + 26, vTop); ctx.lineTo(S / 2 - 40, vBot); ctx.lineTo(S / 2 - 62, vBot); ctx.closePath(); ctx.fill()
+  ctx.globalAlpha = dark; ctx.fillStyle = '#000'
+  ctx.beginPath(); ctx.moveTo(S / 2 + vHalf, vTop); ctx.lineTo(S / 2 + vHalf - 30, vTop); ctx.lineTo(S / 2 + 36, vBot); ctx.lineTo(S / 2 + 62, vBot); ctx.closePath(); ctx.fill()
+  ctx.restore()
+}
+/** facets for the emerald V: a cut stone, not a flat gradient */
+function gemFacets(ctx) {
+  ctx.save(); vPath(ctx); ctx.clip()
+  ctx.globalAlpha = 0.22; ctx.fillStyle = '#ffffff'
+  ctx.beginPath(); ctx.moveTo(S / 2 - vHalf + arm, vTop); ctx.lineTo(S / 2 - vHalf + arm * 0.45, vTop); ctx.lineTo(S / 2 - 10, vBot); ctx.lineTo(S / 2, vBot - 190); ctx.closePath(); ctx.fill()
+  ctx.globalAlpha = 0.16; ctx.fillStyle = '#002b1b'
+  ctx.beginPath(); ctx.moveTo(S / 2 + vHalf - arm, vTop); ctx.lineTo(S / 2 + vHalf - arm * 0.45, vTop); ctx.lineTo(S / 2 + 10, vBot); ctx.lineTo(S / 2, vBot - 190); ctx.closePath(); ctx.fill()
+  ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(220,255,240,0.9)'; ctx.lineWidth = 3
+  ctx.beginPath(); ctx.moveTo(S / 2 - vHalf + arm * 0.45, vTop + 4); ctx.lineTo(S / 2 - 10, vBot - 6); ctx.stroke()
+  ctx.restore()
+}
+const plate = (ctx, cx, cy, w, h, fill, edge) => {
+  ctx.save(); shadow(ctx, 26, 8, 0.55); ctx.fillStyle = fill; rr(ctx, cx - w / 2, cy - h / 2, w, h, Math.min(18, w / 3)); ctx.fill(); ctx.restore()
+  ctx.save(); ctx.fillStyle = edge; rr(ctx, cx - w / 2 + 6, cy - h / 2 + 14, 6, h - 28, 3); ctx.fill(); ctx.restore()
+}
+const barFill = (ctx, y, stops = [[0, '#f2f2f7'], [0.5, '#aeaeb2'], [1, '#636366']]) => grad(ctx, y - 20, y + 20, stops)
+
+/** the standard mark: V with the barbell through it */
+function drawVBar(ctx, { vStops = CHROME, barStops, innerStops = GEM, outerStops, shadowA = 0.5 } = {}) {
+  const barY = 520
+  drawV(ctx, vStops, 0.35, 0.18, shadowA)
+  ctx.save()
+  ctx.beginPath(); ctx.rect(0, 0, S, S)
+  ctx.moveTo(S / 2 + vHalf, vTop); ctx.lineTo(S / 2 + vHalf - arm, vTop); ctx.lineTo(S / 2, vBot - 190); ctx.lineTo(S / 2, vBot); ctx.lineTo(S / 2 + 62, vBot); ctx.closePath()
+  ctx.clip('evenodd')
+  ctx.save(); shadow(ctx, 30, 10, 0.55 * shadowA / 0.5); ctx.fillStyle = barFill(ctx, barY, barStops); rr(ctx, 118, barY - 19, S - 236, 38, 10); ctx.fill(); ctx.restore()
+  ctx.restore()
+  const outer = grad(ctx, barY - 190, barY + 190, outerStops ?? [[0, '#ffffff'], [0.45, '#d1d1d6'], [1, '#7c7c82']])
+  for (const side of [-1, 1]) {
+    plate(ctx, S / 2 + side * 330, barY, 56, 300, outer, 'rgba(255,255,255,0.55)')
+    plate(ctx, S / 2 + side * 272, barY, 44, 220, grad(ctx, barY - 140, barY + 140, innerStops), 'rgba(220,255,240,0.6)')
+    plate(ctx, S / 2 + side * 380, barY, 26, 120, outer, 'rgba(255,255,255,0.5)')
+  }
+}
+/** just the barbell, bigger */
+function drawBarbell(ctx) {
+  const y = 512
+  ctx.save(); shadow(ctx, 34, 12, 0.6); ctx.fillStyle = barFill(ctx, y); rr(ctx, 120, y - 24, S - 240, 48, 12); ctx.fill(); ctx.restore()
+  // knurling in the middle
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = '#000'
+  for (let x = S / 2 - 120; x <= S / 2 + 120; x += 16) { ctx.fillRect(x, y - 20, 6, 40) }
+  ctx.restore()
+  const outer = grad(ctx, y - 230, y + 230, [[0, '#ffffff'], [0.45, '#d1d1d6'], [1, '#7c7c82']])
+  for (const side of [-1, 1]) {
+    plate(ctx, S / 2 + side * 222, y, 58, 330, grad(ctx, y - 165, y + 165, GEM), 'rgba(220,255,240,0.6)')
+    plate(ctx, S / 2 + side * 296, y, 74, 440, outer, 'rgba(255,255,255,0.55)')
+    plate(ctx, S / 2 + side * 362, y, 34, 170, outer, 'rgba(255,255,255,0.5)')
+  }
+}
+/** the first icon: the VIS wordmark */
+function drawWord(ctx) {
+  ctx.save()
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.font = '900 430px "Segoe UI Black", "Segoe UI Variable Display", "Segoe UI", "SF Pro Display", Inter, system-ui, sans-serif'
+  ctx.letterSpacing = '6px'
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 10
+  ctx.fillStyle = grad(ctx, 330, 700, [[0, '#ffffff'], [0.55, '#e5e5ea'], [1, '#a1a1a6']])
+  ctx.fillText('VIS', S / 2 + 3, S / 2 + 18)
+  ctx.restore()
+}
+
+// ---------- variants (ids = src/appIcons.ts) ----------
+const VARIANTS = {
+  default: { bg: (c) => glassBg(c), mark: (c) => drawVBar(c) },
+  classic: { bg: (c) => glassBg(c), mark: (c) => drawWord(c) },
+  emerald: { bg: (c) => glassBg(c), mark: (c) => { c.translate(0, 30); drawV(c, GEM, 0.3, 0.2); gemFacets(c) } },
+  barbell: { bg: (c) => glassBg(c), mark: (c) => drawBarbell(c) },
+  noir: { bg: (c) => noirBg(c), mark: (c) => { c.translate(0, 30); drawV(c, CHROME) } },
+  aurora: { bg: (c) => glassBg(c, EMERALD, 0.18), mark: (c) => drawVBar(c, { innerStops: [[0, '#ffffff'], [0.45, '#d1d1d6'], [1, '#7c7c82']] }) },
+  chrome: { bg: (c) => chromeBg(c), mark: (c) => drawVBar(c, { vStops: INK, barStops: [[0, '#6e6e73'], [0.5, '#2c2c2e'], [1, '#000']], outerStops: INK, shadowA: 0.35 }) },
+}
+
+/** draws one variant; `k` < 1 shrinks the mark into Android's adaptive safe zone */
+function render(id, k = 1) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = S
+  const ctx = cv.getContext('2d')
+  VARIANTS[id].bg(ctx)
+  ctx.save(); ctx.translate(S / 2, S / 2); ctx.scale(k, k); ctx.translate(-S / 2, -S / 2)
+  VARIANTS[id].mark(ctx)
+  ctx.restore()
+  return cv
+}
+const canvases = {}
+for (const id of Object.keys(VARIANTS)) {
+  const cv = render(id)
+  canvases[id] = cv
+  const f = document.createElement('figure'); f.append(cv); const cap = document.createElement('figcaption'); cap.textContent = id; f.append(cap)
+  document.body.append(f)
+}
+
+async function post(name, src, size) {
+  const out = document.createElement('canvas'); out.width = out.height = size
+  const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(src, 0, 0, size, size)
+  const blob = await new Promise((r) => out.toBlob(r, 'image/png'))
+  const res = await fetch('http://127.0.0.1:8765/out/' + name, { method: 'POST', body: blob })
+  return name + ': ' + res.status
+}
+window.exportVariants = async () => {
+  const r = []
+  for (const id of Object.keys(VARIANTS)) {
+    const full = canvases[id]
+    r.push(await post(`${id}-1024.png`, full, 1024)) // iOS alternate icon
+    r.push(await post(`${id}-180.png`, full, 180)) // web: picker + apple-touch-icon
+    r.push(await post(`${id}-64.png`, full, 64)) // web: favicon
+    r.push(await post(`${id}-legacy.png`, full, 192)) // Android 7 launcher icon
+    r.push(await post(`${id}-adaptive.png`, render(id, 0.72), 432)) // Android 8+: whole icon as the adaptive background
+  }
+  document.getElementById('log').textContent = r.join(' · ')
+  return r.length
+}
+document.getElementById('log').textContent = 'ready'
+</script>
+</body>
+</html>

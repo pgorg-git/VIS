@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FriendsSync } from './components/Friends'
+import { AppIconSync } from './components/AppIconSync'
 import { refreshPlan } from './components/AiCredit'
 import { Celebration } from './components/Celebration'
 import { Paywall } from './components/Paywall'
@@ -156,6 +157,7 @@ function Shell() {
         <Welcome />
         <HealthSync />
         <FriendsSync />
+        <AppIconSync />
       </div>
     </NavCtx.Provider>
   )

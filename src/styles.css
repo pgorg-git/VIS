@@ -1356,3 +1356,29 @@ html[data-theme="light"] .card { border-color: rgba(0,0,0,.06); }
 /* the chrome edge and glows are made for black – softer on white */
 html[data-theme="light"] .card.chrome-edge::before { opacity: .35; }
 html[data-theme="light"] .rank-glow { opacity: .35; }
+
+/* settings: the overview of subcategories */
+.set-menu { padding: 4px 14px; }
+.set-menu button { width: 100%; display: flex; align-items: center; gap: 13px; padding: 13px 0; text-align: left; border-bottom: 1px solid var(--line); color: inherit; }
+.set-menu button:last-child { border-bottom: 0; }
+.set-menu .grow { flex: 1; min-width: 0; font-size: 16px; }
+.set-menu .grow small { display: block; font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+.set-ico { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: rgba(var(--fg-rgb, 255,255,255),.06); border: 1px solid var(--line); color: var(--text-2); }
+.set-ico svg { width: 19px; height: 19px; }
+.set-ico img { width: 34px; height: 34px; border-radius: 9px; }
+.set-pro { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; padding: 3px 7px; border-radius: 999px; color: #7ff0bf; background: rgba(63,214,154,.12); border: 1px solid rgba(63,214,154,.3); }
+
+/* settings: app icon picker */
+.icon-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 4px; padding: 18px 8px; }
+.icon-opt { display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--text-2); }
+.icon-opt-img { position: relative; width: 66px; height: 66px; border-radius: 17px; padding: 3px; border: 2px solid transparent; transition: border-color .2s, transform .2s; }
+.icon-opt-img img { width: 100%; height: 100%; border-radius: 13px; display: block; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.icon-opt:active .icon-opt-img { transform: scale(.95); }
+.icon-opt.on .icon-opt-img { border-color: #3fd69a; box-shadow: 0 0 18px rgba(63,214,154,.25); }
+.icon-opt.on { color: var(--text); font-weight: 700; }
+.icon-opt.locked img { opacity: .55; filter: saturate(.7); }
+.icon-opt-name { font-size: 12.5px; }
+.icon-lock { position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #111; border: 1px solid var(--line-strong); color: var(--text-2); }
+.icon-lock svg { width: 13px; height: 13px; }
+html[data-theme="light"] .set-pro { color: #0b8a5a; background: rgba(18,160,106,.1); }
+html[data-theme="light"] .icon-lock { background: #fff; }

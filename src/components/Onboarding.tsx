@@ -82,7 +82,7 @@ const sections = (): Section[] => [
     key: 'awards', shot: 'profile', eyebrow: 'Achievements',
     title: t('Vom Rookie zum Shōgun', 'From rookie to Shōgun'),
     text: t('57 Achievements mit Sternen – ernste und welche zum Schmunzeln – und Ränge, die mit dir wachsen.', '57 achievements with stars – serious ones and some just for fun – and ranks that grow with you.'),
-    points: [t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image')],
+    points: [t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image'), t('Eigene App-Icons (Solo / Ultra)', 'Custom app icons (Solo / Ultra)')],
   },
 ]
 
