@@ -3,5 +3,5 @@
 
 /** UTC build time, injected by vite.config.ts */
 declare const __BUILD__: string
-/** rising version number (commit count of the branch), injected by vite.config.ts */
-declare const __VERSION__: number
+/** rising version "1.107" (major . commits since it started), injected by vite.config.ts */
+declare const __VERSION__: string

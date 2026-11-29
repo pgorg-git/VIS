@@ -3,10 +3,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// version number: how many commits the branch has – it goes up with every change
-// (the deploy workflow checks out the full history so the count is right)
+// version "MAJOR.n": n counts the commits since the major started, so it goes up with
+// every change (the deploy workflow checks out the full history so the count is right).
+// For a new major (e.g. the first store update → 2.0): set MAJOR to 2 and SINCE to the
+// output of `git rev-list --count HEAD` at that moment.
+const MAJOR = 1
+const SINCE = 0
 const version = (() => {
-  try { return Number(execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || 0 } catch { return 0 }
+  let n = 0
+  try { n = Number(execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || 0 } catch { /* no git */ }
+  return `${MAJOR}.${Math.max(0, n - SINCE)}`
 })()
 
 export default defineConfig({
