@@ -64,7 +64,8 @@ const setLang = (page, l) => page.evaluate(async (l) => {
 }, l)
 
 ;(async () => {
-  const { browser, page } = await open()
+  // wider than a real phone, so the small phones in the intro show more and look less zoomed in
+  const { browser, page } = await open(480)
   await load(page)
   await dropActive(page)
   await setLang(page, L)

@@ -5,7 +5,8 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const URL = 'http://localhost:5310/'
 const OUT = path.join(__dirname, 'raw')
 
-async function open() {
+// `width`: CSS width of the phone; the picture stays 1179 px wide (wider = less zoomed in)
+async function open(width = 393) {
   const browser = await puppeteer.launch({
     executablePath: EDGE, headless: true,
     // outside the project, or Vite's file watcher trips over the browser's locked files
@@ -13,7 +14,7 @@ async function open() {
     args: ['--hide-scrollbars', '--lang=de-DE'],
   })
   const page = await browser.newPage()
-  await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+  await page.setViewport({ width, height: Math.round(width * 2556 / 1179), deviceScaleFactor: 1179 / width, isMobile: true, hasTouch: true })
   await page.emulateTimezone('Europe/Vienna')
   // the intro for new users would cover the app: mark it as seen
   await page.evaluateOnNewDocument(() => { try { localStorage.setItem('vis.onboarded', '1') } catch { /* ignore */ } })
