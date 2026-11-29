@@ -10,7 +10,7 @@ import { useStore } from '../store'
 import { nextTemplate, orderedTemplates } from '../templateOrder'
 import { CreditPill, useCredit } from './AiCredit'
 import { useWeekScore } from './WeeklyReport'
-import { Icon } from './ui'
+import { Aurora, Icon } from './ui'
 
 /**
  * VIS Coach (Ultra): a chat with Haiku that sees a compact summary of the
@@ -131,7 +131,8 @@ export function Coach({ onClose }: { onClose: () => void }) {
     : ['Wie lief meine Woche?', 'Erstell mir einen Upper/Lower-Plan', 'Trag 2 Eier und eine Semmel zum Frühstück ein', 'Sortier meine Vorlagen sinnvoll']
 
   return createPortal(
-    <div className="fullsheet coach">
+    <div className="fullsheet coach aurora-host">
+      <Aurora soft strength={0.6} className="coach-aurora" />
       <div className="fullsheet-head">
         <button className="icon-btn" onClick={onClose} aria-label={t('Schließen', 'Close')}><Icon.back /></button>
         <div className="grow">

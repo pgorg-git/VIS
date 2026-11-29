@@ -5,7 +5,7 @@ import { durationLabel, fmtInt, haptic, workoutSetCount, workoutVolume } from '.
 import { useStore } from '../store'
 import { Num } from '../anim'
 import { ScorePill } from './ScoreGauge'
-import { Icon, ProgressBadges } from './ui'
+import { Aurora, Icon, ProgressBadges } from './ui'
 
 /** Chrome (or emerald) confetti: flipping metallic ribbons and dots, ~3 s, no loop. */
 export function ChromeConfetti({ tint = 'chrome', burst = 70, rain = 60, top = 0.3 }: { tint?: 'chrome' | 'emerald'; burst?: number; rain?: number; top?: number } = {}) {
@@ -103,7 +103,8 @@ export function Celebration({ id, onClose }: { id: string; onClose: () => void }
   return createPortal(
     <div className="celebrate">
       <ChromeConfetti />
-      <div className="celebrate-card stagger">
+      <div className="celebrate-card stagger aurora-host">
+        <Aurora bloom />
         <div className="celebrate-check"><Icon.check /></div>
         <div className="eyebrow" style={{ textAlign: 'center', marginTop: 14 }}>{t('Workout abgeschlossen', 'Workout complete')}</div>
         <h2 className="chrome-text celebrate-title">{w.name}</h2>

@@ -8,7 +8,7 @@ import { useStore } from '../store'
 import { eatStreak } from '../screens/Nutrition'
 import { useAchievements } from '../screens/Profile'
 import { useWeekScore } from './WeeklyReport'
-import { Icon, Sheet } from './ui'
+import { Aurora, Icon, Sheet } from './ui'
 
 /** The own summary friends see; published in the background (App). */
 export function useMyFriendStats(): fr.FriendStats {
@@ -174,7 +174,8 @@ function Friends({ onClose }: { onClose: () => void }) {
               {[{ userId: 'me', name: t('Du', 'You'), stats: mine, since: '', updatedAt: null } as fr.Friend, ...(data.friends)]
                 .sort((a, b) => (b.stats?.weekScore ?? -1) - (a.stats?.weekScore ?? -1))
                 .map((f, i) => (
-                  <button key={f.userId} className={'fr-row' + (f.userId === 'me' ? ' me' : '')} disabled={f.userId === 'me'} onClick={() => setCmp(f)}>
+                  <button key={f.userId} className={'fr-row' + (f.userId === 'me' ? ' me' : '') + (i === 0 && (f.stats?.weekScore ?? 0) > 0 ? ' lead aurora-host' : '')} disabled={f.userId === 'me'} onClick={() => setCmp(f)}>
+                    {i === 0 && (f.stats?.weekScore ?? 0) > 0 && <Aurora strength={0.7} />}
                     <span className="fr-pos num">{i + 1}</span>
                     <span className="fr-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
                     <span className="grow">

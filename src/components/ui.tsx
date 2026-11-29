@@ -5,6 +5,20 @@ import { haptic } from '../lib'
 
 const IS_TOUCH_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
+/**
+ * The blurred emerald-black glow of the Aurora app icon. Goes as the first child
+ * into an element with the class "aurora-host" (it sits behind the content).
+ * `soft` fades the edges out (for open areas instead of cards), `bloom` lets it
+ * flare up once, `strength` 0–1 scales how strong it is.
+ */
+export function Aurora({ soft = false, bloom = false, strength = 1, className = '' }: { soft?: boolean; bloom?: boolean; strength?: number; className?: string }) {
+  return (
+    <div className={'aurora' + (soft ? ' soft' : '') + (bloom ? ' bloom' : '') + (className ? ' ' + className : '')} style={{ ['--aurora' as string]: strength }} aria-hidden="true">
+      <i /><i /><i /><i />
+    </div>
+  )
+}
+
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()

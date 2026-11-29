@@ -8,7 +8,7 @@ import { kcalTarget } from '../nutrition'
 import { computeMetrics, evaluate, fmtMetric, MAX_STARS, nextRank, rankFor, ULTIMATE, type AchievementState, type Glyph } from '../achievements'
 import { Avatar, ProfileEditor } from '../components/Avatar'
 import { PlanBadge } from '../components/Paywall'
-import { Icon, Sheet } from '../components/ui'
+import { Aurora, Icon, Sheet } from '../components/ui'
 import { useNav } from '../nav'
 import { shareOrDownload } from '../files'
 import { renderShareCard } from '../shareCard'
@@ -270,8 +270,8 @@ export function Profile({ toast }: { toast: (t: string) => void }) {
         </div>
       </div>
 
-      <div className="card chrome-edge rank-card">
-        <div className="rank-glow" />
+      <div className="card chrome-edge rank-card aurora-host">
+        <Aurora strength={0.45 + 0.55 * Math.min(1, total / max)} />
         <div className="eyebrow">{tr('Rang', 'Rank')}</div>
         <div className="rank-name chrome-text">{rank.name}</div>
         <div className="muted num" style={{ marginTop: 2 }}>{total} / {max} {tr('Sterne', 'stars')}{first ? tr(` · dabei seit ${dateLabel(first.startedAt)}`, ` · member since ${dateLabel(first.startedAt)}`) : ''}</div>
