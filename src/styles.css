@@ -1382,3 +1382,14 @@ html[data-theme="light"] .rank-glow { opacity: .35; }
 .icon-lock svg { width: 13px; height: 13px; }
 html[data-theme="light"] .set-pro { color: #0b8a5a; background: rgba(18,160,106,.1); }
 html[data-theme="light"] .icon-lock { background: #fff; }
+
+/* settings: the guide, highlighted above the categories */
+.set-guide { width: 100%; display: flex; align-items: center; gap: 13px; padding: 15px 16px; margin-bottom: 14px; text-align: left; color: inherit; border-radius: 22px;
+  background: linear-gradient(135deg, rgba(63,214,154,.16), rgba(18,160,106,.05) 60%), var(--surface); border: 1px solid rgba(63,214,154,.38); box-shadow: 0 0 24px rgba(63,214,154,.10); }
+.set-guide:active { transform: scale(.985); }
+.set-guide .grow { flex: 1; min-width: 0; }
+.set-guide b { display: block; font-size: 17px; font-weight: 800; }
+.set-guide small { display: block; font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+.set-guide-ico { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; color: #062a1b; background: linear-gradient(160deg, #c4ffe6, #4fe3a6 45%, #12a06a); box-shadow: 0 4px 14px rgba(63,214,154,.3); }
+.set-guide-ico svg { width: 22px; height: 22px; }
+html[data-theme="light"] .set-guide { background: linear-gradient(135deg, rgba(63,214,154,.18), rgba(18,160,106,.04) 60%), #fff; border-color: rgba(18,160,106,.35); }
