@@ -5,12 +5,16 @@ import { AiCreditCard } from '../components/AiCreditCard'
 import { CloudCard } from '../components/CloudCard'
 import { FeedbackCard } from '../components/FeedbackCard'
 import { enablePush, pushActive, pushSupported } from '../push'
-import { clock, localIso } from '../lib'
+import { clock, haptic, localIso } from '../lib'
+import { APP_ICONS, applyAppIcon, iconSrc, nativeIcons, type AppIconId } from '../appIcons'
+import { openPaywall, usePlan } from '../components/AiCredit'
 import { Icon } from '../components/ui'
 import { useNav } from '../nav'
 import { useStore } from '../store'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
+
+type Section = 'general' | 'look' | 'training' | 'health' | 'nutrition' | 'account' | 'data' | 'feedback'
 
 export function Settings({ toast }: { toast: (t: string) => void }) {
   const store = useStore()
@@ -68,122 +72,223 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
   const rest = store.settings.restSec
   const setRest = (d: number) => store.saveSettings({ ...store.settings, restSec: Math.max(30, Math.min(600, rest + d)) })
   const lang = store.settings.lang ?? 'de'
+  const [sec, setSec] = useState<Section | null>(null)
+  const plan = usePlan()
+  const paid = !!(plan?.plan && plan.active)
   const setLanguage = (l: Lang) => { if (l !== lang) store.saveSettings({ ...store.settings, lang: l }) }
+
+  const SECTIONS: { key: Section; title: string; sub: string; icon: React.JSX.Element }[] = [
+    { key: 'general', title: t('Allgemein', 'General'), sub: t('Sprache, Einführung', 'Language, intro'), icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.5 12h17M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3Z" /> },
+    { key: 'look', title: t('Darstellung', 'Appearance'), sub: t('Hell oder dunkel, App-Icon', 'Light or dark, app icon'), icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" /> },
+    { key: 'training', title: 'Training', sub: t('Pause, Push, Tipps, Volumen, RIR', 'Rest, push, hints, volume, RIR'), icon: <><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11" /><path d="M3.5 9v6M20.5 9v6" /></> },
+    { key: 'health', title: t('Gesundheits-Apps', 'Health apps'), sub: t('Apple Health, Health Connect', 'Apple Health, Health Connect'), icon: <path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" /> },
+    { key: 'nutrition', title: t('Ernährung & Körper', 'Nutrition & body'), sub: t('Mahlzeiten, Check-in, Gewichtstrend', 'Meals, check-in, weight trend'), icon: <path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 21V3c-2 1.5-3 4-3 7s1 4 3 4" /> },
+    { key: 'account', title: t('Konto & Cloud', 'Account & cloud'), sub: t('Anmeldung, Sync, KI-Guthaben', 'Sign-in, sync, AI credit'), icon: <path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z" /> },
+    { key: 'data', title: t('Daten', 'Data'), sub: t('Sichern und wiederherstellen', 'Back up and restore'), icon: <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /> },
+    { key: 'feedback', title: 'Feedback', sub: t('Fehler melden, Ideen schicken', 'Report bugs, send ideas'), icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /> },
+  ]
+  const cur = SECTIONS.find((x) => x.key === sec)
+  const open = (k: Section) => { haptic(); setSec(k); window.scrollTo(0, 0); document.querySelector('.screen')?.scrollTo(0, 0) }
 
   return (
     <div className="screen no-tabs">
       <div className="wo-head">
-        <button className="icon-btn" onClick={nav.pop} aria-label={t('Zurück', 'Back')}><Icon.back /></button>
-        <div className="grow"><div className="name">{t('Einstellungen', 'Settings')}</div></div>
+        <button className="icon-btn" onClick={() => (sec ? setSec(null) : nav.pop())} aria-label={t('Zurück', 'Back')}><Icon.back /></button>
+        <div className="grow"><div className="name">{cur ? cur.title : t('Einstellungen', 'Settings')}</div></div>
       </div>
       <div style={{ height: 18 }} />
 
-      <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Sprache', 'Language')}</h2></div>
-      <div className="card">
-        <div className="segmented">
-          <button className={lang === 'de' ? 'on' : ''} onClick={() => setLanguage('de')}>Deutsch</button>
-          <button className={lang === 'en' ? 'on' : ''} onClick={() => setLanguage('en')}>English</button>
-        </div>
-      </div>
+      {!sec && (
+        <>
+          <div className="card set-menu">
+            {SECTIONS.map((x) => (
+              <button key={x.key} onClick={() => open(x.key)}>
+                <span className="set-ico">
+                  {x.key === 'look'
+                    ? <img src={iconSrc(store.settings.appIcon ?? 'default', true)} alt="" />
+                    : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{x.icon}</svg>}
+                </span>
+                <span className="grow">{x.title}<small>{x.sub}</small></span>
+                <Icon.chevron />
+              </button>
+            ))}
+          </div>
+          <p className="faint num" style={{ fontSize: 12, textAlign: 'center', marginTop: 28 }}>
+            VIS · Version {__BUILD__} UTC
+          </p>
+        </>
+      )}
 
-      <div className="section-title"><h2>{t('Darstellung', 'Appearance')}</h2></div>
-      <div className="card">
-        <div className="segmented">
-          <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'dark' })}>{t('Dunkel', 'Dark')}</button>
-          <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'light' })}>{t('Hell', 'Light')}</button>
-        </div>
-      </div>
+      {sec === 'general' && (
+        <>
+          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Sprache', 'Language')}</h2></div>
+          <div className="card">
+            <div className="segmented">
+              <button className={lang === 'de' ? 'on' : ''} onClick={() => setLanguage('de')}>Deutsch</button>
+              <button className={lang === 'en' ? 'on' : ''} onClick={() => setLanguage('en')}>English</button>
+            </div>
+          </div>
+          <button className="card subtle-link" onClick={openOnboarding}>
+            <span style={{ flex: 1 }}>
+              {t('Einführung ansehen', 'Watch the intro')}
+              <span className="faint" style={{ display: 'block', fontSize: 12 }}>{t('Alle Funktionen von VIS kurz erklärt', 'Every VIS feature, briefly explained')}</span>
+            </span>
+            <Icon.chevron />
+          </button>
+        </>
+      )}
 
-      <button className="card subtle-link" onClick={openOnboarding}>
-        <span style={{ flex: 1 }}>
-          {t('Einführung ansehen', 'Watch the intro')}
-          <span className="faint" style={{ display: 'block', fontSize: 12 }}>{t('Alle Funktionen von VIS kurz erklärt', 'Every VIS feature, briefly explained')}</span>
-        </span>
-        <Icon.chevron />
-      </button>
+      {sec === 'look' && (
+        <>
+          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Modus', 'Mode')}</h2></div>
+          <div className="card">
+            <div className="segmented">
+              <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'dark' })}>{t('Dunkel', 'Dark')}</button>
+              <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'light' })}>{t('Hell', 'Light')}</button>
+            </div>
+          </div>
+          <div className="section-title"><h2>{t('App-Icon', 'App icon')}</h2>{!paid && <span className="set-pro">Solo</span>}</div>
+          <IconPicker toast={toast} />
+        </>
+      )}
 
-      <div className="section-title"><h2>{t('Ernährung', 'Nutrition')}</h2></div>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ flex: 1 }}>{t('Mahlzeiten aufteilen', 'Split into meals')}<div className="faint" style={{ fontSize: 13 }}>{t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}</div></div>
-        <div className="segmented" style={{ width: 120 }}>
-          <button className={!store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: false })}>{t('Aus', 'Off')}</button>
-          <button className={store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: true })}>{t('An', 'On')}</button>
-        </div>
-      </div>
+      {sec === 'health' && <HealthCard />}
 
-      <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (Solo / Ultra)', 'Real expenditure + new target, every week (Solo / Ultra)')}
-        on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
+      {sec === 'nutrition' && (
+        <>
+          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Ernährung', 'Nutrition')}</h2></div>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ flex: 1 }}>{t('Mahlzeiten aufteilen', 'Split into meals')}<div className="faint" style={{ fontSize: 13 }}>{t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}</div></div>
+            <div className="segmented" style={{ width: 120 }}>
+              <button className={!store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: false })}>{t('Aus', 'Off')}</button>
+              <button className={store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: true })}>{t('An', 'On')}</button>
+            </div>
+          </div>
+          <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (Solo / Ultra)', 'Real expenditure + new target, every week (Solo / Ultra)')}
+            on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
 
-      <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
-      <Toggle label={t('Gewichts-Trendlinie', 'Weight trend line')} sub={t('Geglättetes Gewicht ohne Tagesschwankungen', 'Smoothed weight without daily swings')}
-        on={store.settings.weightTrend !== false} set={(v) => store.saveSettings({ ...store.settings, weightTrend: v })} />
+          <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
+          <Toggle label={t('Gewichts-Trendlinie', 'Weight trend line')} sub={t('Geglättetes Gewicht ohne Tagesschwankungen', 'Smoothed weight without daily swings')}
+            on={store.settings.weightTrend !== false} set={(v) => store.saveSettings({ ...store.settings, weightTrend: v })} />
+        </>
+      )}
 
-      <div className="section-title"><h2>Training</h2></div>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ flex: 1 }}>{t('Pausenzeit', 'Rest time')}<div className="faint" style={{ fontSize: 13 }}>{t('startet nach jedem bestätigten Satz', 'starts after every confirmed set')}</div></div>
-        <button className="icon-btn" onClick={() => setRest(-15)}>−</button>
-        <span className="num" style={{ fontWeight: 700, fontSize: 18, minWidth: 52, textAlign: 'center' }}>{clock(rest)}</span>
-        <button className="icon-btn" onClick={() => setRest(15)}>+</button>
-      </div>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ flex: 1 }}>
-          {t('Push bei Pausenende', 'Push when rest ends')}
-          <div className="faint" style={{ fontSize: 13 }}>
-            {pushOn
-              ? t('Aktiv – kommt auch bei gesperrtem Handy', 'On – arrives even when the phone is locked')
-              : perm === 'denied'
-                ? t('In den iOS-Einstellungen blockiert (Mitteilungen → VIS)', 'Blocked in iOS Settings (Notifications → VIS)')
-                : !pushSupported()
-                  ? t('Nur in der App vom Home-Bildschirm (iOS 16.4+)', 'Only in the app from the Home Screen (iOS 16.4+)')
-                  : t('Braucht Cloud-Anmeldung unten', 'Needs Cloud sign-in below')}
+      {sec === 'training' && (
+        <>
+          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Pause', 'Rest')}</h2></div>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ flex: 1 }}>{t('Pausenzeit', 'Rest time')}<div className="faint" style={{ fontSize: 13 }}>{t('startet nach jedem bestätigten Satz', 'starts after every confirmed set')}</div></div>
+            <button className="icon-btn" onClick={() => setRest(-15)}>−</button>
+            <span className="num" style={{ fontWeight: 700, fontSize: 18, minWidth: 52, textAlign: 'center' }}>{clock(rest)}</span>
+            <button className="icon-btn" onClick={() => setRest(15)}>+</button>
+          </div>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ flex: 1 }}>
+              {t('Push bei Pausenende', 'Push when rest ends')}
+              <div className="faint" style={{ fontSize: 13 }}>
+                {pushOn
+                  ? t('Aktiv – kommt auch bei gesperrtem Handy', 'On – arrives even when the phone is locked')
+                  : perm === 'denied'
+                    ? t('In den iOS-Einstellungen blockiert (Mitteilungen → VIS)', 'Blocked in iOS Settings (Notifications → VIS)')
+                    : !pushSupported()
+                      ? t('Nur in der App vom Home-Bildschirm (iOS 16.4+)', 'Only in the app from the Home Screen (iOS 16.4+)')
+                      : t('Braucht Cloud-Anmeldung (Konto & Cloud)', 'Needs Cloud sign-in (Account & cloud)')}
+              </div>
+            </div>
+            {!pushOn && perm !== 'denied' && pushSupported() && (
+              <button className="btn btn-ghost btn-sm" disabled={pushBusy} onClick={askNotify}>{t('Erlauben', 'Allow')}</button>
+            )}
+            {pushOn && <span className="sync-dot" data-on="1" />}
+          </div>
+
+          <div className="section-title"><h2>{t('Im Workout', 'During the workout')}</h2></div>
+          <Toggle label={t('Progressions-Tipps', 'Progression hints')} sub={t('Kleiner Hinweis, wann mehr Gewicht dran ist (+5 kg, Kurzhantel +2 kg)', 'Small hint when it’s time for more weight (+5 kg, dumbbells +2 kg)')}
+            on={store.settings.progressHints !== false} set={(v) => store.saveSettings({ ...store.settings, progressHints: v })} />
+          <Toggle label={t('Volumen live', 'Live volume')} sub={t('Bewegtes Gewicht oben im laufenden Workout', 'Weight moved, shown at the top of the running workout')}
+            on={store.settings.liveVolume !== false} set={(v) => store.saveSettings({ ...store.settings, liveVolume: v })} />
+          <Toggle label={t('RIR erfassen', 'Track RIR')} sub={t('Wie viele Wiederholungen noch drin gewesen wären – für Fortgeschrittene', 'How many reps you had left – for advanced lifters')}
+            on={!!store.settings.rir} set={(v) => store.saveSettings({ ...store.settings, rir: v })} />
+        </>
+      )}
+
+      {sec === 'account' && (
+        <>
+          <CloudCard toast={toast} />
+          <AiCreditCard toast={toast} />
+        </>
+      )}
+
+      {sec === 'feedback' && <FeedbackCard toast={toast} />}
+
+      {sec === 'data' && (
+        <div className="card">
+          <div className="grid-3 num" style={{ textAlign: 'center' }}>
+            <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.workouts.length}</div><div className="faint" style={{ fontSize: 12 }}>Workouts</div></div>
+            <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.exercises.length}</div><div className="faint" style={{ fontSize: 12 }}>{t('Übungen', 'Exercises')}</div></div>
+            <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.weights.length}</div><div className="faint" style={{ fontSize: 12 }}>{t('Gewichte', 'Weights')}</div></div>
+          </div>
+          <p className="faint" style={{ fontSize: 13, marginTop: 14 }}>
+            {t('Alles wird auf diesem Gerät gespeichert', 'Everything is stored on this device')}{persisted ? t(' und ist vor automatischem Löschen geschützt', ' and protected from automatic deletion') : ''}.
+            {' '}{t('Mach regelmäßig eine Sicherung, z. B. in iCloud Drive.', 'Make a backup regularly, e.g. to iCloud Drive.')}
+            {lastBackup ? t(` Letzte Sicherung: ${lastBackup.slice(0, 10)}.`, ` Last backup: ${lastBackup.slice(0, 10)}.`) : t(' Noch keine Sicherung erstellt.', ' No backup made yet.')}
+          </p>
+          <div className="grid-2" style={{ marginTop: 14 }}>
+            <button className="btn btn-chrome" onClick={exportBackup}>{t('Sichern', 'Back up')}</button>
+            <button className="btn btn-ghost" onClick={() => file.current?.click()}>{t('Wiederherstellen', 'Restore')}</button>
           </div>
         </div>
-        {!pushOn && perm !== 'denied' && pushSupported() && (
-          <button className="btn btn-ghost btn-sm" disabled={pushBusy} onClick={askNotify}>{t('Erlauben', 'Allow')}</button>
-        )}
-        {pushOn && <span className="sync-dot" data-on="1" />}
-      </div>
-
-      <Toggle label={t('Progressions-Tipps', 'Progression hints')} sub={t('Kleiner Hinweis, wann mehr Gewicht dran ist (+5 kg, Kurzhantel +2 kg)', 'Small hint when it’s time for more weight (+5 kg, dumbbells +2 kg)')}
-        on={store.settings.progressHints !== false} set={(v) => store.saveSettings({ ...store.settings, progressHints: v })} />
-      <Toggle label={t('Volumen live', 'Live volume')} sub={t('Bewegtes Gewicht oben im laufenden Workout', 'Weight moved, shown at the top of the running workout')}
-        on={store.settings.liveVolume !== false} set={(v) => store.saveSettings({ ...store.settings, liveVolume: v })} />
-      <Toggle label={t('RIR erfassen', 'Track RIR')} sub={t('Wie viele Wiederholungen noch drin gewesen wären – für Fortgeschrittene', 'How many reps you had left – for advanced lifters')}
-        on={!!store.settings.rir} set={(v) => store.saveSettings({ ...store.settings, rir: v })} />
-
-      <div className="section-title"><h2>{t('Gesundheits-Apps', 'Health apps')}</h2></div>
-      <HealthCard />
-
-      <div className="section-title"><h2>Cloud</h2></div>
-      <CloudCard toast={toast} />
-
-      <AiCreditCard toast={toast} />
-
-      <FeedbackCard toast={toast} />
-
-      <div className="section-title"><h2>{t('Daten', 'Data')}</h2></div>
-      <div className="card">
-        <div className="grid-3 num" style={{ textAlign: 'center' }}>
-          <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.workouts.length}</div><div className="faint" style={{ fontSize: 12 }}>Workouts</div></div>
-          <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.exercises.length}</div><div className="faint" style={{ fontSize: 12 }}>{t('Übungen', 'Exercises')}</div></div>
-          <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.weights.length}</div><div className="faint" style={{ fontSize: 12 }}>{t('Gewichte', 'Weights')}</div></div>
-        </div>
-        <p className="faint" style={{ fontSize: 13, marginTop: 14 }}>
-          {t('Alles wird auf diesem Gerät gespeichert', 'Everything is stored on this device')}{persisted ? t(' und ist vor automatischem Löschen geschützt', ' and protected from automatic deletion') : ''}.
-          {' '}{t('Mach regelmäßig eine Sicherung, z. B. in iCloud Drive.', 'Make a backup regularly, e.g. to iCloud Drive.')}
-          {lastBackup ? t(` Letzte Sicherung: ${lastBackup.slice(0, 10)}.`, ` Last backup: ${lastBackup.slice(0, 10)}.`) : t(' Noch keine Sicherung erstellt.', ' No backup made yet.')}
-        </p>
-        <div className="grid-2" style={{ marginTop: 14 }}>
-          <button className="btn btn-chrome" onClick={exportBackup}>{t('Sichern', 'Back up')}</button>
-          <button className="btn btn-ghost" onClick={() => file.current?.click()}>{t('Wiederherstellen', 'Restore')}</button>
-        </div>
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
-      </div>
-
-      <p className="faint num" style={{ fontSize: 12, textAlign: 'center', marginTop: 28 }}>
-        VIS · Version {__BUILD__} UTC
-      </p>
+      )}
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
     </div>
+  )
+}
+
+/** The icon grid: everyone sees them all, choosing one needs Solo or Ultra. */
+function IconPicker({ toast }: { toast: (t: string) => void }) {
+  const store = useStore()
+  const plan = usePlan()
+  const paid = !!(plan?.plan && plan.active)
+  const current = store.settings.appIcon ?? 'default'
+  const [busy, setBusy] = useState(false)
+  const pick = async (id: AppIconId) => {
+    if (id === current || busy) return
+    haptic()
+    if (id !== 'default' && !paid) { openPaywall('icons'); return }
+    setBusy(true)
+    try {
+      await applyAppIcon(id)
+      await store.saveSettings({ ...store.settings, appIcon: id })
+      if (!nativeIcons()) toast(t('Icon gespeichert', 'Icon saved'))
+    } catch (e) {
+      toast(t('Icon konnte nicht gewechselt werden: ', 'Could not change the icon: ') + (e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <div className="card icon-pick">
+        {APP_ICONS.map((ic) => {
+          const locked = ic.id !== 'default' && !paid
+          return (
+            <button key={ic.id} className={'icon-opt' + (ic.id === current ? ' on' : '') + (locked ? ' locked' : '')} onClick={() => pick(ic.id)} disabled={busy}>
+              <span className="icon-opt-img">
+                <img src={iconSrc(ic.id)} alt="" loading="lazy" />
+                {locked && <i className="icon-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13Z" /></svg></i>}
+              </span>
+              <span className="icon-opt-name">{ic.name()}</span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="faint" style={{ fontSize: 13, margin: '12px 4px 0' }}>
+        {paid
+          ? nativeIcons()
+            ? t('Das Icon wechselt sofort am Home-Bildschirm.', 'The icon changes right away on your home screen.')
+            : t('Im Browser ändert sich das Tab-Icon. Am Home-Bildschirm gilt es, wenn du VIS neu hinzufügst – in der App sofort.', 'In the browser the tab icon changes. On the home screen it applies when you add VIS again – in the app right away.')
+          : t('Eigene App-Icons gibt es mit Solo und Ultra. Kündigst du, kommt das Standard-Icon zurück.', 'Custom app icons come with Solo and Ultra. If you cancel, the standard icon returns.')}
+      </p>
+    </>
   )
 }
 

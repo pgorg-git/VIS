@@ -113,6 +113,8 @@ export interface Settings {
   lang?: Lang
   /** look: dark (default) or light */
   theme?: 'dark' | 'light'
+  /** chosen home-screen icon (Solo / Ultra), see src/appIcons.ts */
+  appIcon?: import('./appIcons').AppIconId
   /** favourite foods / recipes (food id or recipe id), marked with the heart in the food search */
   favFoods?: string[]
   /** split the food diary into breakfast / lunch / dinner / snacks */

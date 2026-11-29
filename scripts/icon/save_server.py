@@ -1,6 +1,7 @@
 """Tiny local server: serves icon.html and writes POSTed PNGs into public/.
 
 Usage: python -I scripts/icon/save_server.py   then open http://127.0.0.1:8765/icon.html
+(or /variants.html for the choosable icons; those land in scripts/icon/out/)
 """
 import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -8,6 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = HERE.parent.parent / "public"
+OUT = HERE / "out"
 ALLOWED = re.compile(r"^[a-z0-9\-]+\.png$")
 
 
@@ -22,8 +24,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path.rstrip("/") in ("", "/icon.html"):
-            body = (HERE / "icon.html").read_bytes()
+        page = {"": "icon.html", "/icon.html": "icon.html", "/variants.html": "variants.html"}.get(self.path.rstrip("/"))
+        if page:
+            body = (HERE / page).read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
@@ -34,13 +37,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         name = self.path.lstrip("/")
+        target = PUBLIC
+        if name.startswith("out/"):
+            name, target = name[4:], OUT
+            OUT.mkdir(exist_ok=True)
         if not ALLOWED.match(name):
             self.send_response(400)
             self._cors()
             self.end_headers()
             return
         data = self.rfile.read(int(self.headers["Content-Length"]))
-        (PUBLIC / name).write_bytes(data)
+        (target / name).write_bytes(data)
         self.send_response(201)
         self._cors()
         self.end_headers()
