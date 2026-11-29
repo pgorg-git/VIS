@@ -1403,10 +1403,14 @@ html[data-theme="light"] .fullsheet.aurora-host, .pr-flash.aurora-host { positio
 .nut-ring-card.aurora-host { overflow: hidden; }
 .fr-row.lead { border-radius: 14px; padding-left: 8px; padding-right: 8px; border-bottom-color: transparent; }
 
-/* training tab: the four overview tiles inside one chrome-edged box */
-.home-box { padding: 10px; }
-.home-box .grid-2 { gap: 10px; }
-.home-box .card:not(.home-box) { background: rgba(var(--fg-rgb),.035); border: 1px solid var(--line); border-radius: 14px; }
-.home-box .kcal-strip, .home-box .score-mini { margin-top: 10px; }
-.home-box .kpi { padding: 14px 13px; }
+/* training tab: weight, phase, calories and week score inside one chrome-edged box,
+   no boxes of their own – only subtle lines between them */
+.home-box { padding: 0; overflow: hidden; }
+.home-box .grid-2 { gap: 0; }
+.home-box .card:not(.home-box) { background: transparent; border: 0; border-radius: 0; margin-top: 0; }
+.home-box .grid-2 > .card + .card { border-left: 1px solid var(--line); }
+.home-box .card.kcal-strip, .home-box .card.score-mini { border-top: 1px solid var(--line); }
+.home-box .kpi { padding: 16px; }
+.home-box .kcal-strip { padding: 12px 16px 14px; }
+.home-box .score-mini { padding: 12px 16px 12px 8px; }
 .home-box .kpi .value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
