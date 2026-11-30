@@ -46,9 +46,11 @@ function Shell() {
   const { active } = store
   // switching the language remounts the screens (not the navigation state), so every string re-renders
   const lang = getLang()
-  const [tab, setTab] = useState<Tab>('train')
+  // after the reload that the light/dark switch needs on the iPhone: back to Settings › Darstellung
+  const [reopen] = useState(() => { try { return sessionStorage.getItem('vis.reopen') } catch { return null } })
+  const [tab, setTab] = useState<Tab>(reopen === 'settings:look' ? 'profile' : 'train')
   const [showWorkout, setShowWorkout] = useState(!!active)
-  const [stack, setStack] = useState<Overlay[]>([])
+  const [stack, setStack] = useState<Overlay[]>(reopen === 'settings:look' ? [{ kind: 'settings' }] : [])
   const [toast, setToast] = useState<string | null>(null)
   const [bodyFocus, setBodyFocus] = useState<'phase' | null>(null)
   const [celebrate, setCelebrate] = useState<string | null>(null)
