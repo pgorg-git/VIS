@@ -57,7 +57,7 @@ const startX = (d: string) => Number(d.slice(1, d.indexOf(' ')))
 /**
  * Exercise icon: one figure of the body chart (front or back, whichever shows the
  * main muscle), zoomed into the part that matters, with the primary group in
- * chrome and the secondary ones dimmer.
+ * emerald and the secondary ones lighter.
  */
 const BACK_FIRST = ['Rücken', 'Trizeps', 'Nacken']
 export function MuscleIcon({ primary, secondary = [], name = '', size = 44 }: { primary: string; secondary?: string[]; name?: string; size?: number }) {
@@ -73,14 +73,10 @@ export function MuscleIcon({ primary, secondary = [], name = '', size = 44 }: { 
   return (
     <span className="muscle-icon" style={{ width: size, height: size }} aria-hidden="true">
       <svg viewBox={view} width={size - 6} height={size - 6} preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <linearGradient id="mi-chrome" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: 'var(--gauge-3, #ffffff)' }} /><stop offset=".55" style={{ stopColor: 'var(--mm-chrome, #d1d1d6)' }} /><stop offset="1" stopColor="#8e8e93" />
-          </linearGradient>
-        </defs>
         <image href={url} width={W} height={H} />
         {shown.map((r, i) => (
-          <path key={i} d={r.d} style={{ fill: r.group === primary ? 'url(#mi-chrome)' : 'var(--mm-2, #6a6a70)' }} />
+          // emerald like the heat map: main muscle full, secondary ones lighter
+          <path key={i} d={r.d} fill={r.group === primary ? 'rgb(34,199,132)' : 'rgba(34,199,132,.4)'} />
         ))}
       </svg>
     </span>
