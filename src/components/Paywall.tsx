@@ -51,6 +51,7 @@ function PlanStatus({ plan, friend, onClose }: { plan: Exclude<Plan, 'free'>; fr
     ] : []),
     [t('KI diesen Monat', 'AI this month'), unlimited ? (credit ? `${dec(credit.monthUsed, 2)} $` : '–') : pct == null ? '–' : `${dec(pct, 1)} %`],
     ...(credit?.resetsAt && !unlimited ? [[t('Neu ab', 'Resets on'), fmtDate(credit.resetsAt)] as [string, string]] : []),
+    [t('Cloud-Versionen', 'Cloud versions'), backupLabel(plan)],
   ]
   return (
     <Sheet onClose={onClose}>
@@ -188,6 +189,13 @@ function SlideToBuy({ label, doneLabel, onDone }: { label: string; doneLabel: st
   )
 }
 
+/** cloud versions kept per plan (supabase/migrations/0016_backup_retention.sql) */
+export function backupLabel(plan: Plan | 'free') {
+  if (plan === 'ultra' || plan === 'fam' || plan === 'dev') return t('Letzte 2 + 14 Tage', 'Last 2 + 14 days')
+  if (plan === 'solo' || plan === 'soloplus') return t('Letzte 2 + 3 Tage', 'Last 2 + 3 days')
+  return t('Letzte 2 + gestern', 'Last 2 + yesterday')
+}
+
 /** The plans page: opens from the Free badge in the profile or when someone without a plan taps an AI feature. */
 export function Paywall({ onClose, reason }: { onClose: () => void; reason?: string }) {
   const s = usePlan()
@@ -230,6 +238,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           {k === 'soloplus' && t('Alles aus Solo, mit mehr KI.', 'Everything in Solo, with more AI.')}
           {k === 'ultra' && t('Alles aus Solo, doppelt so viel KI – und dein persönlicher KI-Coach.', 'Everything in Solo, twice the AI – and your personal AI coach.')}
         </div>
+        <div className="pw-backup">{t('Cloud-Versionen', 'Cloud versions')}: <b>{backupLabel(k)}</b></div>
       </button>
     )
   }

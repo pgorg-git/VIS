@@ -4,7 +4,7 @@ import type { Snapshot } from './db'
 
 /**
  * Cloud backup: every change uploads a full snapshot as a new row in `backups`
- * (the database keeps the 5 newest plus one per day of the last week, migration 0016). Row level security limits every
+ * (the database keeps the 2 newest plus one per day – 1, 3 or 14 days by plan, migration 0016). Row level security limits every
  * user to their own rows, so the public publishable key is safe to ship.
  */
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined

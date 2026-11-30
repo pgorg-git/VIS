@@ -99,7 +99,7 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
         </div>
       </div>
       <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>
-        {last ? t(`Zuletzt gesichert: ${when(last)}`, `Last backed up: ${when(last)}`) : t('Noch nicht gesichert.', 'Not backed up yet.')} {t('Änderungen werden automatisch hochgeladen. Erhalten bleiben die letzten 5 Stände und je einer pro Tag der letzten Woche.', 'Changes are uploaded automatically. The last 5 versions and one per day of the past week are kept.')}
+        {last ? t(`Zuletzt gesichert: ${when(last)}`, `Last backed up: ${when(last)}`) : t('Noch nicht gesichert.', 'Not backed up yet.')} {t('Änderungen werden automatisch hochgeladen. Wie weit die Versionen zurückreichen, hängt vom Plan ab (Free: letzte 2 + gestern, Solo: + 3 Tage, Ultra: + 14 Tage).', 'Changes are uploaded automatically. How far back versions go depends on the plan (Free: last 2 + yesterday, Solo: + 3 days, Ultra: + 14 days).')}
       </p>
       {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 8 }}>{err}</p>}
 
