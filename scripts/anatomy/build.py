@@ -236,6 +236,8 @@ def build(src, green_is_white, groups, clip, keep, out_img, out_ts, const, revie
         "// lines is one muscle. Coordinates are in the image's pixels; generated, do not edit.",
         f"export const {const}_W = {W}",
         f"export const {const}_H = {H}",
+        f"/** box of the front and the back figure: x0, y0, x1, y1 */",
+        f"export const {const}_BOXES: [number, number, number, number][] = [{', '.join(f'[{int(b[0])}, {int(b[1])}, {int(b[2])}, {int(b[3])}]' for b in boxes)}]",
         f"export const {const}: {{ group: string; d: string }}[] = [",
     ] + [f"  {{ group: '{g}', d: '{d}' }}," for g, d in regions] + [']', '']
     out_ts.write_text('\n'.join(lines))
