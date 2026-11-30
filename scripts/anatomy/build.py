@@ -22,7 +22,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 GREY = (55, 54, 61)
 OUT_W = 812  # width of the output chart (as before)
-MIN_AREA = 60  # in output pixels
+MIN_AREA = 90  # in output pixels (smaller crumbs are no muscle)
 
 
 def load(path, green_is_white):
@@ -59,29 +59,54 @@ def label(mask):
 
 
 def trace(mask):
-    """Outer boundary of a mask as a polygon (pixel-corner coordinates)."""
+    """Boundaries of a mask as polygons (pixel-corner coordinates): the outer one
+    first, then holes. Walks the pixel edges with the area on the left; where two
+    pixels touch only at a corner, it turns left, so they stay separate (4-connected)."""
     h, w = mask.shape
     m = np.zeros((h + 2, w + 2), bool)
     m[1:-1, 1:-1] = mask
-    # directed boundary edges with the region on the left
-    edges = {}
+    edges = {}  # start corner -> list of end corners
     ys, xs = np.nonzero(m)
     for y, x in zip(ys, xs):
-        if not m[y - 1, x]: edges[(x + 1, y)] = (x, y)          # top edge, going left
-        if not m[y + 1, x]: edges[(x, y + 1)] = (x + 1, y + 1)  # bottom edge, going right
-        if not m[y, x - 1]: edges[(x, y)] = (x, y + 1)          # left edge, going down
-        if not m[y, x + 1]: edges[(x + 1, y + 1)] = (x + 1, y)  # right edge, going up
+        if not m[y - 1, x]: edges.setdefault((x + 1, y), []).append((x, y))          # top, going left
+        if not m[y + 1, x]: edges.setdefault((x, y + 1), []).append((x + 1, y + 1))  # bottom, going right
+        if not m[y, x - 1]: edges.setdefault((x, y), []).append((x, y + 1))          # left, going down
+        if not m[y, x + 1]: edges.setdefault((x + 1, y + 1), []).append((x + 1, y))  # right, going up
+    def take(at, came):
+        outs = edges[at]
+        if len(outs) == 1:
+            nxt = outs.pop()
+        else:
+            # left turn relative to the incoming direction (y grows downwards on screen)
+            dx, dy = came
+            left = (at[0] + dy, at[1] - dx)
+            nxt = left if left in outs else outs[0]
+            outs.remove(nxt)
+        if not outs:
+            del edges[at]
+        return nxt
     loops = []
     while edges:
-        start, nxt = edges.popitem()
+        start = next(iter(edges))
+        first = edges[start][0]
+        edges[start].remove(first)
+        if not edges[start]:
+            del edges[start]
         loop = [start]
-        cur = nxt
-        while cur != start and cur in edges:
+        prev, cur = start, first
+        while cur != start:
             loop.append(cur)
-            cur = edges.pop(cur)
+            if cur not in edges:
+                break
+            nxt = take(cur, (cur[0] - prev[0], cur[1] - prev[1]))
+            prev, cur = cur, nxt
         loops.append(loop)
-    best = max(loops, key=len)
-    return [(x - 1, y - 1) for x, y in best]
+    def area(l):
+        return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(l, l[1:] + l[:1]))) / 2
+    # holes only for real inner areas (the triceps oval), not for a stray line inside a muscle
+    loops = sorted(loops, key=area, reverse=True)
+    loops = loops[:1] + [l for l in loops[1:] if area(l) >= 150]
+    return [[(x - 1, y - 1) for x, y in l] for l in loops]
 
 
 def rdp(pts, eps):
@@ -111,12 +136,34 @@ def figure_boxes(fig):
     return boxes
 
 
-def build(src, green_is_white, groups, clip, out_img, out_ts, const, review):
+def mirror(lum, keep):
+    """Makes each figure exactly symmetric: the half named in `keep` ('left' / 'right'
+    per figure, as seen on screen) is mirrored onto the other half. The axis is the
+    column where the figure matches its mirror image best."""
+    lum = lum.copy()
+    for (x0, y0, x1, y1), side in zip(figure_boxes(lum > 60), keep):
+        mid = (x0 + x1) // 2
+        k = min(mid - x0, x1 - mid) - 2
+        best = min(range(mid - 12, mid + 13), key=lambda c: np.abs(lum[y0:y1, c - k:c][:, ::-1] - lum[y0:y1, c + 1:c + k + 1]).mean())
+        half = max(best - x0, x1 - best) + 4
+        for d in range(1, half):
+            a, b = best - d, best + d
+            if a < 0 or b >= lum.shape[1]:
+                break
+            if side == 'left':
+                lum[:, b] = lum[:, a]
+            else:
+                lum[:, a] = lum[:, b]
+    return lum
+
+
+def build(src, green_is_white, groups, clip, keep, out_img, out_ts, const, review):
     lum = load(src, green_is_white)
     h0, w0 = lum.shape
     scale = OUT_W / w0
     W, H = OUT_W, round(h0 * scale)
     lum = np.asarray(Image.fromarray(lum.clip(0, 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(float)
+    lum = mirror(lum, keep)
 
     # chart image: grey where the drawing is white, lines and background transparent (soft edges)
     alpha = ((lum - 70) / (190 - 70)).clip(0, 1)
@@ -158,6 +205,10 @@ def build(src, green_is_white, groups, clip, out_img, out_ts, const, review):
         if area < MIN_AREA:
             continue
         group = comp_group.get(c)
+        # thin slivers between a double line are no muscle (mean width under 3 px)
+        edge = mask ^ np.pad(mask, 1)[2:, 1:-1] | mask ^ np.pad(mask, 1)[1:-1, 2:]
+        if area / max(1, (edge & mask).sum()) < 1.5:
+            group = None
         if group is not None:
             for view, g, ylim in clip:
                 x0, y0, x1, y1 = boxes[0 if view == 'f' else 1]
@@ -172,8 +223,10 @@ def build(src, green_is_white, groups, clip, out_img, out_ts, const, review):
             continue
         col = palette.setdefault(group, tuple(int(v) for v in rng.integers(60, 255, 3)))
         rev[mask] = col
-        poly = rdp(trace(mask), 0.6)
-        d = 'M' + ' '.join(f'{x:.1f} {y:.1f}'.replace('.0 ', ' ') for x, y in poly).replace('.0', '') + 'Z'
+        d = ''
+        for loop in trace(mask):
+            poly = rdp(loop, 0.6)
+            d += 'M' + ' '.join(f'{x} {y}' for x, y in poly) + 'Z'
         regions.append((group, d))
     Image.fromarray(rev).save(review)
 
@@ -194,5 +247,6 @@ if __name__ == "__main__":
     sys.setrecursionlimit(20000)
     from groups import CLIP_F, CLIP_M, GROUPS_F, GROUPS_M
     d = Path(__file__).parent
-    build(d / 'source-m.png', True, GROUPS_M, CLIP_M, ROOT / 'src/assets/anatomy.webp', ROOT / 'src/data/anatomy.ts', 'ANATOMY', d / 'review-m.png')
-    build(d / 'source-f.png', False, GROUPS_F, CLIP_F, ROOT / 'src/assets/anatomy-f.webp', ROOT / 'src/data/anatomyFemale.ts', 'ANATOMY_F', d / 'review-f.png')
+    # the cleaner half of each drawing (front, back) is mirrored onto the other
+    build(d / 'source-m.png', True, GROUPS_M, CLIP_M, ('right', 'right'), ROOT / 'src/assets/anatomy.webp', ROOT / 'src/data/anatomy.ts', 'ANATOMY', d / 'review-m.png')
+    build(d / 'source-f.png', False, GROUPS_F, CLIP_F, ('left', 'left'), ROOT / 'src/assets/anatomy-f.webp', ROOT / 'src/data/anatomyFemale.ts', 'ANATOMY_F', d / 'review-f.png')
