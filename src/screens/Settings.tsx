@@ -73,7 +73,9 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
   const rest = store.settings.restSec
   const setRest = (d: number) => store.saveSettings({ ...store.settings, restSec: Math.max(30, Math.min(600, rest + d)) })
   const lang = store.settings.lang ?? 'de'
-  const [sec, setSec] = useState<Section | null>(null)
+  // reopened after the theme reload (App): start in Darstellung
+  const [sec, setSec] = useState<Section | null>(() => { try { return sessionStorage.getItem('vis.reopen') === 'settings:look' ? 'look' : null } catch { return null } })
+  useEffect(() => { try { sessionStorage.removeItem('vis.reopen') } catch { /* ignore */ } }, [])
   const plan = usePlan()
   const paid = !!(plan?.plan && plan.active)
   const setTheme = async (th: 'dark' | 'light') => {
@@ -83,6 +85,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
     // Island) when the page loads, so reload once – index.html sets it from the theme
     if ((navigator as Navigator & { standalone?: boolean }).standalone === true) {
       applyTheme(th)
+      try { sessionStorage.setItem('vis.reopen', 'settings:look') } catch { /* ignore */ }
       setTimeout(() => location.reload(), 150)
     }
   }
