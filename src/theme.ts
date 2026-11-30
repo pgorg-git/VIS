@@ -13,6 +13,8 @@ export function applyTheme(theme: Theme) {
   if (theme === 'light') root.dataset.theme = 'light'
   else delete root.dataset.theme
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#ffffff' : '#000000')
+  // iPhone home-screen app: white status bar in light mode (iOS takes it over on the next start)
+  document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', theme === 'light' ? 'default' : 'black')
   try { localStorage.setItem(KEY, theme) } catch { /* ignore */ }
 }
 

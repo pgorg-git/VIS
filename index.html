@@ -9,6 +9,11 @@
     <!-- "black", not "black-translucent": the translucent bar makes iOS shrink the
          viewport, which left a black strip under the tab bar -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <script>
+      // light mode: iOS reads the status bar colour when the home-screen app starts, so set
+      // it here, before anything else (white bar with dark text instead of the black strip)
+      try { if (localStorage.getItem('vis.theme') === 'light') { document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff') } } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-title" content="VIS" />
     <!-- icon file names carry a version so iOS cannot keep showing a cached old icon -->
     <link rel="icon" type="image/png" href="./favicon-64-v4.png" />
