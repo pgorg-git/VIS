@@ -11,6 +11,7 @@ import { openPaywall, usePlan } from '../components/AiCredit'
 import { Icon } from '../components/ui'
 import { useNav } from '../nav'
 import { useStore } from '../store'
+import { applyTheme } from '../theme'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
 
@@ -75,6 +76,16 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
   const [sec, setSec] = useState<Section | null>(null)
   const plan = usePlan()
   const paid = !!(plan?.plan && plan.active)
+  const setTheme = async (th: 'dark' | 'light') => {
+    if ((store.settings.theme ?? 'dark') === th) return
+    await store.saveSettings({ ...store.settings, theme: th })
+    // iPhone home-screen app: iOS only takes the status bar colour (next to the Dynamic
+    // Island) when the page loads, so reload once – index.html sets it from the theme
+    if ((navigator as Navigator & { standalone?: boolean }).standalone === true) {
+      applyTheme(th)
+      setTimeout(() => location.reload(), 150)
+    }
+  }
   const setLanguage = (l: Lang) => { if (l !== lang) store.saveSettings({ ...store.settings, lang: l }) }
 
   const SECTIONS: { key: Section; title: string; sub: string; icon: React.JSX.Element }[] = [
@@ -154,8 +165,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
           <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Modus', 'Mode')}</h2></div>
           <div className="card">
             <div className="segmented">
-              <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'dark' })}>{t('Dunkel', 'Dark')}</button>
-              <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, theme: 'light' })}>{t('Hell', 'Light')}</button>
+              <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => setTheme('dark')}>{t('Dunkel', 'Dark')}</button>
+              <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>{t('Hell', 'Light')}</button>
             </div>
           </div>
           <div className="section-title"><h2>{t('App-Icon', 'App icon')}</h2>{!paid && <span className="set-pro">Solo</span>}</div>
