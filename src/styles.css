@@ -1490,3 +1490,40 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 
 /* plans page after the intro: Free is offered as a real choice */
 .pw-intro .btn { margin-top: 12px; }
+
+/* camera pages: the controls layer (turned back upright when the phone is sideways) */
+.cam-layer { position: absolute; inset: 0; }
+
+/* food photo camera: full screen like the scanner */
+.foodcam { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; overflow: hidden; }
+.foodcam video, .foodcam-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.foodcam-shot { object-fit: contain; background: #000; filter: brightness(.8); }
+.foodcam-flash { position: absolute; inset: 0; background: #fff; animation: foodcam-flash .22s ease-out forwards; pointer-events: none; }
+@keyframes foodcam-flash { from { opacity: .85; } to { opacity: 0; } }
+.foodcam-top { position: absolute; top: calc(var(--safe-top) + 10px); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+.foodcam-brand { font-size: 22px; font-weight: 800; letter-spacing: .32em; padding-left: .32em; background: linear-gradient(180deg, #fff 0%, #cfd3d6 45%, #8a9096 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 8px rgba(0,0,0,.5)); }
+.foodcam-round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.foodcam-round.ghost { visibility: hidden; }
+/* the ideal area: soft dim outside, thin corners only */
+.foodcam-frame { position: absolute; left: 50%; top: 44%; width: min(80%, calc(var(--cam-h, 100vh) * .6)); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 28px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.36); pointer-events: none; }
+.foodcam-frame i { position: absolute; width: 34px; height: 34px; border: 0 solid rgba(255,255,255,.92); }
+.foodcam-frame i:nth-child(1) { left: 0; top: 0; border-top-width: 2.5px; border-left-width: 2.5px; border-top-left-radius: 28px; }
+.foodcam-frame i:nth-child(2) { right: 0; top: 0; border-top-width: 2.5px; border-right-width: 2.5px; border-top-right-radius: 28px; }
+.foodcam-frame i:nth-child(3) { left: 0; bottom: 0; border-bottom-width: 2.5px; border-left-width: 2.5px; border-bottom-left-radius: 28px; }
+.foodcam-frame i:nth-child(4) { right: 0; bottom: 0; border-bottom-width: 2.5px; border-right-width: 2.5px; border-bottom-right-radius: 28px; }
+.foodcam-hint { position: absolute; left: 24px; right: 24px; bottom: calc(var(--safe-bottom) + 150px); text-align: center; font-size: 14px; color: rgba(255,255,255,.88); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.foodcam-bar { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 38px); display: flex; align-items: center; justify-content: space-around; padding: 0 18px; }
+.foodcam-side { width: 64px; display: flex; flex-direction: column; align-items: center; gap: 5px; color: #fff; font-size: 11px; font-weight: 600; opacity: .92; }
+.foodcam-side svg { width: 46px; height: 46px; padding: 12px; border-radius: 50%; background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-sizing: border-box; }
+.foodcam-side.on svg { background: #fff; color: #000; }
+.foodcam-side.ghost { visibility: hidden; }
+.foodcam-shutter { width: 78px; height: 78px; border-radius: 50%; border: 4px solid #fff; display: grid; place-items: center; transition: opacity .2s; }
+.foodcam-shutter span { width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform .12s; }
+.foodcam-shutter:active span { transform: scale(.9); }
+.foodcam-shutter.off { opacity: .4; }
+.foodcam-go { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; color: #04130a; background: radial-gradient(circle at 35% 30%, #c9f3d4, #8fd19e 55%, #4f9a63); box-shadow: 0 0 0 4px rgba(255,255,255,.9), 0 0 28px rgba(143,209,158,.55); animation: scan-check-pop .35s cubic-bezier(.2,1.4,.4,1); }
+.foodcam-golabel { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.9); }
+.foodcam-panel { position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 140px); padding: 4px 16px 16px; border-radius: 22px; background: rgba(12,14,13,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: foodcam-up .28s cubic-bezier(.2,.9,.3,1); }
+.foodcam-panel .lbl { color: rgba(255,255,255,.75); }
+.foodcam-panel .muted { color: rgba(255,255,255,.7); }
+@keyframes foodcam-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

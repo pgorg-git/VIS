@@ -3,48 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { haptic } from '../lib'
 import { Tap } from './ui'
+import { openCamera, portraitStyle, releaseCamera as release, useDeviceTurn } from '../camera'
 
 /**
  * Full-screen barcode scanner (EAN/UPC) using the back camera. The ZXing library
- * is loaded on demand so it doesn't weigh down the app start.
- *
- * iOS home-screen apps sometimes hand out a black camera stream when the camera
- * is opened again while the previous stream is not fully released. So the app
- * owns the stream itself: any leftover stream is stopped before asking again,
- * the stream is always stopped and detached on close, and a stream that stays
- * black is thrown away and requested once more.
+ * is loaded on demand so it doesn't weigh down the app start. Camera handling is
+ * shared with the food photo page (../camera).
  */
-let live: MediaStream | null = null
-
-function release(video?: HTMLVideoElement | null) {
-  live?.getTracks().forEach((t) => t.stop())
-  live = null
-  if (video) {
-    video.pause()
-    video.srcObject = null
-  }
-}
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-async function openCamera(video: HTMLVideoElement): Promise<MediaStream> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    release(video)
-    if (attempt) await wait(350)
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false,
-    })
-    live = stream
-    video.srcObject = stream
-    await video.play().catch(() => {})
-    // black stream check: a working camera reports a frame size quickly
-    for (let i = 0; i < 15 && !video.videoWidth; i++) await wait(100)
-    if (video.videoWidth && stream.getVideoTracks()[0]?.readyState === 'live') return stream
-  }
-  throw new Error('black')
-}
-
 export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -57,6 +22,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
   const [torchAvail, setTorchAvail] = useState(false)
   const [torch, setTorch] = useState(false)
   const [torchMsg, setTorchMsg] = useState<string | null>(null)
+  const turn = useDeviceTurn()
 
   const toggleTorch = async () => {
     const tr = track.current
@@ -133,6 +99,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
   return createPortal(
     <div className="scanner">
       <video ref={video} playsInline muted autoPlay />
+      <div className="cam-layer" style={portraitStyle(turn)}>
       <div className="scanner-frame" />
       <div className="scanner-top">
         <button className="btn btn-ghost btn-sm" onClick={() => setTryNo((n) => n + 1)}>{t('Neu starten', 'Restart')}</button>
@@ -147,6 +114,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
         </Tap>
       )}
       <div className="scanner-hint">{err ?? torchMsg ?? t('Barcode in den Rahmen halten', 'Hold the barcode inside the frame')}</div>
+      </div>
     </div>,
     document.body,
   )
