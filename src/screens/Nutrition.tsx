@@ -8,7 +8,7 @@ import { requireAi } from '../components/AiCredit'
 import { FoodPhoto, type KnownFood, type PhotoItem } from '../components/FoodPhoto'
 import { MealSuggest } from '../components/MealSuggest'
 import { Scanner } from '../components/Scanner'
-import { Aurora, HWheel, Icon, Sheet, Tap } from '../components/ui'
+import { Aurora, HWheel, Icon, Sheet, Tap, Toast } from '../components/ui'
 import { BASICS } from '../data/foods'
 import { foodAi, shrink } from '../foodAi'
 import { dateLabel, fmtInt, haptic, localIso, today, uid } from '../lib'
@@ -60,6 +60,21 @@ export function Nutrition() {
   const [added, setAdded] = useState(0)
   const [adding, setAdding] = useState<null | 'search' | 'scan'>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
+  // swiping an entry to the right shows a "⋯" button; only one row open at a time
+  const [swiped, setSwiped] = useState<string | null>(null)
+  const [menu, setMenu] = useState<FoodEntry | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const copyToToday = (e: FoodEntry) => {
+    haptic(true)
+    store.saveFoodEntry({ ...e, id: uid(), date: today(), at: localIso() })
+    setMenu(null)
+    setSwiped(null)
+    setNotice(tr(`${e.name} auf heute kopiert`, `${e.name} copied to today`))
+  }
+  const row = (e: FoodEntry) => (
+    <EntryRow key={e.id} e={e} onOpen={() => setEditing(e)} open={swiped === e.id}
+      onSwipe={(o) => setSwiped(o ? e.id : null)} onMore={() => { haptic(); setMenu(e) }} />
+  )
   const [photo, setPhoto] = useState<File | null>(null)
   const [suggest, setSuggest] = useState(false)
   // with meal sections on, "+" on a section adds into that meal
@@ -180,13 +195,13 @@ export function Nutrition() {
                 <span className="faint num">{items.length ? `${fmtInt(kcal)} kcal` : ''}</span>
                 <button className="nut-meal-add" onClick={() => { haptic(); setAddMeal(m.id); setAdding('search') }} aria-label={tr(`${m.label} hinzufügen`, `Add to ${m.label}`)}><Icon.plus /></button>
               </div>
-              {items.map((e) => <EntryRow key={e.id} e={e} onOpen={() => setEditing(e)} />)}
+              {items.map(row)}
             </div>
           )
         })
       ) : day.length > 0 && (
         <div className="card" style={{ padding: '2px 14px', marginTop: 12 }}>
-          {day.map((e) => <EntryRow key={e.id} e={e} onOpen={() => setEditing(e)} />)}
+          {day.map(row)}
         </div>
       )}
 
@@ -230,6 +245,17 @@ export function Nutrition() {
         />
       )}
       {editing && <EntrySheet entry={editing} onClose={() => setEditing(null)} />}
+      {menu && (
+        <Sheet onClose={() => { setMenu(null); setSwiped(null) }}>
+          <h3 style={{ marginBottom: 2 }}>{menu.name}</h3>
+          <div className="faint num" style={{ fontSize: 13, marginBottom: 14 }}>{dateLabel(menu.date)} · {fmtG(menu.grams)} g · {fmtInt(menu.kcal)} kcal</div>
+          <div className="menu">
+            <button onClick={() => copyToToday(menu)}>{tr('Auf heute kopieren', 'Copy to today')}</button>
+            <button onClick={() => { const e = menu; setMenu(null); setSwiped(null); setEditing(e) }}>{tr('Bearbeiten', 'Edit')}</button>
+          </div>
+        </Sheet>
+      )}
+      {notice && <Toast text={notice} onDone={() => setNotice(null)} />}
     </div>
   )
 }
@@ -820,16 +846,59 @@ function EatStreak() {
   )
 }
 
-/** one diary entry */
-function EntryRow({ e, onOpen }: { e: FoodEntry; onOpen: () => void }) {
+/**
+ * One diary entry. Swipe it to the right and a "⋯" button appears on the left
+ * (copy to today, edit); tapping the entry opens it as before.
+ */
+const MORE_W = 64
+function EntryRow({ e, onOpen, open, onSwipe, onMore }: {
+  e: FoodEntry; onOpen: () => void; open: boolean; onSwipe: (open: boolean) => void; onMore: () => void
+}) {
+  const [dx, setDx] = useState<number | null>(null) // while dragging
+  const drag = useRef<{ x: number; y: number; dir: 'h' | 'v' | null; moved: boolean } | null>(null)
+  const x = dx ?? (open ? MORE_W : 0)
   return (
-    <button className="nut-entry" onClick={onOpen}>
-      <div className="grow">
-        <div className="nut-entry-name">{e.name}</div>
-        <div className="faint num" style={{ fontSize: 12 }}>{e.at.slice(11, 16)} · {fmtG(e.grams)} g · {fmtG(e.p)} {tr('E', 'P')} · {fmtG(e.c)} {tr('K', 'C')} · {fmtG(e.f)} F</div>
-      </div>
-      <span className="num">{fmtInt(e.kcal)}</span>
-    </button>
+    <div className="nut-swipe">
+      <button className="nut-swipe-more" onClick={onMore} tabIndex={open ? 0 : -1} aria-label={tr('Mehr', 'More')}><Icon.more /></button>
+      <button
+        className="nut-entry"
+        style={{ transform: x ? `translateX(${x}px)` : undefined, transition: dx == null ? 'transform .22s cubic-bezier(.2,.9,.3,1)' : 'none' }}
+        onPointerDown={(ev) => { drag.current = { x: ev.clientX, y: ev.clientY, dir: null, moved: false } }}
+        onPointerMove={(ev) => {
+          const d = drag.current
+          if (!d) return
+          const mx = ev.clientX - d.x, my = ev.clientY - d.y
+          if (!d.dir) {
+            if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) { d.dir = 'h'; ev.currentTarget.setPointerCapture(ev.pointerId) }
+            else if (Math.abs(my) > 8) d.dir = 'v'
+          }
+          if (d.dir === 'h') { d.moved = true; setDx(Math.max(0, Math.min(MORE_W + 24, (open ? MORE_W : 0) + mx))) }
+        }}
+        onPointerUp={() => {
+          const d = drag.current
+          if (d?.dir === 'h' && dx != null) {
+            const o = dx > MORE_W / 2
+            if (o !== open) haptic()
+            onSwipe(o)
+          }
+          setDx(null)
+        }}
+        onPointerCancel={() => { drag.current = null; setDx(null) }}
+        onClick={() => {
+          const moved = drag.current?.moved
+          drag.current = null
+          if (moved) return
+          if (open) onSwipe(false)
+          else onOpen()
+        }}
+      >
+        <div className="grow">
+          <div className="nut-entry-name">{e.name}</div>
+          <div className="faint num" style={{ fontSize: 12 }}>{e.at.slice(11, 16)} · {fmtG(e.grams)} g · {fmtG(e.p)} {tr('E', 'P')} · {fmtG(e.c)} {tr('K', 'C')} · {fmtG(e.f)} F</div>
+        </div>
+        <span className="num">{fmtInt(e.kcal)}</span>
+      </button>
+    </div>
   )
 }
 

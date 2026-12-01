@@ -554,6 +554,11 @@ label.lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .
 .nut-meal-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 6px; }
 .nut-add { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); }
 .nut-entry, .nut-pick { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0; border-top: 1px solid var(--line); }
+/* swipe an entry right: a "⋯" button appears behind it on the left */
+.nut-swipe { position: relative; overflow: hidden; border-top: 1px solid var(--line); }
+.nut-swipe > .nut-entry { position: relative; z-index: 1; border-top: 0; background: var(--surface); touch-action: pan-y; }
+.nut-swipe-more { position: absolute; left: 0; top: 0; bottom: 0; width: 56px; display: grid; place-items: center; border-radius: 12px; margin: 6px 0; background: var(--surface-3); color: var(--text); }
+.nut-swipe-more svg { width: 20px; height: 20px; }
 .nut-entry-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nut-entry .grow, .nut-pick .grow { min-width: 0; flex: 1; }
 .nut-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
