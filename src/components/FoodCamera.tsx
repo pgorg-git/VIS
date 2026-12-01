@@ -158,7 +158,9 @@ export function FoodCamera({ onClose, onShot }: {
 
           {shot
             ? <Tap className="foodcam-go" onClick={analyse} aria-label={t('Auswerten', 'Analyse')}>
-                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                <span>
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5Z" /><path d="M19 15.5c.2 1.8 1.1 2.7 2.9 2.9-1.8.2-2.7 1.1-2.9 2.9-.2-1.8-1.1-2.7-2.9-2.9 1.8-.2 2.7-1.1 2.9-2.9Z" opacity=".75" /></svg>
+                </span>
               </Tap>
             : <Tap className={'foodcam-shutter' + (ready ? '' : ' off')} onClick={take} aria-label={t('Foto machen', 'Take photo')}><span /></Tap>}
 
