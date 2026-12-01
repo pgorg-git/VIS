@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Num, useTween } from '../anim'
 import { requireAi } from '../components/AiCredit'
+import { FoodCamera } from '../components/FoodCamera'
 import { FoodPhoto, type KnownFood, type PhotoItem } from '../components/FoodPhoto'
 import { MealSuggest } from '../components/MealSuggest'
 import { Scanner } from '../components/Scanner'
@@ -81,12 +82,12 @@ export function Nutrition() {
     <EntryRow key={e.id} e={e} onOpen={() => setEditing(e)} open={swiped === e.id}
       onSwipe={(o) => setSwiped(o ? e.id : null)} onMore={() => { haptic(); setMenu(e) }} />
   )
-  const [photo, setPhoto] = useState<File | null>(null)
+  const [photo, setPhoto] = useState<{ file: File; note: string; grams?: number } | null>(null)
+  const [cam, setCam] = useState(false)
   const [suggest, setSuggest] = useState(false)
   // with meal sections on, "+" on a section adds into that meal
   const [addMeal, setAddMeal] = useState<Meal | null>(null)
   const mealOf = () => addMeal ?? mealAt()
-  const photoInput = useRef<HTMLInputElement>(null)
 
   // newest first
   const day = useMemo(() => foodLog.filter((e) => e.date === date).reverse(), [foodLog, date])
@@ -185,9 +186,8 @@ export function Nutrition() {
 
       <div className="nut-actions">
         <Tap className="btn btn-chrome" onClick={() => { haptic(); setAdding('search') }}><Icon.plus /> {tr('Hinzufügen', 'Add')}</Tap>
-        <Tap className="nut-scan big" onClick={() => { haptic(); if (requireAi()) photoInput.current?.click() }} aria-label={tr('Essen fotografieren', 'Photograph food')}><CameraIcon /></Tap>
+        <Tap className="nut-scan big" onClick={() => { haptic(); if (requireAi()) setCam(true) }} aria-label={tr('Essen fotografieren', 'Photograph food')}><CameraIcon /></Tap>
         <Tap className="nut-scan big" onClick={() => { haptic(); setAdding('scan') }} aria-label={tr('Barcode scannen', 'Scan barcode')}><ScanIcon /></Tap>
-        <input ref={photoInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(f); e.target.value = '' }} />
       </div>
 
       {store.settings.mealSections ? (
@@ -231,9 +231,10 @@ export function Nutrition() {
           }}
         />
       )}
+      {cam && <FoodCamera onClose={() => setCam(false)} onShot={(file, note, grams) => { setPhoto({ file, note, grams }); setCam(false) }} />}
       {photo && (
         <FoodPhoto
-          source={{ kind: 'photo', file: photo }}
+          source={{ kind: 'photo', file: photo.file, note: photo.note, grams: photo.grams, auto: true }}
           onClose={() => setPhoto(null)}
           onAdd={(items) => { saveItems(items); setPhoto(null) }}
         />

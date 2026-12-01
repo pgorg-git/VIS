@@ -21,7 +21,8 @@ export interface KnownFood { id: string; food: Food; recipeId?: string; g?: numb
 
 interface Row { name: string; grams: string; per: Macros /* per gram */; food?: Food; recipeId?: string }
 
-type Source = { kind: 'photo'; file: File } | { kind: 'text'; text: string; known: KnownFood[] }
+/** photo: `auto` starts right away with the note / weight given on the camera page */
+type Source = { kind: 'photo'; file: File; note?: string; grams?: number; auto?: boolean } | { kind: 'text'; text: string; known: KnownFood[] }
 
 interface AiItem { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; ref?: string }
 
@@ -34,9 +35,9 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
     setUrl(u)
     return () => URL.revokeObjectURL(u)
   }, [photo])
-  const [note, setNote] = useState('')
-  const [weight, setWeight] = useState('')
-  const [state, setState] = useState<'input' | 'loading' | 'result'>(source.kind === 'text' ? 'loading' : 'input')
+  const [note, setNote] = useState(source.kind === 'photo' ? source.note ?? '' : '')
+  const [weight, setWeight] = useState(source.kind === 'photo' && source.grams ? String(source.grams) : '')
+  const [state, setState] = useState<'input' | 'loading' | 'result'>(source.kind === 'text' || (source.kind === 'photo' && source.auto) ? 'loading' : 'input')
   const [err, setErr] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [comment, setComment] = useState('')
@@ -83,10 +84,10 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
     }
   }
 
-  // text mode starts right away (guarded against the dev double-mount)
+  // text mode (and a photo from the camera page) starts right away (guarded against the dev double-mount)
   const started = useRef(false)
   useEffect(() => {
-    if (source.kind === 'text' && !started.current) { started.current = true; analyse() }
+    if ((source.kind === 'text' || source.auto) && !started.current) { started.current = true; analyse() }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -116,23 +117,21 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
         {url && <img className={'photo-preview' + (state === 'loading' ? ' busy' : '')} src={url} alt="" />}
         {source.kind === 'text' && <div className="ai-quote">„{source.text}“</div>}
 
-        {source.kind === 'photo' && state !== 'result' ? (
+        {source.kind === 'photo' && state === 'input' ? (
           <>
             <label className="lbl">{t('Was ist drin? (optional)', 'What is in it? (optional)')}</label>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('z. B. Reis mit Hühnerbrust, 1 EL Öl', 'e.g. rice with chicken breast, 1 tbsp oil')} disabled={state === 'loading'} />
+            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('z. B. Reis mit Hühnerbrust, 1 EL Öl', 'e.g. rice with chicken breast, 1 tbsp oil')} />
             <label className="lbl">{t('Gewicht des ganzen Gerichts (optional)', 'Weight of the whole dish (optional)')}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input className="input num" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="–" disabled={state === 'loading'} />
+              <input className="input num" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="–" />
               <span className="muted">g</span>
             </div>
             <div className="hint"><span>{t('Mit Gewicht und ein paar Worten (vor allem Öl, Butter, Sauce) wird es deutlich genauer.', 'With the weight and a few words (especially oil, butter, sauce) it gets much more accurate.')}</span></div>
             {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
-            <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={() => state === 'input' && analyse()}>
-              {state === 'loading' ? t('Wird erkannt…', 'Recognising…') : t('Erkennen', 'Recognise')}
-            </Tap>
+            <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={analyse}>{t('Erkennen', 'Recognise')}</Tap>
           </>
         ) : state === 'loading' ? (
-          <AiWait text={t('Wird zerlegt…', 'Breaking it down…')} />
+          <AiWait text={source.kind === 'photo' ? t('Wird erkannt…', 'Recognising…') : t('Wird zerlegt…', 'Breaking it down…')} />
         ) : err ? (
           <>
             <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>
