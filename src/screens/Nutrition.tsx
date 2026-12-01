@@ -10,6 +10,7 @@ import { MealSuggest } from '../components/MealSuggest'
 import { Scanner } from '../components/Scanner'
 import { Aurora, HWheel, Icon, Sheet, Tap, Toast } from '../components/ui'
 import { BASICS } from '../data/foods'
+import { MCDONALDS } from '../data/mcdonalds'
 import { foodAi, shrink } from '../foodAi'
 import { dateLabel, fmtInt, haptic, localIso, today, uid } from '../lib'
 import {
@@ -536,6 +537,9 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
     for (const f of foods) push({ id: f.id, food: f })
     for (const p of recents) if (p.kind === 'food') push({ id: p.food.id, food: p.food })
     for (const f of BASICS) push({ id: f.id, food: f })
+    // McDonald's products only when the text names them (keeps the AI request small)
+    const said = aiText.toLowerCase()
+    for (const f of MCDONALDS) if (said.includes(f.name.toLowerCase().replace(/\s*\(.*\)/, ''))) push({ id: f.id, food: f })
     return out
   }, [aiText, recipes, foods, recents, noRecipes, notes])
 
@@ -565,7 +569,7 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
     for (const id of settings.favFoods ?? []) {
       const r = recipes.find((x) => x.id === id)
       if (r) { if (!noRecipes) out.push({ kind: 'recipe', recipe: r }); continue }
-      const f = foods.find((x) => x.id === id) ?? BASICS.find((x) => x.id === id)
+      const f = foods.find((x) => x.id === id) ?? BASICS.find((x) => x.id === id) ?? MCDONALDS.find((x) => x.id === id)
         ?? foodLog.find((e) => e.ref.kind === 'food' && e.ref.food.id === id)?.ref as { kind: 'food'; food: Food } | undefined
       if (f) out.push({ kind: 'food', food: 'food' in f ? f.food : f })
     }
@@ -582,6 +586,8 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
     if (!noRecipes) for (const r of recipes) if (hit(r.name + note(r.id))) out.push({ kind: 'recipe', recipe: r })
     for (const f of foods) if (hit(f.name + ' ' + (f.brand ?? '') + note(f.id))) out.push({ kind: 'food', food: withOverride(f) })
     for (const f of BASICS) if (hit(f.name + note(f.id))) out.push({ kind: 'food', food: f })
+    // McDonald's Österreich (official values, src/data/mcdonalds.ts): found by name or by "mcdonalds"
+    for (const f of MCDONALDS) if (hit(f.name + " McDonald's McDonalds Mc Donalds Mäci" + note(f.id))) out.push({ kind: 'food', food: f })
     // eaten foods that are only in the diary (e.g. from the AI) can be found by their note too
     for (const id of Object.keys(notes)) {
       if (out.some((p) => pickId(p) === id) || !hit(note(id))) continue
