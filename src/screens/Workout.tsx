@@ -317,6 +317,47 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
   const skippedCount = w.exercises.length - active.length
   const liveVol = workoutVolume(w)
 
+  /** moves exercise `from` to place `to`; superset links follow the new neighbours */
+  const moveExercise = (from: number, to: number) => {
+    const list = [...w.exercises]
+    const [it] = list.splice(from, 1)
+    list.splice(to, 0, it)
+    const before = list[to - 1], after = list[to + 1]
+    let group = it.group
+    if (before?.group && before.group === after?.group) group = before.group // dropped inside a superset: joins it
+    else if (!group || (before?.group !== group && after?.group !== group)) group = undefined
+    list[to] = { ...it, group }
+    // a superset left with one exercise is no superset any more
+    const fixed = list.map((e, i) => (e.group && list[i - 1]?.group !== e.group && list[i + 1]?.group !== e.group ? { ...e, group: undefined } : e))
+    haptic()
+    save({ ...w, exercises: fixed })
+  }
+
+  // the template of this workout, and whether the exercises were put in another order
+  const template = w.templateId ? store.templates.find((t) => t.id === w.templateId) : undefined
+  const orderChanged = (() => {
+    if (!template) return false
+    const inTpl = new Set(template.exercises.map((e) => e.exerciseId))
+    const inWo = new Set(w.exercises.map((e) => e.exerciseId))
+    const a = w.exercises.map((e) => e.exerciseId).filter((id) => inTpl.has(id))
+    const b = template.exercises.map((e) => e.exerciseId).filter((id) => inWo.has(id))
+    return a.join('|') !== b.join('|')
+  })()
+  const [askTemplate, setAskTemplate] = useState(false)
+  /** the template in the order of this workout (sets per exercise stay as in the template) */
+  const reorderTemplate = () => {
+    if (!template) return
+    const left = [...template.exercises]
+    const ordered: Template['exercises'] = []
+    for (const e of w.exercises) {
+      const k = left.findIndex((x) => x.exerciseId === e.exerciseId)
+      if (k < 0) continue
+      const [t] = left.splice(k, 1)
+      ordered.push({ ...t, group: e.group })
+    }
+    store.saveTemplate({ ...template, exercises: [...ordered, ...left] })
+  }
+
   const finishWorkout = () => {
     // skipped exercises stay in the record (no values) so the history shows they were left out today
     const exercises = w.exercises
@@ -344,6 +385,73 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
   // a soft emerald glow behind the exercises that shows the end is near: it starts when
   // you scroll down to the exercise at 60 % of the list (no. 6 of 10) and is full at the bottom
   const root = useRef<HTMLDivElement>(null)
+
+  // ---- reorder: hold an exercise name, then drag the card up or down ----
+  const [drag, setDrag] = useState<{ from: number; to: number; dy: number; shift: number } | null>(null)
+  const dragInfo = useRef<{ from: number; y0: number; mids: number[]; tops: number[]; height: number } | null>(null)
+  const press = useRef<{ timer: number; x: number; y: number; ex: number } | null>(null)
+  const dragged = useRef(false) // the click that ends a drag must not open the exercise
+  const cards = () => Array.from(root.current?.querySelectorAll<HTMLElement>('.ex-card') ?? [])
+  const startPress = (ev: React.PointerEvent, ex: number) => {
+    const x = ev.clientX, y = ev.clientY
+    clearTimeout(press.current?.timer)
+    press.current = {
+      x, y, ex,
+      timer: window.setTimeout(() => {
+        const els = cards()
+        if (!els[ex]) return
+        const rects = els.map((el) => el.getBoundingClientRect())
+        dragInfo.current = { from: ex, y0: y, mids: rects.map((r) => r.top + r.height / 2), tops: rects.map((r) => r.top), height: rects[ex].height }
+        const gap = rects[1] ? rects[1].top - rects[0].bottom : 12
+        dragged.current = true
+        haptic(true)
+        setDrag({ from: ex, to: ex, dy: 0, shift: rects[ex].height + gap })
+      }, 380),
+    }
+  }
+  const cancelPress = () => { clearTimeout(press.current?.timer); press.current = null }
+  useEffect(() => {
+    if (!drag) return
+    const move = (ev: PointerEvent) => {
+      const d = dragInfo.current
+      if (!d) return
+      const dy = ev.clientY - d.y0
+      const mid = d.mids[d.from] + dy
+      // new place: count the other cards whose middle is above the dragged card's middle
+      let to = 0
+      d.mids.forEach((m, i) => { if (i !== d.from && m < mid) to++ })
+      setDrag((g) => (g ? { ...g, dy, to } : g))
+    }
+    const end = () => {
+      const d = dragInfo.current
+      dragInfo.current = null
+      setDrag((g) => {
+        if (g && d && g.to !== g.from) moveExercise(g.from, g.to)
+        return null
+      })
+      window.setTimeout(() => { dragged.current = false }, 50)
+    }
+    // no page scrolling while a card is being dragged
+    const noScroll = (ev: TouchEvent) => ev.preventDefault()
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    window.addEventListener('touchmove', noScroll, { passive: false })
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      window.removeEventListener('touchmove', noScroll)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only (re)bind when a drag starts / ends
+  }, [!!drag])
+  const dragStyle = (i: number): React.CSSProperties | undefined => {
+    if (!drag) return undefined
+    if (i === drag.from) return { transform: `translateY(${drag.dy}px) scale(1.02)`, zIndex: 5, position: 'relative', boxShadow: '0 18px 40px rgba(0,0,0,.45)', transition: 'box-shadow .2s' }
+    const { from, to, shift } = drag
+    const off = from < to && i > from && i <= to ? -shift : to < from && i >= to && i < from ? shift : 0
+    return { transform: off ? `translateY(${off}px)` : undefined, transition: 'transform .18s ease' }
+  }
   const fade = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let raf = 0
@@ -388,9 +496,11 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
         const p = prev.get(e.exerciseId)
         if (e.skipped) {
           return (
-            <div className="card ex-card ex-skipped" key={ei}>
+            <div className="card ex-card ex-skipped" key={ei} style={dragStyle(ei)}>
               <div className="ex-title">
-                <div>
+                <div className="ex-drag" onPointerDown={(ev) => startPress(ev, ei)}
+                  onPointerMove={(ev) => { const p = press.current; if (p && !drag && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 10) cancelPress() }}
+                  onPointerUp={cancelPress} onPointerCancel={cancelPress} onContextMenu={(ev) => ev.preventDefault()}>
                   <div className="name">{ex?.name ?? e.exerciseId}</div>
                   <div className="muscle">{tr(`Heute nicht trainiert · ${e.sets.length} Sätze geplant`, `Not trained today · ${e.sets.length} sets planned`)}</div>
                 </div>
@@ -400,9 +510,13 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
           )
         }
         return (
-          <div className={'card ex-card' + ssClass(ei)} key={ei}>
+          <div className={'card ex-card' + ssClass(ei) + (drag?.from === ei ? ' ex-dragging' : '')} key={ei} style={dragStyle(ei)}>
             <div className="ex-title">
-              <button className="ex-link" onClick={() => nav.push({ kind: 'exercise', id: e.exerciseId })}>
+              {/* tap: exercise details · hold: drag to another place */}
+              <button className="ex-link ex-drag" onClick={() => { if (!dragged.current) nav.push({ kind: 'exercise', id: e.exerciseId }) }}
+                onPointerDown={(ev) => startPress(ev, ei)}
+                  onPointerMove={(ev) => { const p = press.current; if (p && !drag && Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 10) cancelPress() }}
+                  onPointerUp={cancelPress} onPointerCancel={cancelPress} onContextMenu={(ev) => ev.preventDefault()}>
                 <div className="name">{ex?.name ?? e.exerciseId} <span className="faint" style={{ fontSize: 13, fontWeight: 500 }}>›</span></div>
                 <div className="muscle">{ex && muscleLabel(ex.muscle)}{supersetOf(w.exercises, ei).length > 1 && <span className="ss-label"> · {tr('Supersatz', 'Superset')}</span>}</div>
               </button>
@@ -563,8 +677,22 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
             <div className="card kpi"><div className="label">{tr('Sätze', 'Sets')}</div><div className="value" style={{ fontSize: 20 }}>{doneSets}</div></div>
             <div className="card kpi"><div className="label">{tr('Volumen', 'Volume')}</div><div className="value" style={{ fontSize: 20 }}>{fmtInt(workoutVolume({ ...w, exercises: w.exercises }))}</div></div>
           </div>
-          <button className="btn btn-chrome btn-block" onClick={finishWorkout} disabled={doneSets === 0}>{tr('Speichern & beenden', 'Save & finish')}</button>
+          <button className="btn btn-chrome btn-block" disabled={doneSets === 0} onClick={() => {
+            // exercises were moved: ask whether the template should keep the new order
+            if (orderChanged) { setFinish(false); setAskTemplate(true) } else finishWorkout()
+          }}>{tr('Speichern & beenden', 'Save & finish')}</button>
           <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setFinish(false)}>{tr('Weiter trainieren', 'Keep training')}</button>
+        </Sheet>
+      )}
+
+      {askTemplate && template && (
+        <Sheet onClose={() => setAskTemplate(false)}>
+          <h3>{tr('Neue Reihenfolge übernehmen?', 'Keep the new order?')}</h3>
+          <p className="muted" style={{ marginBottom: 16 }}>
+            {tr(`Du hast die Übungen heute anders angeordnet. Soll die Vorlage „${template.name}“ ab jetzt diese Reihenfolge haben?`, `You put the exercises in another order today. Should the template “${template.name}” use this order from now on?`)}
+          </p>
+          <button className="btn btn-chrome btn-block" onClick={() => { reorderTemplate(); setAskTemplate(false); finishWorkout() }}>{tr('Vorlage so ändern', 'Update the template')}</button>
+          <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => { setAskTemplate(false); finishWorkout() }}>{tr('Vorlage lassen, wie sie war', 'Keep the template as it was')}</button>
         </Sheet>
       )}
 
