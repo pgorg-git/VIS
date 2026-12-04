@@ -190,6 +190,9 @@ input.val:focus { border-color: rgba(var(--fg-rgb),.35); }
 .wo-timer b { color: var(--text); font-weight: 650; }
 
 .ex-card { margin-top: 14px; padding: 16px 14px 10px; }
+/* hold the name to drag an exercise to another place */
+.ex-drag { -webkit-touch-callout: none; touch-action: pan-y; }
+.ex-dragging { outline: 1px solid var(--line-strong); }
 .ex-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; padding: 0 2px; }
 .ex-title .name { font-size: 17px; font-weight: 680; }
 .ex-title .muscle { font-size: 12px; color: var(--text-3); margin-top: 1px; }

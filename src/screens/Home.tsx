@@ -87,7 +87,8 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
     const isLocked = locked.has(t.id)
     return (
       <button key={t.id} className={'card tpl' + (t.id === nextId && !active ? ' tpl-next' : '') + (isLocked ? ' tpl-locked' : '')} style={{ width: '100%', textAlign: 'left' }}
-        onClick={() => { if (isLocked) { haptic(); openPaywall('templates-locked') } else if (!active) setChosen(t) }} disabled={!!active && !isLocked}>
+        // while a workout runs, templates can still be opened and edited – only starting one is blocked
+        onClick={() => { if (isLocked) { haptic(); openPaywall('templates-locked') } else setChosen(t) }}>
         <div className="tpl-badge">{isLocked
           ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           : <span className="chrome-text">{badge(t.name)}</span>}</div>
@@ -229,7 +230,14 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
               </div>
             ))}
           </div>
-          <button className="btn btn-chrome btn-block" onClick={() => start(chosen)}>{tr('Workout starten', 'Start workout')}</button>
+          {active ? (
+            <>
+              <div className="hint" style={{ justifyContent: 'center' }}><span>{tr('Es läuft schon ein Workout – beende es, um diese Vorlage zu starten.', 'A workout is already running – finish it to start this template.')}</span></div>
+              <button className="btn btn-chrome btn-block" onClick={() => { const t = chosen; setChosen(null); nav.push({ kind: 'template', template: t }) }}>{tr('Vorlage bearbeiten', 'Edit template')}</button>
+            </>
+          ) : (
+            <button className="btn btn-chrome btn-block" onClick={() => start(chosen)}>{tr('Workout starten', 'Start workout')}</button>
+          )}
           <p className="faint" style={{ fontSize: 12, textAlign: 'center', marginTop: 10 }}>{tr('Einzelne Übungen kannst du im Workout über ⋯ auslassen.', 'You can skip single exercises in the workout via ⋯.')}</p>
         </Sheet>
       )}

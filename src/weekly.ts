@@ -1,6 +1,7 @@
 import { dec, t } from './i18n'
 import { isRealSet, weekKey, workoutSetCount, workoutVolume } from './lib'
 import type { WorkoutProgress } from './progress'
+import { progressPoints } from './progressScore'
 import type { Phase, WeightEntry, Workout } from './types'
 
 /**
@@ -8,9 +9,10 @@ import type { Phase, WeightEntry, Workout } from './types'
  * the phase of that week:
  *   Erhalt / keine Phase: Training 35 · Volumen 20 · Fortschritt 25 · Konstanz 10 · Körper 10
  *   Bulk  (Fortschritt zählt mehr): Training 30 · Volumen 20 · Fortschritt 30 · Konstanz 10 · Körper 10
- *   Cut   (Fortschritt ist Bonus):  Training 35 · Volumen 20 · Fortschritt 15 · Konstanz 15 · Körper 15
- * Volume and progress are compared with your own recent weeks, so the score
- * tracks "a good week for you", not an absolute standard.
+ *   Cut   (Kraft halten):           Training 35 · Volumen 20 · Fortschritt 15 · Konstanz 15 · Körper 15
+ * Volume is compared with your own recent weeks. Progress counts the share of
+ * working sets with progress / a record (Bulk 50 %, Erhalt 35 % for full points;
+ * Cut: at most 20 % weaker sets), see progressScore.ts.
  */
 export const WEEKLY_TARGET = 3
 
@@ -98,11 +100,10 @@ function scoreWeek(
   })
   const volBase = prevWeeks.slice(0, 4).filter((p) => p.vol > 0)
   const avgVol = volBase.length ? volBase.reduce((n, p) => n + p.vol, 0) / volBase.length : 0
-  const prevWorkouts = prevWeeks.flatMap((p) => p.ws)
-  const gainPer = (ws: Workout[]) =>
-    ws.length ? ws.reduce((n, w) => n + (progress.get(w.id)?.ups ?? 0) + 2 * (progress.get(w.id)?.prs ?? 0), 0) / ws.length : 0
-  const baseGain = gainPer(prevWorkouts)
-  const thisGain = gainPer(week)
+  const counts = week.reduce((c, w) => {
+    const r = progress.get(w.id)
+    return r ? { ups: c.ups + r.ups, prs: c.prs + r.prs, downs: c.downs + r.downs, sets: c.sets + r.sets, compared: c.compared + r.compared } : c
+  }, { ups: 0, prs: 0, downs: 0, sets: 0, compared: 0 })
 
   // the phase of this week decides how much progress counts
   const phase = [...phases].reverse().find((p) => p.start < end)
@@ -127,13 +128,11 @@ function scoreWeek(
     detail: avgVol ? t(`${Math.round(volRatio * 100)} % deines Schnitts`, `${Math.round(volRatio * 100)} % of your average`) : t('noch kein Vergleich', 'no comparison yet'),
   })
   // 3 · Fortschritt
-  const gainRatio = baseGain ? thisGain / baseGain : thisGain > 0 ? 1 : 0
+  const prog = progressPoints(counts, phase?.type ?? null)
   parts.push({
     key: 'prog', label: t('Fortschritt', 'Progress'), max: W.prog,
-    // cut: holding your strength already earns most of it; bulk: it needs real gains
-    pts: Math.round(clamp(gainRatio / (phase?.type === 'cut' ? 0.8 : 1.2)) * W.prog),
-    detail: t(`${prs} Rekorde · ${ups} Fortschritte`, `${prs} records · ${ups} progress`)
-      + (phase?.type === 'bulk' ? t(' · im Bulk zählt das mehr', ' · counts more in a bulk') : phase?.type === 'cut' ? t(' · im Cut ein Bonus', ' · a bonus in a cut') : ''),
+    pts: Math.round(prog.frac * W.prog),
+    detail: t(`${prs} Rekorde · ${ups} Fortschritte`, `${prs} records · ${ups} progress`) + (counts.sets ? ' · ' + prog.detail : ''),
   })
   // 4 · Konstanz (skipped exercises)
   const planned = week.reduce((n, w) => n + w.exercises.length, 0)

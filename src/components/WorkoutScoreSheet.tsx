@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { dec, t } from '../i18n'
+import { t } from '../i18n'
 import { fmtInt } from '../lib'
 import { useStore } from '../store'
 import { scoreLabel } from '../weekly'
@@ -40,8 +40,6 @@ export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => 
 
   const volRatio = d.baseVol ? d.vol / d.baseVol : 0
   const volTarget = d.baseVol * 1.3
-  const gainTarget = d.baseGain * 1.8
-  const perEx = d.trained ? d.gain : 0
 
   const parts = [
     {
@@ -55,12 +53,8 @@ export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => 
     },
     {
       label: t('Fortschritt', 'Progress'), pts: d.gainPts, max: 40,
-      detail: t(`${d.prs} ${d.prs === 1 ? 'Rekord' : 'Rekorde'} · ${d.ups} ${d.ups === 1 ? 'Fortschritt' : 'Fortschritte'} · ${dec(perEx)} Pkt./Übung`, `${d.prs} ${d.prs === 1 ? 'record' : 'records'} · ${d.ups} progress · ${dec(perEx)} pts/exercise`),
-      tip: d.baseGain
-        ? d.gainPts >= 39.5
-          ? t('Volle Punkte – überdurchschnittlich viele Verbesserungen.', 'Full points – more improvements than average.')
-          : t(`Pro Übung zählt jeder Satz, der dein letztes Mal schlägt (1 Pkt.), ein Rekord doppelt (2 Pkt.). Dein Schnitt: ${dec(d.baseGain)} Pkt./Übung – volle Punkte ab ca. ${dec(gainTarget)}.`, `Per exercise, every set that beats your last time counts (1 pt), a record double (2 pts). Your average: ${dec(d.baseGain)} pts/exercise – full points from about ${dec(gainTarget)}.`)
-        : t('Schlag in möglichst vielen Sätzen dein letztes Mal – Rekorde zählen doppelt.', 'Beat your last time in as many sets as possible – records count double.'),
+      detail: t(`${d.prs} ${d.prs === 1 ? 'Rekord' : 'Rekorde'} · ${d.ups} ${d.ups === 1 ? 'Fortschritt' : 'Fortschritte'} · `, `${d.prs} ${d.prs === 1 ? 'record' : 'records'} · ${d.ups} progress · `) + d.gainDetail,
+      tip: d.gainPts >= 39.5 ? t('Volle Punkte.', 'Full points.') + ' ' + d.gainTip : d.gainTip,
     },
     {
       label: t('Vollständigkeit', 'Completeness'), pts: d.fullPts, max: 20,

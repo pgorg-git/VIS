@@ -8,6 +8,9 @@ import type { SetEntry, Workout } from './types'
  * - 'pr'  (Rekord): heaviest weight ever for the exercise, or best estimated 1RM ever.
  *          The first session of an exercise has no baseline, so it sets no record.
  * A set that is a record is not additionally counted as progress.
+ * - 'down' is only counted (not shown): worse than the same set last time – a
+ *          lower estimated 1RM (assisted: more help, or fewer reps with the same help). The weekly / workout score
+ *          uses it in a cut, where holding your strength is the goal.
  * Assisted exercises (assisted pull-ups, dips) count the other way round: the
  * weight is help, so less weight is progress and the lowest weight is the record.
  */
@@ -16,12 +19,20 @@ export type SetFlag = 'up' | 'pr' | null
 export interface ExerciseProgress {
   ups: number
   prs: number
+  /** sets worse than last time, and sets that had a set to compare with */
+  downs: number
+  compared: number
   flags: SetFlag[] // aligned with exercise.sets
 }
 
 export interface WorkoutProgress {
   ups: number
   prs: number
+  downs: number
+  /** rated working sets (done, plausible) – the base for the progress share */
+  sets: number
+  /** of those, sets that had a set from last time to compare with */
+  compared: number
   exercises: ExerciseProgress[] // aligned with workout.exercises
 }
 
@@ -40,6 +51,9 @@ const PLAUSIBLE = (s: SetEntry) => isRealSet(s) && (s.weight ?? 0) <= 500
 export function rateWorkout(w: Workout, state: ProgressState, onlyDone = true): WorkoutProgress {
   let ups = 0
   let prs = 0
+  let downs = 0
+  let sets = 0
+  let compared = 0
   const exercises = w.exercises.map((e) => {
     const st = state.get(e.exerciseId)
     let maxW = st?.maxW ?? 0
@@ -50,12 +64,15 @@ export function rateWorkout(w: Workout, state: ProgressState, onlyDone = true): 
     let realIdx = 0
     let exUps = 0
     let exPrs = 0
+    let exDowns = 0
+    let exCompared = 0
     const flags: SetFlag[] = e.sets.map((s) => {
       if (e.skipped || !PLAUSIBLE(s) || (onlyDone && !s.done)) return null
       const kg = s.weight ?? 0
       const reps = s.reps ?? 0
       const est = e1rm(kg, reps)
       const prev = real[realIdx++]
+      sets++
       let flag: SetFlag = null
       if (assisted) {
         // less help than ever = record; less help or more reps with the same help = progress
@@ -68,13 +85,23 @@ export function rateWorkout(w: Workout, state: ProgressState, onlyDone = true): 
       bestE = Math.max(bestE, est)
       if (flag === 'pr') exPrs++
       if (flag === 'up') exUps++
+      if (prev) {
+        exCompared++
+        // worse than last time (and not a record / progress in another way, e.g. more reps for less weight)
+        const pw = prev.weight ?? 0, pr = prev.reps ?? 0
+        // normal exercises by the estimated 1RM (75 kg × 12 after 80 kg × 8 is not worse), 1 % tolerance
+        const worse = assisted ? kg > pw || (kg === pw && reps < pr) : est < e1rm(pw, pr) * 0.99
+        if (worse && !flag) exDowns++
+      }
       return flag
     })
     ups += exUps
     prs += exPrs
-    return { ups: exUps, prs: exPrs, flags }
+    downs += exDowns
+    compared += exCompared
+    return { ups: exUps, prs: exPrs, downs: exDowns, compared: exCompared, flags }
   })
-  return { ups, prs, exercises }
+  return { ups, prs, downs, sets, compared, exercises }
 }
 
 /** Adds a finished workout to the history state. */

@@ -156,7 +156,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const workouts = snap?.workouts
   const progress = useMemo(() => buildProgress(workouts ?? []), [workouts])
-  const workoutScoreDetails = useMemo(() => buildWorkoutScoreDetails(workouts ?? [], progress.byId), [workouts, progress])
+  const phasesList = snap?.phases
+  const workoutScoreDetails = useMemo(() => buildWorkoutScoreDetails(workouts ?? [], progress.byId, phasesList ?? []), [workouts, progress, phasesList])
   const workoutScores = useMemo(() => new Map([...workoutScoreDetails].map(([id, d]) => [id, d.score])), [workoutScoreDetails])
 
   // the language has to be set before anything below renders
