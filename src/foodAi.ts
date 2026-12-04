@@ -1,5 +1,5 @@
 import { getSession, supabase } from './cloud'
-import { openPaywall, refreshPlan } from './components/AiCredit'
+import { openPaywall, refreshPlan, setFreeLeft } from './components/AiCredit'
 import { getLang, t } from './i18n'
 
 /** Calls the `food-photo` edge function (all AI modes) with readable errors. */
@@ -12,6 +12,7 @@ const ERR_DE: Record<string, string> = {
   busy: 'Gerade zu viele Anfragen – gleich nochmal probieren.',
   refusal: 'Das konnte nicht ausgewertet werden.',
   ultra: 'Den Coach-Chat gibt es mit VIS Pro Ultra.',
+  free_used: 'Deine Gratis-Nutzungen für diesen Monat sind aufgebraucht – mit VIS Pro geht es unbegrenzt weiter.',
 }
 const ERR_EN: Record<string, string> = {
   access: 'AI features come with VIS Pro (Profile › Settings › AI & subscription).',
@@ -22,6 +23,7 @@ const ERR_EN: Record<string, string> = {
   busy: 'Too many requests right now – try again in a moment.',
   refusal: 'This could not be analysed.',
   ultra: 'The coach chat comes with VIS Pro Ultra.',
+  free_used: 'Your free uses for this month are used up – VIS Pro keeps it going.',
 }
 const err = (code: string) => (getLang() === 'en' ? ERR_EN : ERR_DE)[code]
 
@@ -35,8 +37,10 @@ export async function foodAi(body: Record<string, unknown>, fn: 'food-photo' | '
     try { code = (await (error as { context?: Response }).context?.json())?.error ?? '' } catch { /* not json */ }
     // no plan (or it ran out): show the plans page instead of only an error
     if (code === 'access' || code === 'expired' || code === 'ultra') { refreshPlan(); openPaywall() }
+    if (code === 'free_used') { refreshPlan(); openPaywall('free-' + String(body.mode)) }
     throw new Error(err(code) ?? t('Hat nicht geklappt – Internet prüfen und nochmal versuchen.', 'That did not work – check your connection and try again.'))
   }
+  if (data?.free) setFreeLeft(data.free)
   if (typeof data?.usd === 'number' || typeof data?.pct === 'number') {
     window.dispatchEvent(new CustomEvent('vis-ai-cost', { detail: { usd: data.usd, pct: data.pct } }))
   }

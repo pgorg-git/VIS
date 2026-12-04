@@ -1562,3 +1562,5 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .foodcam-panel .lbl { color: rgba(255,255,255,.75); }
 .foodcam-panel .muted { color: rgba(255,255,255,.7); }
 @keyframes foodcam-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+/* free AI uses left (Free accounts) */
+.ai-free { font-size: 11.5px; font-weight: 600; color: var(--good); margin-top: 2px; }

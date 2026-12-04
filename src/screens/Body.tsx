@@ -7,7 +7,7 @@ import { Icon, Sheet, Wheel } from '../components/ui'
 import { dateLabel, fmtInt, fmtKg, shortDate, today, uid } from '../lib'
 import { useNav } from '../nav'
 import { CurrentPhaseScore, usePhaseScores } from '../components/PhaseScores'
-import { requireAi } from '../components/AiCredit'
+import { FreeHint, requireAi } from '../components/AiCredit'
 import { MuscleMap } from '../components/MuscleMap'
 import { PhasePlanner } from '../components/PhasePlanner'
 import { useStore } from '../store'
@@ -165,11 +165,12 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
         <div className="card muted">{tr('Noch keine Phase gesetzt. Leg fest, ob du gerade im Bulk, Cut oder Erhalt bist.', 'No phase set yet. Choose whether you are bulking, cutting or maintaining.')}</div>
       )}
       <CheckinRow />
-      <button className="ai-row" style={{ marginTop: 10 }} onClick={() => requireAi() && setPlanning(true)}>
+      <button className="ai-row" style={{ marginTop: 10 }} onClick={() => requireAi('plan') && setPlanning(true)}>
         <span className="ai-spark" aria-hidden="true">✦</span>
         <div className="grow">
           <div className="nut-entry-name">{tr('Nächste Phase planen', 'Plan the next phase')}</div>
           <div className="faint" style={{ fontSize: 12 }}>{tr('Kalorien, Dauer und Zielgewicht aus deinen Daten', 'Calories, duration and target weight from your data')}</div>
+          <FreeHint kind="plan" />
         </div>
         <Icon.chevron />
       </button>

@@ -4,7 +4,7 @@ import { overrideKcal, sendCorrection, withOverride } from '../foodCorrections'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Num, useTween } from '../anim'
-import { requireAi } from '../components/AiCredit'
+import { FreeHint, requireAi } from '../components/AiCredit'
 import { FoodCamera } from '../components/FoodCamera'
 import { FoodPhoto, type KnownFood, type PhotoItem } from '../components/FoodPhoto'
 import { MealSuggest } from '../components/MealSuggest'
@@ -691,11 +691,12 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
           </>
         )}
         {term && onPickMany && term.length >= 3 && (
-          <button className="ai-row" onClick={() => requireAi() && setAiText(q.trim())}>
+          <button className="ai-row" onClick={() => requireAi('text') && setAiText(q.trim())}>
             <span className="ai-spark" aria-hidden="true">✦</span>
             <div className="grow">
               <div className="nut-entry-name">{tr('Mit KI eintragen', 'Log with AI')}</div>
               <div className="faint" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tr(`„${q.trim()}“ – auch mehrere Sachen mit Mengen`, `“${q.trim()}” – several items with amounts too`)}</div>
+              <FreeHint kind="text" />
             </div>
           </button>
         )}

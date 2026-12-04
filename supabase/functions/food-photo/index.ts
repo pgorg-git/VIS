@@ -330,13 +330,22 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const { data: { user } } = await sb.auth.getUser(auth.replace(/^Bearer\s+/i, ''))
   if (!user) return json({ error: 'auth' }, 401)
-  // sign-ups are open: only accounts with a plan may spend the API key
+  // sign-ups are open: only accounts with a plan may spend the API key –
+  // except a small free taste per month: 1 × phase planner, 2 × food text entry (migration 0017)
   const { data: quota } = await sb.rpc('ai_quota', { target: user.id }).maybeSingle()
   const q = quota as { plan: string; active: boolean; month_usd: number; limit_usd: number | null } | null
-  if (!q) return json({ error: 'access' }, 403)
-  if (!q.active) return json({ error: 'expired' }, 403)
-  const limit = q.limit_usd == null ? null : Number(q.limit_usd)
-  if (limit != null && Number(q.month_usd) >= limit) return json({ error: 'limit', pct: 100 }, 429)
+  const peek = await req.clone().json().catch(() => ({})) as { mode?: string }
+  let free: { text_left: number; plan_left: number } | null = null
+  if (!q || !q.active) {
+    if (peek.mode === 'text' || peek.mode === 'plan') {
+      const { data: f } = await sb.rpc('ai_free_left', { target: user.id }).maybeSingle()
+      free = (f as { text_left: number; plan_left: number } | null) ?? { text_left: 0, plan_left: 0 }
+      if ((peek.mode === 'text' ? free.text_left : free.plan_left) <= 0) return json({ error: 'free_used' }, 403)
+    } else if (!q) return json({ error: 'access' }, 403)
+    else return json({ error: 'expired' }, 403)
+  }
+  const limit = !q || free ? null : q.limit_usd == null ? null : Number(q.limit_usd)
+  if (q && !free && limit != null && Number(q.month_usd) >= limit) return json({ error: 'limit', pct: 100 }, 429)
 
   const key = Deno.env.get('ANTHROPIC_API_KEY')
   if (!key) return json({ error: 'nokey' }, 503)
@@ -468,8 +477,13 @@ Deno.serve(async (req) => {
       + (u.output_tokens ?? 0) * pout / 1e6
     const label = mode.startsWith('import') ? 'Import' : mode === 'label' ? 'Etikett' : mode === 'front' ? 'Vorderseite' : mode === 'text' ? 'Text' : mode === 'plan' ? 'Phase' : mode === 'suggest' ? 'Vorschlag' : 'Foto'
     await sb.from('ai_ledger').insert({ user_id: user.id, kind: 'use', usd, note: `${label} · ${res.model}` })
+    // free taste: how many are left this month
+    if (free) {
+      const left = mode === 'text' ? { text_left: free.text_left - 1, plan_left: free.plan_left } : { text_left: free.text_left, plan_left: free.plan_left - 1 }
+      return json({ ...out, free: left })
+    }
     // paid plans see how much of their month is used, never the $ amount
-    if (limit != null) return json({ ...out, pct: Math.min(100, Math.round((Number(q.month_usd) + usd) / limit * 1000) / 10) })
+    if (limit != null) return json({ ...out, pct: Math.min(100, Math.round((Number(q!.month_usd) + usd) / limit * 1000) / 10) })
     return json({ ...out, model: res.model, usd })
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'nokey' }, 503)
