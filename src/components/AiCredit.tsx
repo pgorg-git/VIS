@@ -61,7 +61,13 @@ export const isPaid = (p: Plan | null | undefined): p is PaidPlan => p === 'solo
 
 // ---- plan state for the AI buttons. Read synchronously on tap, so a file
 // picker can still open from the same tap; undefined = not known yet.
-export type PlanState = { plan: Plan | null; active: boolean; signedIn: boolean; friend: boolean; welcome: 'fam' | 'friend' | null } | undefined
+export type PlanState = {
+  plan: Plan | null; active: boolean; signedIn: boolean; friend: boolean; welcome: 'fam' | 'friend' | null
+  /** free taste for accounts without a plan, per month: food text entries / phase planner runs left */
+  free?: { text: number; plan: number }
+} | undefined
+/** what Free gets each month (supabase/migrations/0017_free_ai_trial.sql) */
+export const FREE_AI = { text: 2, plan: 1 }
 let planState: PlanState
 const listeners = new Set<() => void>()
 const publish = (s: PlanState) => { planState = s; listeners.forEach((f) => f()) }
@@ -70,9 +76,11 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => { listener
 export function refreshPlan() {
   (async () => {
     if (!supabase || !(await getSession())) return publish({ plan: null, active: false, signedIn: false, friend: false, welcome: null })
-    const { data, error } = await supabase.rpc('ai_my_plan')
+    const [{ data, error }, freeRes] = await Promise.all([supabase.rpc('ai_my_plan'), supabase.rpc('ai_my_free')])
     if (error) return
     publishRow(((data ?? []) as Record<string, unknown>[])[0])
+    const f = ((freeRes.data ?? []) as { text_left: number; plan_left: number }[])[0]
+    if (f && planState) publish({ ...planState, free: { text: f.text_left, plan: f.plan_left } })
   })().catch(() => {})
 }
 
@@ -82,6 +90,11 @@ const publishRow = (me: Record<string, unknown> | undefined) => publish({
 })
 
 export const usePlan = () => useSyncExternalStore(subscribe, () => planState)
+
+/** after a free use: the server says how many are left */
+export function setFreeLeft(free: { text_left: number; plan_left: number }) {
+  if (planState) publish({ ...planState, free: { text: free.text_left, plan: free.plan_left } })
+}
 
 /** the welcome pop-up was shown: clear it on the server and here */
 export async function ackWelcome() {
@@ -104,10 +117,28 @@ export function requireTemplateSlot(count: number): boolean {
 }
 
 /** true if the AI may be used; otherwise opens the plans page */
-export function requireAi(): boolean {
+export function requireAi(kind?: 'text' | 'plan'): boolean {
   if (!planState || (planState.plan && planState.active)) return true
-  openPaywall()
+  // Free (signed in): food text entry and the phase planner have a few free uses per month
+  if (kind && planState.signedIn && (planState.free?.[kind] ?? FREE_AI[kind]) > 0) return true
+  openPaywall(kind ? 'free-' + kind : undefined)
   return false
+}
+
+/** small line under an AI button: how many free uses are left (Free accounts only) */
+export function FreeHint({ kind }: { kind: 'text' | 'plan' }) {
+  const s = usePlan()
+  const h = freeHint(kind, s)
+  return h ? <div className="ai-free">{h}</div> : null
+}
+
+/** "noch 1 von 2 gratis diesen Monat" for Free accounts; null for plans / when unknown */
+export function freeHint(kind: 'text' | 'plan', s: PlanState): string | null {
+  if (!s || !s.signedIn || (s.plan && s.active)) return null
+  const left = s.free?.[kind] ?? FREE_AI[kind]
+  return left > 0
+    ? t(`Gratis: noch ${left} von ${FREE_AI[kind]} diesen Monat`, `Free: ${left} of ${FREE_AI[kind]} left this month`)
+    : t('Gratis-Kontingent für diesen Monat aufgebraucht', 'Free uses for this month are used up')
 }
 
 export async function fetchCredit(): Promise<Credit | null> {

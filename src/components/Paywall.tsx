@@ -2,7 +2,7 @@ import { dec, t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { haptic } from '../lib'
-import { FREE_TEMPLATES, PLANS, fmtEuro, isPaid, openPaywall, planLimit, planPrice, useCredit, usePlan, type PaidPlan, type Plan } from './AiCredit'
+import { FREE_AI, FREE_TEMPLATES, PLANS, fmtEuro, isPaid, openPaywall, planLimit, planPrice, useCredit, usePlan, type PaidPlan, type Plan } from './AiCredit'
 import { Aurora, Icon, Sheet } from './ui'
 
 /** plan badges: chrome pills for Free and Solo, a cut emerald for Ultra, Fam and Dev */
@@ -233,7 +233,8 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         )}
         {p && <div className="pw-limit">{planLimit(k as PaidPlan)}</div>}
         <div className="pw-desc">
-          {k === 'free' && t(`Training, Statistiken, Körper und Ernährung – ohne KI, bis zu ${FREE_TEMPLATES} Vorlagen.`, `Training, stats, body and nutrition – no AI, up to ${FREE_TEMPLATES} templates.`)}
+          {k === 'free' && t(`Training, Statistiken, Körper und Ernährung, bis zu ${FREE_TEMPLATES} Vorlagen. KI zum Ausprobieren: jeden Monat ${FREE_AI.plan}× Phasenplaner und ${FREE_AI.text}× Essen per Text eintragen (mit Account).`,
+            `Training, stats, body and nutrition, up to ${FREE_TEMPLATES} templates. AI to try: every month ${FREE_AI.plan}× phase planner and ${FREE_AI.text}× log food by text (with an account).`)}
           {k === 'solo' && t('Alle KI-Funktionen, unbegrenzt Vorlagen und eigene App-Icons.', 'All AI features, unlimited templates and custom app icons.')}
           {k === 'soloplus' && t('Alles aus Solo, mit mehr KI.', 'Everything in Solo, with more AI.')}
           {k === 'ultra' && t('Alles aus Solo, doppelt so viel KI – und dein persönlicher KI-Coach.', 'Everything in Solo, twice the AI – and your personal AI coach.')}
@@ -259,7 +260,8 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         {reason === 'intro' && (
           <div className="pw-reason pw-intro">
             <b>{t('Wähle deinen Plan – oder bleib bei Free', 'Pick your plan – or stay on Free')}</b>
-            <span>{t('VIS ist auch ohne Abo voll nutzbar: Training, Statistik, Körper und Ernährung. Ein Abo kannst du jederzeit später über dein Profil abschließen.', 'VIS works fully without a subscription: training, stats, body and nutrition. You can subscribe any time later from your profile.')}</span>
+            <span>{t(`VIS ist auch ohne Abo voll nutzbar: Training, Statistik, Körper und Ernährung. Dazu gibt es jeden Monat ${FREE_AI.plan}× Phasenplaner und ${FREE_AI.text}× Essen per Text eintragen gratis zum Ausprobieren. Ein Abo kannst du jederzeit später über dein Profil abschließen.`,
+              `VIS works fully without a subscription: training, stats, body and nutrition. Plus, every month ${FREE_AI.plan}× phase planner and ${FREE_AI.text}× log food by text for free to try. You can subscribe any time later from your profile.`)}</span>
             <button className="btn btn-ghost btn-block" onClick={onClose}>{t('Mit Free starten', 'Start with Free')}</button>
           </div>
         )}
@@ -279,6 +281,13 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           <div className="pw-reason">
             <b>{t('App-Icons ab Solo', 'App icons from Solo up')}</b>
             <span>{t('Wähle dein Icon für den Home-Bildschirm: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'Pick your home-screen icon: emerald, barbell, noir, aurora, chrome or the classic VIS.')}</span>
+          </div>
+        )}
+        {(reason === 'free-text' || reason === 'free-plan') && (
+          <div className="pw-reason">
+            <b>{reason === 'free-plan' ? t('Gratis-Phasenplanung aufgebraucht', 'Free phase planning used up') : t('Gratis-KI-Einträge aufgebraucht', 'Free AI entries used up')}</b>
+            <span>{t(`Mit Free bekommst du jeden Monat ${FREE_AI.plan}× Phasenplaner und ${FREE_AI.text}× Essen per Text eintragen – am 1. gibt es neue. Mit einem Abo ohne diese Grenze. Dafür brauchst du einen Account (Profil › Einstellungen › Cloud).`,
+              `On Free you get ${FREE_AI.plan}× phase planner and ${FREE_AI.text}× log food by text every month – new ones on the 1st. A plan has no such limit. It needs an account (Profile › Settings › Cloud).`)}</span>
           </div>
         )}
         {reason === 'templates' && (
