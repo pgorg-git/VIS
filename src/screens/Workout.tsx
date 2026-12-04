@@ -489,15 +489,19 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
       <div className="wo-end-fade" ref={fade} style={{ opacity: 0 }} aria-hidden="true" />
       <div className="wo-head">
         <button className="icon-btn" onClick={() => onClose()} aria-label={tr('Minimieren', 'Minimise')}><Icon.back /></button>
-        <div className="grow">
+        <div className="grow wo-title">
           <div className="name">{w.name}</div>
-          <div className="wo-timer" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span><b>{clock(elapsed)}</b> · {doneSets}/{totalSets} {tr('Sätze', 'sets')}{skippedCount ? ` · ${skippedCount} ${tr('ausgelassen', 'skipped')}` : ''}{settings.liveVolume !== false && liveVol > 0 ? ` · ${liveVol >= 1000 ? `${fmtKg(Math.round(liveVol / 100) / 10)} t` : `${fmtInt(liveVol)} kg`}` : ''}</span>
-            <ProgressBadges ups={live.ups} prs={live.prs} />
-          </div>
+          <ProgressBadges ups={live.ups} prs={live.prs} />
         </div>
         <button className="icon-btn" onClick={() => setWoMenu(true)} aria-label={tr('Menü', 'Menu')}><Icon.more /></button>
         <Tap className="btn btn-chrome btn-sm" onClick={() => setFinish(true)}>{tr('Beenden', 'Finish')}</Tap>
+        {/* own full-width row under the title: time · sets · volume · skipped */}
+        <div className="wo-timer wo-stats">
+          <span className="wo-stat"><b>{clock(elapsed)}</b></span>
+          <span className="wo-stat">{doneSets}/{totalSets} {tr('Sätze', 'sets')}</span>
+          {settings.liveVolume !== false && liveVol > 0 && <span className="wo-stat">{liveVol >= 1000 ? `${fmtKg(Math.round(liveVol / 100) / 10)} t` : `${fmtInt(liveVol)} kg`}</span>}
+          {skippedCount > 0 && <span className="wo-stat">{skippedCount} {tr('ausgelassen', 'skipped')}</span>}
+        </div>
       </div>
 
       {w.exercises.map((e, ei) => {
