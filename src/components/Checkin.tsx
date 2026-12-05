@@ -6,6 +6,7 @@ import { fmtInt, fmtKg, haptic, today } from '../lib'
 import { useStore } from '../store'
 import { calorieSteps } from '../types'
 import { openPaywall, usePlan } from './AiCredit'
+import { KcalSlot } from './KcalSlot'
 import { Icon, Sheet } from './ui'
 
 const phaseLabel = (p: string) => (p === 'bulk' ? 'Bulk' : p === 'cut' ? 'Cut' : t('Erhalt', 'Maintain'))
@@ -69,6 +70,8 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
   const done = () => { store.saveSettings({ ...store.settings, checkinAt: d }); onClose() }
   /** own calorie target typed in by the user (null = field closed) */
   const [own, setOwn] = useState<string | null>(null)
+  /** the new target was saved: the slot animation runs, then the sheet closes */
+  const [rolled, setRolled] = useState<{ from: number; to: number } | null>(null)
 
   if (!res.ok) {
     const why = res.reason === 'phase'
@@ -92,12 +95,19 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
     const log = calorieSteps(p).filter((s) => s.from < d)
     log.push({ from: d, kcal })
     store.savePhase({ ...p, calories: kcal, calorieLog: log })
-    done()
+    setRolled({ from: res.current ?? p.calories ?? kcal, to: kcal })
   }
   const ownKcal = Number(own)
   const ownOk = own != null && ownKcal >= 800 && ownKcal <= 8000
   const saveOwn = () => { if (ownOk) apply(ownKcal) }
   const pacePct = `${res.pace > 0 ? '+' : ''}${dec(res.pace * 100, 2)} %`
+  if (rolled) {
+    return (
+      <Sheet onClose={done}>
+        <KcalSlot from={rolled.from} to={rolled.to} onDone={done} />
+      </Sheet>
+    )
+  }
   return (
     <Sheet onClose={onClose}>
       <h3>{t('Wochen-Check-in', 'Weekly check-in')}</h3>
