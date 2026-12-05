@@ -20,6 +20,8 @@ export function FoodCamera({ onClose, onShot }: {
   const [tryNo, setTryNo] = useState(0)
   const [err, setErr] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
+  /** first camera frame painted: the video fades in already full-screen */
+  const [live, setLive] = useState(false)
   const [shot, setShot] = useState<File | null>(null)
   const [url, setUrl] = useState('')
   const [note, setNote] = useState('')
@@ -38,6 +40,7 @@ export function FoodCamera({ onClose, onShot }: {
     const el = video.current
     setErr(null)
     setReady(false)
+    setLive(false)
     setTorch(false)
     ;(async () => {
       try {
@@ -49,6 +52,11 @@ export function FoodCamera({ onClose, onShot }: {
         const caps = (vt?.getCapabilities?.() ?? {}) as { torch?: boolean }
         setTorchAvail(!!caps.torch || /iPhone|iPad|iPod/.test(navigator.userAgent))
         setReady(true)
+        // wait until a frame has actually been drawn at full size, then show it
+        const shown = () => { if (!cancelled) setLive(true) }
+        const rv = (el as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback
+        if (rv) rv.call(el, () => requestAnimationFrame(shown))
+        else setTimeout(shown, 120)
       } catch (e) {
         if (cancelled) return
         releaseCamera(el)
@@ -110,7 +118,7 @@ export function FoodCamera({ onClose, onShot }: {
 
   return createPortal(
     <div className={'foodcam' + (shot ? ' taken' : '')}>
-      <video ref={video} playsInline muted autoPlay style={{ visibility: shot ? 'hidden' : undefined }} />
+      <video ref={video} className={live ? 'on' : ''} playsInline muted autoPlay style={{ visibility: shot ? 'hidden' : undefined }} />
       {url && <img className="foodcam-shot" src={url} alt="" />}
       {flash && <div className="foodcam-flash" />}
       <div className="cam-layer" style={portraitStyle(turn)}>
