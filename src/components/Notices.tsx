@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../cloud'
 import { getLang, t } from '../i18n'
 import { haptic } from '../lib'
+import { useStore } from '../store'
 import { openPaywall } from './AiCredit'
 import { Aurora } from './ui'
 
@@ -54,6 +55,7 @@ export function Notices({ hold, onSettings }: { hold: boolean; onSettings: () =>
   const [queue, setQueue] = useState<Notice[]>([])
   const [leaving, setLeaving] = useState(false)
   const last = useRef(0)
+  const store = useStore()
 
   const load = useCallback(async () => {
     if (!supabase || Date.now() - last.current < AGAIN_MS) return
@@ -96,6 +98,11 @@ export function Notices({ hold, onSettings }: { hold: boolean; onSettings: () =>
       if (!run || !n.action) return
       if (n.action === 'paywall') openPaywall()
       else if (n.action === 'settings') onSettings()
+      else if (n.action === 'enable:verse') {
+        // switches the setting on right away
+        store.saveSettings({ ...store.settings, verse: true })
+        window.dispatchEvent(new CustomEvent('vis-toast', { detail: t('Bibelvers ist an – ab dem nächsten Workout', 'Bible verse is on – from your next workout') }))
+      }
       else if (n.action.startsWith('https://')) window.open(n.action, '_blank', 'noopener')
     }, 220)
   }
