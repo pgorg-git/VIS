@@ -67,6 +67,8 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
   const act = useActivity()
   const res = useMemo(() => computeCheckin(store.foodLog, store.weights, store.phases, d, act), [store.foodLog, store.weights, store.phases, d, act])
   const done = () => { store.saveSettings({ ...store.settings, checkinAt: d }); onClose() }
+  /** own calorie target typed in by the user (null = field closed) */
+  const [own, setOwn] = useState<string | null>(null)
 
   if (!res.ok) {
     const why = res.reason === 'phase'
@@ -84,14 +86,17 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
   }
 
   const diff = res.current != null ? res.target - res.current : 0
-  const apply = () => {
+  const apply = (kcal = res.target) => {
     haptic(true)
     const p = res.phase
     const log = calorieSteps(p).filter((s) => s.from < d)
-    log.push({ from: d, kcal: res.target })
-    store.savePhase({ ...p, calories: res.target, calorieLog: log })
+    log.push({ from: d, kcal })
+    store.savePhase({ ...p, calories: kcal, calorieLog: log })
     done()
   }
+  const ownKcal = Number(own)
+  const ownOk = own != null && ownKcal >= 800 && ownKcal <= 8000
+  const saveOwn = () => { if (ownOk) apply(ownKcal) }
   const pacePct = `${res.pace > 0 ? '+' : ''}${dec(res.pace * 100, 2)} %`
   return (
     <Sheet onClose={onClose}>
@@ -113,9 +118,20 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
         {res.current != null && <small className="num">{t('bisher', 'was')} {fmtInt(res.current)} · {diff >= 0 ? '+' : '−'}{fmtInt(Math.abs(diff))}</small>}
       </div>
       {Math.abs(diff) >= 50 ? (
-        <button className="btn btn-chrome btn-block" onClick={apply}>{t('Übernehmen', 'Apply')}</button>
+        <button className="btn btn-chrome btn-block" onClick={() => apply()}>{t('Übernehmen', 'Apply')}</button>
       ) : (
         <button className="btn btn-chrome btn-block" onClick={done}>{t('Passt so ✓', 'All good ✓')}</button>
+      )}
+      {own == null ? (
+        <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => { haptic(); setOwn(String(res.target)) }}>{t('Selbst ändern', 'Set my own')}</button>
+      ) : (
+        <form className="checkin-own" onSubmit={(e) => { e.preventDefault(); saveOwn() }}>
+          <input className="input num" inputMode="numeric" autoFocus value={own} placeholder="kcal"
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setOwn(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+          <span className="faint">kcal</span>
+          <button type="submit" className="btn btn-chrome" disabled={!ownOk}>{t('Speichern', 'Save')}</button>
+        </form>
       )}
       <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={done}>{t('Nicht ändern', 'Keep it')}</button>
     </Sheet>
