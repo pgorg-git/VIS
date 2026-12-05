@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../cloud'
+import { PLANS } from '../components/AiCredit'
 
 /**
  * VIS-Officium: the owner's own app. Users and how much they use VIS, AI costs,
@@ -30,9 +31,16 @@ interface Correction {
   old_values: Vals; new_values: Vals; status: 'open' | 'accepted' | 'rejected'; decided_at: string | null; email: string; user_corrections: number
 }
 
+interface Business {
+  subs: { email: string; plan: 'solo' | 'soloplus' | 'ultra'; period: 'month' | 'year' | null; friend: boolean; paidUntil: string; active: boolean }[]
+  aiByPlan: Record<string, { users: number; usd: number }>
+  aiLastMonth: number; callsMonth: number; mau: number; withBackup: number
+  latestAvg: number; latestP90: number; latestMax: number; storedAvg: number; storedP90: number; backupsAvg: number; userBytes: number
+}
+
 // the Supabase free tier: 500 MB database
 const DB_LIMIT = 500 * 1024 * 1024
-const TABS = ['Übersicht', 'Nutzer', 'KI', 'Datenbank', 'Feedback', 'Korrekturen'] as const
+const TABS = ['Übersicht', 'Business', 'Nutzer', 'KI', 'Datenbank', 'Feedback', 'Korrekturen'] as const
 type Tab = (typeof TABS)[number]
 
 const usd = (v: number) => `${Number(v).toFixed(Number(v) < 1 ? 3 : 2)} $`
@@ -94,21 +102,24 @@ function Board({ email }: { email: string }) {
   const [users, setUsers] = useState<User[] | null>(null)
   const [feedback, setFeedback] = useState<Feedback[] | null>(null)
   const [corr, setCorr] = useState<Correction[] | null>(null)
+  const [biz, setBiz] = useState<Business | null>(null)
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
-    const [a, b, c, d] = await Promise.all([
+    const [a, b, c, d, e5] = await Promise.all([
       supabase.rpc('officium_overview'), supabase.rpc('officium_users'),
       supabase.rpc('officium_feedback'), supabase.rpc('officium_corrections'),
+      supabase.rpc('officium_business'),
     ])
     const e = a.error ?? b.error ?? c.error ?? d.error
     if (e) setErr(e.message.includes('not allowed') ? 'denied' : e.message)
     else {
       setErr('')
       setOv(a.data as Overview); setUsers(b.data as User[]); setFeedback(c.data as Feedback[]); setCorr(d.data as Correction[])
+      if (!e5.error) setBiz(e5.data as Business)
     }
     setLoading(false)
   }, [])
@@ -152,6 +163,7 @@ function Board({ email }: { email: string }) {
         {!ov ? <div className="of-boot"><span className="of-ring" /></div> : (
           <>
             {tab === 'Übersicht' && <OverviewTab ov={ov} users={users ?? []} go={setTab} />}
+            {tab === 'Business' && (biz ? <BusinessTab ov={ov} biz={biz} /> : <div className="faint of-small">Business-Zahlen werden geladen …</div>)}
             {tab === 'Nutzer' && <UsersTab users={users ?? []} />}
             {tab === 'KI' && <AiTab ov={ov} users={users ?? []} />}
             {tab === 'Datenbank' && <DbTab ov={ov} />}
@@ -235,6 +247,158 @@ function OverviewTab({ ov, users, go }: { ov: Overview; users: User[]; go: (t: T
         {recent.map((u) => (
           <div key={u.user_id} className="of-line"><span className="of-ell">{u.email}</span><span className="faint num">{ago(u.last_backup)}</span></div>
         ))}
+      </section>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- business
+
+/** the owner's own assumptions, kept on this device */
+function useNumberSetting(key: string, def: number): [number, (v: number) => void] {
+  const [v, setV] = useState(() => { try { const x = Number(localStorage.getItem(key)); return localStorage.getItem(key) != null && Number.isFinite(x) ? x : def } catch { return def } })
+  return [v, (x: number) => { setV(x); try { localStorage.setItem(key, String(x)) } catch { /* ignore */ } }]
+}
+const eur = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(Math.abs(v) < 10 ? 2 : 0)} €`
+const PAID = ['solo', 'soloplus', 'ultra'] as const
+
+// Supabase free tier: 500 MB database, 50 000 monthly active users, 500 000 edge-function calls a month;
+// Pro (25 $ / month): 8 GB database, 100 000 MAU, 2 million calls
+const FREE_TIER = { db: 500 * 1024 * 1024, mau: 50_000, calls: 500_000 }
+const PRO_TIER = { db: 8 * 1024 * 1024 * 1024, mau: 100_000, calls: 2_000_000 }
+
+function BusinessTab({ ov, biz }: { ov: Overview; biz: Business }) {
+  const [rate, setRate] = useNumberSetting('of.eurPerUsd', 0.86)
+  const [fixed, setFixed] = useNumberSetting('of.fixedEur', 0)
+  const [fee, setFee] = useNumberSetting('of.feePct', 0)
+
+  // --- money
+  const active = biz.subs.filter((s) => s.active)
+  const monthly = (s: Business['subs'][number]) => {
+    const p = PLANS[s.plan]
+    return (s.period === 'year' ? p.year / 12 : p.month) * (s.friend ? 0.5 : 1)
+  }
+  const mrr = active.reduce((n, s) => n + monthly(s), 0)
+  const now = new Date()
+  const dayOfMonth = now.getDate() - 1 + now.getHours() / 24
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  const proj = (usdSoFar: number) => (dayOfMonth > 0.5 ? usdSoFar / dayOfMonth * daysInMonth : usdSoFar) * rate
+  const aiProj = proj(Number(ov.aiMonthUsd))
+  const fees = mrr * fee / 100
+  const profit = mrr - fees - aiProj - fixed
+  const paying = active.length
+  const perUser = ov.users ? profit / ov.users : 0
+  const perActive = biz.mau ? profit / biz.mau : 0
+  const perPaying = paying ? (mrr - fees) / paying : 0
+  const conv = ov.users ? (paying / ov.users) * 100 : 0
+  const breakEven = fixed > 0 && perPaying > 0 ? Math.ceil((fixed + aiProj) / perPaying) : null
+
+  const plans = PAID.map((k) => {
+    const subs = active.filter((s) => s.plan === k)
+    const rev = subs.reduce((n, s) => n + monthly(s), 0) * (1 - fee / 100)
+    const ai = proj(Number(biz.aiByPlan[k]?.usd ?? 0))
+    return { k, name: PLANS[k].name, n: subs.length, rev, ai, margin: rev - ai }
+  })
+  const freeUsers = (biz.aiByPlan.free?.users ?? 0)
+  const freeAi = proj(Number(biz.aiByPlan.free?.usd ?? 0))
+  const famAi = proj(Number(biz.aiByPlan.fam?.usd ?? 0) + Number(biz.aiByPlan.dev?.usd ?? 0))
+
+  // --- capacity
+  const perUserBytes = ov.users ? biz.userBytes / ov.users : 0
+  const heavy = biz.storedAvg > 0 ? perUserBytes * Math.max(1, biz.storedP90 / biz.storedAvg) : perUserBytes
+  const left = (limit: number, per: number) => (per > 0 ? Math.max(0, Math.floor((limit - ov.dbBytes) / per)) : Infinity)
+  const usersLeft = left(FREE_TIER.db, perUserBytes)
+  const usersLeftHeavy = left(FREE_TIER.db, heavy)
+  const weekly = ov.signups.slice(-4).reduce((n, w) => n + w.n, 0) / 4
+  const weeksLeft = weekly > 0 ? usersLeft / weekly : null
+  const dbMaxUsers = Math.floor(FREE_TIER.db / Math.max(1, perUserBytes))
+  const limits = [
+    { label: 'Datenbank (500 MB)', users: perUserBytes ? Math.floor(FREE_TIER.db / perUserBytes) : Infinity },
+    { label: 'Aktive Nutzer (50 000 MAU)', users: biz.mau ? Math.floor(FREE_TIER.mau * ov.users / biz.mau) : Infinity },
+    { label: 'KI-Aufrufe (500 000 / Monat)', users: biz.callsMonth && ov.users ? Math.floor(FREE_TIER.calls / (proj(1) / rate * biz.callsMonth / ov.users)) : Infinity },
+  ].sort((a, b) => a.users - b.users)
+  const proUsers = Math.floor((PRO_TIER.db - ov.dbBytes) / Math.max(1, perUserBytes))
+
+  // --- renewals
+  const soon = biz.subs.filter((s) => !s.active || new Date(s.paidUntil).getTime() - Date.now() < 14 * 864e5)
+  const fmtN = (n: number) => (Number.isFinite(n) ? n.toLocaleString('de-AT') : '∞')
+
+  return (
+    <>
+      <div className="of-grid">
+        <Kpi label="Gewinn / Monat" value={eur(profit)} sub="Prognose bis Monatsende" accent={profit < 0} />
+        <Kpi label="Umsatz / Monat" value={eur(mrr)} sub={`${paying} zahlend · ${eur(mrr * 12)} im Jahr`} />
+        <Kpi label="Gewinn pro Nutzer" value={eur(perUser)} sub={`pro aktivem: ${eur(perActive)}`} />
+        <Kpi label="Pro Zahlendem" value={eur(perPaying)} sub="netto im Monat" />
+        <Kpi label="Zahlende" value={`${conv.toFixed(1)} %`} sub={`${paying} von ${ov.users}`} />
+        <Kpi label="KI-Kosten" value={eur(aiProj)} sub={`Prognose · Vormonat ${eur(Number(biz.aiLastMonth) * rate)}`} />
+      </div>
+
+      <section className="of-card">
+        <div className="of-row"><b>Rechnung diesen Monat</b><span className="faint of-small" style={{ margin: 0 }}>Prognose</span></div>
+        <div className="of-line"><span>Abos</span><span className="num">{eur(mrr)}</span></div>
+        {fee > 0 && <div className="of-line"><span>Gebühren ({fee} %)</span><span className="num">{eur(-fees)}</span></div>}
+        <div className="of-line"><span>KI zahlende Nutzer</span><span className="num">{eur(-plans.reduce((n, p) => n + p.ai, 0))}</span></div>
+        <div className="of-line"><span>KI Free ({freeUsers})</span><span className="num">{eur(-freeAi)}</span></div>
+        <div className="of-line"><span>KI Fam & Dev</span><span className="num">{eur(-famAi)}</span></div>
+        {fixed > 0 && <div className="of-line"><span>Fixkosten</span><span className="num">{eur(-fixed)}</span></div>}
+        <div className="of-line of-total"><b>Gewinn</b><b className={'num' + (profit < 0 ? ' of-neg' : ' of-pos')}>{eur(profit)}</b></div>
+        {breakEven != null && <div className="faint of-small">Gewinnschwelle: {breakEven} zahlende Nutzer ({paying >= breakEven ? 'erreicht ✓' : `noch ${breakEven - paying}`})</div>}
+      </section>
+
+      <section className="of-card">
+        <div className="of-row"><b>Marge pro Plan</b><span className="faint of-small" style={{ margin: 0 }}>pro Monat</span></div>
+        <div className="of-table">
+          <span className="h">Plan</span><span className="h">Nutzer</span><span className="h">Umsatz</span><span className="h">KI</span><span className="h">Marge</span>
+          {plans.map((p) => (
+            <Fragment key={p.k}>
+              <span>{p.name}</span><span className="num">{p.n}</span><span className="num">{eur(p.rev)}</span><span className="num">{eur(p.ai)}</span>
+              <b className={'num' + (p.margin < 0 ? ' of-neg' : '')}>{eur(p.margin)}</b>
+            </Fragment>
+          ))}
+        </div>
+        <div className="faint of-small">Free kostet dich {freeUsers ? eur(freeAi / freeUsers) : '0 €'} pro Nutzer im Monat an KI. Preise: Solo {PLANS.solo.month} €, Solo+ {PLANS.soloplus.month} €, Ultra {PLANS.ultra.month} € (Jahr = 10 Monate, Friends die Hälfte).</div>
+      </section>
+
+      <section className="of-card">
+        <div className="of-row"><b>Platz für Nutzer</b><span className="num">{fmtN(usersLeft)} frei</span></div>
+        <Meter value={ov.dbBytes} max={FREE_TIER.db} />
+        <div className="of-facts" style={{ marginTop: 10 }}>
+          <span><i>Pro Nutzer</i>{mb(perUserBytes)}</span>
+          <span><i>Vielnutzer (P90)</i>{mb(heavy)}</span>
+          <span><i>Noch frei, Schnitt</i>{fmtN(usersLeft)} Nutzer</span>
+          <span><i>Nur Vielnutzer</i>{fmtN(usersLeftHeavy)} Nutzer</span>
+          <span><i>Neue pro Woche</i>{weekly.toFixed(1)}</span>
+          <span><i>Voll in</i>{weeksLeft == null ? '–' : weeksLeft > 104 ? `> 2 Jahren` : `~${Math.round(weeksLeft)} Wochen`}</span>
+        </div>
+        <div className="faint of-small">Gratis-Datenbank reicht für ~{fmtN(dbMaxUsers)} Nutzer. Mit Supabase Pro (8 GB, 25 $/Monat) wären es ~{fmtN(proUsers)} mehr. Pro Nutzer zählen Backups ({biz.backupsAvg.toFixed(1)} im Schnitt, letztes {mb(biz.latestAvg)}), Konto, KI-Protokoll und Co.</div>
+      </section>
+
+      <section className="of-card">
+        <div className="of-row"><b>Welches Limit zuerst?</b><span className="faint of-small" style={{ margin: 0 }}>Gratis-Tarif</span></div>
+        {limits.map((l, i) => (
+          <div key={l.label} className="of-line"><span>{i === 0 ? '→ ' : ''}{l.label}</span><span className="num">{Number.isFinite(l.users) ? `~${fmtN(l.users)} Nutzer` : '–'}</span></div>
+        ))}
+        <div className="faint of-small">Hochgerechnet aus dem heutigen Verhalten deiner {ov.users} Nutzer ({biz.mau} davon in 30 Tagen aktiv, {biz.callsMonth} KI-Aufrufe diesen Monat).</div>
+      </section>
+
+      <section className="of-card">
+        <div className="of-row"><b>Abos laufen aus</b><span className="faint of-small" style={{ margin: 0 }}>14 Tage</span></div>
+        {soon.map((s) => (
+          <div key={s.email + s.paidUntil} className="of-line">
+            <span className="of-ell">{s.email} · {PLANS[s.plan].name}{s.friend ? ' · friend' : ''}</span>
+            <span className={'num' + (s.active ? '' : ' of-neg')}>{s.active ? `bis ${new Date(s.paidUntil).toLocaleDateString('de-AT')}` : `abgelaufen ${ago(s.paidUntil)}`}</span>
+          </div>
+        ))}
+        {!soon.length && <div className="faint of-small">Keine Verlängerung fällig.</div>}
+      </section>
+
+      <section className="of-card of-settings">
+        <div className="of-row"><b>Annahmen</b><span className="faint of-small" style={{ margin: 0 }}>nur auf diesem Gerät</span></div>
+        <label><span>Euro pro Dollar</span><input className="input num" inputMode="decimal" defaultValue={rate} onBlur={(e) => setRate(Number(e.target.value.replace(',', '.')) || 0.86)} /></label>
+        <label><span>Fixkosten im Monat (€)</span><input className="input num" inputMode="decimal" defaultValue={fixed} onBlur={(e) => setFixed(Number(e.target.value.replace(',', '.')) || 0)} /></label>
+        <label><span>Zahlungs-/Store-Gebühr (%)</span><input className="input num" inputMode="decimal" defaultValue={fee} onBlur={(e) => setFee(Number(e.target.value.replace(',', '.')) || 0)} /></label>
+        <div className="faint of-small">Fixkosten z. B. Supabase Pro 25 $, Apple Developer 99 $/Jahr ≈ 8 €, Domain. Store-Gebühr: Apple/Google nehmen 15 %.</div>
       </section>
     </>
   )
