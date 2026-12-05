@@ -1402,11 +1402,20 @@ html[data-theme="light"] .set-guide { background: linear-gradient(135deg, rgba(6
 .aurora.soft { inset: -30px -40px; border-radius: 0; overflow: visible;
   -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent); mask-image: radial-gradient(closest-side, #000 35%, transparent); }
 .aurora.soft::after { display: none; }
-/* flares up once, then settles */
-.aurora.bloom { animation: aurora-bloom 1.6s cubic-bezier(.2,.9,.3,1) both; }
+/* flares up once, then settles – the box itself stays put (no hard edge moving through the card),
+   only the glow grows, and it fades out softly towards the borders */
+.aurora.bloom { animation: aurora-bloom 1.6s cubic-bezier(.2,.9,.3,1) both;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.aurora.bloom i { animation-name: aurora-drift, aurora-grow; animation-duration: 16s, 1.6s; animation-timing-function: ease-in-out, cubic-bezier(.2,.9,.3,1); animation-iteration-count: infinite, 1; animation-direction: alternate, normal; animation-fill-mode: none, both; }
+.aurora.bloom i:nth-child(2) { animation-duration: 21s, 1.6s; animation-direction: alternate-reverse, normal; }
+.aurora.bloom i:nth-child(3) { animation-duration: 13s, 1.6s; }
+.aurora.bloom i:nth-child(4) { animation-duration: 19s, 1.6s; }
+@keyframes aurora-grow { from { scale: .35; } }
 @keyframes aurora-drift { to { transform: translate(8%, 6%) scale(1.12); } }
-@keyframes aurora-bloom { 0% { opacity: 0; transform: scale(.7); } 35% { opacity: calc(var(--aurora, 1) * 1.4); } 100% { opacity: var(--aurora, 1); transform: none; } }
-@media (prefers-reduced-motion: reduce) { .aurora i, .aurora.bloom { animation: none; } }
+@keyframes aurora-bloom { 0% { opacity: 0; } 35% { opacity: calc(var(--aurora, 1) * 1.4); } 100% { opacity: var(--aurora, 1); } }
+@media (prefers-reduced-motion: reduce) { .aurora i, .aurora.bloom, .aurora.bloom i { animation: none; } }
 /* light mode: a softer mint haze instead of the dark glow */
 html[data-theme="light"] .aurora { opacity: calc(var(--aurora, 1) * .55); }
 html[data-theme="light"] .aurora::after { display: none; }
@@ -1510,7 +1519,10 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 /* food photo camera: full screen like the scanner */
 .foodcam { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; overflow: hidden; }
 .foodcam video, .foodcam-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.foodcam-shot { object-fit: contain; background: #000; filter: brightness(.8); }
+.foodcam video { opacity: 0; transition: opacity .22s ease; }
+.foodcam video.on { opacity: 1; }
+/* the photo stays exactly as it was on screen (it was cropped to the screen) */
+.foodcam-shot { object-fit: cover; background: #000; }
 .foodcam-flash { position: absolute; inset: 0; background: #fff; animation: foodcam-flash .22s ease-out forwards; pointer-events: none; }
 @keyframes foodcam-flash { from { opacity: .85; } to { opacity: 0; } }
 .foodcam-top { position: absolute; top: calc(var(--safe-top) + 10px); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
@@ -1539,7 +1551,7 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .foodcam-go:active span { transform: scale(.9); }
 @keyframes foodcam-go-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 .foodcam-golabel { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.9); }
-.foodcam-panel { position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 140px); padding: 4px 16px 16px; border-radius: 22px; background: rgba(12,14,13,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: foodcam-up .28s cubic-bezier(.2,.9,.3,1); }
+.foodcam-panel { position: absolute; left: 16px; right: 16px; bottom: max(calc(var(--safe-bottom) + 140px), calc(var(--kb, 0px) + 12px)); transition: bottom .25s cubic-bezier(.2,.9,.3,1); z-index: 3; padding: 4px 16px 16px; border-radius: 22px; background: rgba(12,14,13,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: foodcam-up .28s cubic-bezier(.2,.9,.3,1); }
 .foodcam-panel .lbl { color: rgba(255,255,255,.75); }
 .foodcam-panel .muted { color: rgba(255,255,255,.7); }
 @keyframes foodcam-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
@@ -1557,3 +1569,17 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .kslot-unit { position: absolute; top: 118px; font-size: 13px; color: var(--text-2); font-weight: 600; }
 .kslot-label { margin-top: 14px; font-size: 14px; color: var(--text-3); transition: color .3s; }
 .kslot-label.on { color: var(--good); }
+
+/* Bible verse above the first exercise */
+.wo-verse { margin: 2px 6px 14px; text-align: center; color: var(--text-3); }
+.wo-verse blockquote { margin: 0; font-size: 13px; line-height: 1.45; font-style: italic; text-wrap: balance; }
+.wo-verse figcaption { margin-top: 4px; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+
+/* photo analysis on top of the photo itself: the picture stays full-screen, the page blurs over it */
+.photo-over { color: var(--text); }
+.photo-over-blur { position: absolute; inset: 0; background: rgba(var(--bg-rgb),.5); backdrop-filter: blur(28px) saturate(150%); -webkit-backdrop-filter: blur(28px) saturate(150%); animation: photo-blur-in .45s ease both; }
+@keyframes photo-blur-in { from { background: rgba(var(--bg-rgb),0); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); } }
+.photo-over-ui { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); animation: fade .3s ease .1s both; }
+.photo-over-ui .fullsheet-body { display: flex; flex-direction: column; }
+.photo-over-ui .fullsheet-body > .ai-wait-center { margin: auto 0; padding-bottom: 12vh; }
+.photo-over .card { background: rgba(var(--bg-rgb),.42); }

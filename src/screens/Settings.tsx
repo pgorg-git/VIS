@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { VERSE_COUNT } from '../verses'
 import { HealthCard } from '../components/HealthCard'
 import { openOnboarding } from '../components/Onboarding'
 import { AiCreditCard } from '../components/AiCreditCard'
@@ -233,6 +234,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             on={store.settings.liveVolume !== false} set={(v) => store.saveSettings({ ...store.settings, liveVolume: v })} />
           <Toggle label={t('RIR erfassen', 'Track RIR')} sub={t('Wie viele Wiederholungen noch drin gewesen wären – für Fortgeschrittene', 'How many reps you had left – for advanced lifters')}
             on={!!store.settings.rir} set={(v) => store.saveSettings({ ...store.settings, rir: v })} />
+          <Toggle label={t('Bibelvers', 'Bible verse')} sub={t(`Ein zufälliger Vers dezent über der ersten Übung – ${VERSE_COUNT} Verse`, `A random verse shown quietly above the first exercise – ${VERSE_COUNT} verses`)}
+            on={!!store.settings.verse} set={(v) => store.saveSettings({ ...store.settings, verse: v })} />
         </>
       )}
 

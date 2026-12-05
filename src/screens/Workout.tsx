@@ -10,6 +10,7 @@ import { loadRestEnd, restFinished, storeRestEnd, unlockAudio } from '../rest'
 import { useNav } from '../nav'
 import { useStore } from '../store'
 import type { SetEntry, Template, Workout } from '../types'
+import { verseFor } from '../verses'
 
 const KG_BAR = Array.from({ length: 121 }, (_, i) => i * 2.5) // 0–300 kg in 2,5er Schritten
 const KG_DB = Array.from({ length: 41 }, (_, i) => i * 2) // Kurzhanteln: 0–80 kg in 2er Schritten
@@ -495,6 +496,8 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
         </div>
       </div>
 
+      {settings.verse && <WorkoutVerse seed={w.id} />}
+
       {w.exercises.map((e, ei) => {
         const ex = exerciseById.get(e.exerciseId)
         const p = prev.get(e.exerciseId)
@@ -903,5 +906,16 @@ export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPic
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** a quiet Bible verse above the first exercise (Settings › Im Workout › Bibelvers) */
+function WorkoutVerse({ seed }: { seed: string }) {
+  const v = useMemo(() => verseFor(seed), [seed])
+  return (
+    <figure className="wo-verse">
+      <blockquote>{v.text}</blockquote>
+      <figcaption>{v.ref}</figcaption>
+    </figure>
   )
 }

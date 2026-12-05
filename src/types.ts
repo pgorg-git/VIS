@@ -131,6 +131,8 @@ export interface Settings {
   liveVolume?: boolean
   /** reps in reserve per set (default off) */
   rir?: boolean
+  /** a random Bible verse above the first exercise (default off) */
+  verse?: boolean
   /** weekly calorie check-in for paid plans (default on) and when it was last shown */
   checkin?: boolean
   checkinAt?: string

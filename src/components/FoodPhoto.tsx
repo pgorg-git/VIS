@@ -28,11 +28,13 @@ interface AiItem { name: string; grams: number; kcal: number; protein: number; c
 
 export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose: () => void; onAdd: (items: PhotoItem[]) => void }) {
   const photo = source.kind === 'photo' ? source.file : null
-  const [url, setUrl] = useState('')
+  // the first URL is made right away, so the photo is there in the very first frame (no black flash
+  // between the camera page and this one); the effect owns the one used from then on
+  const [url, setUrl] = useState(() => (photo ? URL.createObjectURL(photo) : ''))
   useEffect(() => {
     if (!photo) return
     const u = URL.createObjectURL(photo)
-    setUrl(u)
+    setUrl((old) => { if (old) setTimeout(() => URL.revokeObjectURL(old), 1000); return u })
     return () => URL.revokeObjectURL(u)
   }, [photo])
   const [note, setNote] = useState(source.kind === 'photo' ? source.note ?? '' : '')
@@ -106,69 +108,81 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
     })))
   }
 
-  return createPortal(
-    <div className="fullsheet">
-      <div className="fullsheet-head">
-        <button className="icon-btn" onClick={onClose} aria-label={t('Schließen', 'Close')}><Icon.back /></button>
-        <div className="grow" style={{ fontWeight: 700, fontSize: 18 }}>{source.kind === 'photo' ? t('Foto erkennen', 'Recognise photo') : t('Mit KI eintragen', 'Log with AI')}</div>
-        <CreditPill credit={credit} />
-      </div>
-      <div className="fullsheet-body">
-        {url && <img className={'photo-preview' + (state === 'loading' ? ' busy' : '')} src={url} alt="" />}
-        {source.kind === 'text' && <div className="ai-quote">„{source.text}“</div>}
+  // photo from the camera page: stays full-screen under a blur, everything happens on top of it
+  const over = source.kind === 'photo' && !!source.auto
+  const content = (
+    <>
+        <div className="fullsheet-head">
+          <button className="icon-btn" onClick={onClose} aria-label={t('Schließen', 'Close')}><Icon.back /></button>
+          <div className="grow" style={{ fontWeight: 700, fontSize: 18 }}>{source.kind === 'photo' ? t('Foto erkennen', 'Recognise photo') : t('Mit KI eintragen', 'Log with AI')}</div>
+          <CreditPill credit={credit} />
+        </div>
+        <div className="fullsheet-body">
+          {url && !over && <img className={'photo-preview' + (state === 'loading' ? ' busy' : '')} src={url} alt="" />}
+          {source.kind === 'text' && <div className="ai-quote">„{source.text}“</div>}
 
-        {source.kind === 'photo' && state === 'input' ? (
-          <>
-            <label className="lbl">{t('Was ist drin? (optional)', 'What is in it? (optional)')}</label>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('z. B. Reis mit Hühnerbrust, 1 EL Öl', 'e.g. rice with chicken breast, 1 tbsp oil')} />
-            <label className="lbl">{t('Gewicht des ganzen Gerichts (optional)', 'Weight of the whole dish (optional)')}</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input className="input num" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="–" />
-              <span className="muted">g</span>
-            </div>
-            <div className="hint"><span>{t('Mit Gewicht und ein paar Worten (vor allem Öl, Butter, Sauce) wird es deutlich genauer.', 'With the weight and a few words (especially oil, butter, sauce) it gets much more accurate.')}</span></div>
-            {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
-            <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={analyse}>{t('Erkennen', 'Recognise')}</Tap>
-          </>
-        ) : state === 'loading' ? (
-          <AiWait text={source.kind === 'photo' ? t('Wird erkannt…', 'Recognising…') : t('Wird zerlegt…', 'Breaking it down…')} />
-        ) : err ? (
-          <>
-            <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>
-            <button className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={analyse}>{t('Nochmal versuchen', 'Try again')}</button>
-          </>
-        ) : (
-          <>
-            <div className="card" style={{ padding: '2px 14px', marginTop: 12 }}>
-              {rows.map((r, i) => {
-                const m = macros(r)
-                return (
-                  <div key={i} className="nut-entry photo-row">
-                    <div className="grow">
-                      <div className="nut-entry-name">{r.name}</div>
-                      <div className="faint num" style={{ fontSize: 12 }}>{r.food ? (r.recipeId ? t('Rezept · ', 'recipe · ') : t('bekannt · ', 'known · ')) : ''}{fmtInt(m.kcal)} kcal · {fmtG(m.p)} {t('E', 'P')} · {fmtG(m.c)} {t('K', 'C')} · {fmtG(m.f)} F</div>
+          {source.kind === 'photo' && state === 'input' ? (
+            <>
+              <label className="lbl">{t('Was ist drin? (optional)', 'What is in it? (optional)')}</label>
+              <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('z. B. Reis mit Hühnerbrust, 1 EL Öl', 'e.g. rice with chicken breast, 1 tbsp oil')} />
+              <label className="lbl">{t('Gewicht des ganzen Gerichts (optional)', 'Weight of the whole dish (optional)')}</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input className="input num" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="–" />
+                <span className="muted">g</span>
+              </div>
+              <div className="hint"><span>{t('Mit Gewicht und ein paar Worten (vor allem Öl, Butter, Sauce) wird es deutlich genauer.', 'With the weight and a few words (especially oil, butter, sauce) it gets much more accurate.')}</span></div>
+              {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
+              <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={analyse}>{t('Erkennen', 'Recognise')}</Tap>
+            </>
+          ) : state === 'loading' ? (
+            <div className={over ? 'ai-wait-center' : undefined}><AiWait text={source.kind === 'photo' ? t('Wird erkannt…', 'Recognising…') : t('Wird zerlegt…', 'Breaking it down…')} /></div>
+          ) : err ? (
+            <>
+              <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>
+              <button className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={analyse}>{t('Nochmal versuchen', 'Try again')}</button>
+            </>
+          ) : (
+            <>
+              <div className="card" style={{ padding: '2px 14px', marginTop: 12 }}>
+                {rows.map((r, i) => {
+                  const m = macros(r)
+                  return (
+                    <div key={i} className="nut-entry photo-row">
+                      <div className="grow">
+                        <div className="nut-entry-name">{r.name}</div>
+                        <div className="faint num" style={{ fontSize: 12 }}>{r.food ? (r.recipeId ? t('Rezept · ', 'recipe · ') : t('bekannt · ', 'known · ')) : ''}{fmtInt(m.kcal)} kcal · {fmtG(m.p)} {t('E', 'P')} · {fmtG(m.c)} {t('K', 'C')} · {fmtG(m.f)} F</div>
+                      </div>
+                      <input className="input num photo-g" inputMode="decimal" value={r.grams} onFocus={(e) => e.target.select()}
+                        onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} />
+                      <span className="faint" style={{ fontSize: 13 }}>g</span>
+                      <button className="photo-x" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={t(`${r.name} entfernen`, `Remove ${r.name}`)}>×</button>
                     </div>
-                    <input className="input num photo-g" inputMode="decimal" value={r.grams} onFocus={(e) => e.target.select()}
-                      onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} />
-                    <span className="faint" style={{ fontSize: 13 }}>g</span>
-                    <button className="photo-x" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={t(`${r.name} entfernen`, `Remove ${r.name}`)}>×</button>
-                  </div>
-                )
-              })}
-            </div>
-            <div className="grid-3 nut-sum">
-              <div><b className="num">{fmtInt(total.kcal)}</b><span>kcal</span></div>
-              <div><b className="num">{fmtG(total.p)}</b><span>{t('Eiweiß', 'Protein')}</span></div>
-              <div><b className="num">{fmtG(total.c)} / {fmtG(total.f)}</b><span>{t('KH / Fett', 'Carbs / fat')}</span></div>
-            </div>
-            {comment && <div className="hint"><span>{comment}</span></div>}
-            <div className="hint"><span>{source.kind === 'photo' ? t('Schätzung – Mengen bei Bedarf anpassen.', 'Estimate – adjust amounts if needed.') : t('Mengen bei Bedarf anpassen.', 'Adjust amounts if needed.')}</span></div>
-            <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={() => rows.length && add()}>{t('Alles hinzufügen', 'Add all')}</Tap>
-            {source.kind === 'photo' && <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setState('input')}>{t('Nochmal erkennen', 'Recognise again')}</button>}
-          </>
-        )}
-      </div>
-    </div>,
+                  )
+                })}
+              </div>
+              <div className="grid-3 nut-sum">
+                <div><b className="num">{fmtInt(total.kcal)}</b><span>kcal</span></div>
+                <div><b className="num">{fmtG(total.p)}</b><span>{t('Eiweiß', 'Protein')}</span></div>
+                <div><b className="num">{fmtG(total.c)} / {fmtG(total.f)}</b><span>{t('KH / Fett', 'Carbs / fat')}</span></div>
+              </div>
+              {comment && <div className="hint"><span>{comment}</span></div>}
+              <div className="hint"><span>{source.kind === 'photo' ? t('Schätzung – Mengen bei Bedarf anpassen.', 'Estimate – adjust amounts if needed.') : t('Mengen bei Bedarf anpassen.', 'Adjust amounts if needed.')}</span></div>
+              <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={() => rows.length && add()}>{t('Alles hinzufügen', 'Add all')}</Tap>
+              {source.kind === 'photo' && <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setState('input')}>{t('Nochmal erkennen', 'Recognise again')}</button>}
+            </>
+          )}
+        </div>
+    </>
+  )
+
+  return createPortal(
+    over
+      ? <div className="foodcam photo-over">
+          {url && <img className="foodcam-shot" src={url} alt="" decoding="sync" />}
+          <div className="photo-over-blur" />
+          <div className="photo-over-ui">{content}</div>
+        </div>
+      : <div className="fullsheet">{content}</div>,
     document.body,
   )
 }
