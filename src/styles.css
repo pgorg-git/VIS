@@ -1585,9 +1585,9 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .photo-over .card { background: rgba(var(--bg-rgb),.42); }
 
 /* pop-ups from the database (components/Notices.tsx) */
-.notice { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(var(--bg-rgb),.6); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); animation: fade-in .25s ease; }
+.notice { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(var(--bg-rgb),.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fade-in .25s ease; }
 .notice.out { opacity: 0; transition: opacity .2s ease; }
-.notice-card { width: 100%; max-width: 360px; max-height: 84vh; overflow-y: auto; text-align: center; padding: 26px 20px 16px; border-radius: 26px; background: var(--card-grad, linear-gradient(180deg, #1c1c1e, #111114)); border: 1px solid var(--line-strong); box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: welcome-pop .45s cubic-bezier(.2,1.2,.4,1); }
+.notice-card { width: 100%; max-width: 360px; max-height: 84vh; overflow-y: auto; text-align: center; padding: 26px 20px 16px; border-radius: 26px; background: rgba(var(--bg-rgb),.42); backdrop-filter: blur(34px) saturate(170%); -webkit-backdrop-filter: blur(34px) saturate(170%); border: 1px solid rgba(var(--fg-rgb),.14); box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(var(--fg-rgb),.08); animation: welcome-pop .45s cubic-bezier(.2,1.2,.4,1); }
 .notice.out .notice-card { transform: scale(.96); transition: transform .2s ease; }
 .notice-emoji { font-size: 44px; line-height: 1; margin-bottom: 12px; }
 .notice-mark { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 16px; display: grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: .24em; padding-left: .24em; color: var(--on-chrome, #0a0a0a); background: var(--chrome); box-shadow: 0 0 30px rgba(var(--fg-rgb),.18); }
@@ -1600,5 +1600,6 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .notice-body ul { margin: 4px 0 8px; padding: 0; list-style: none; }
 .notice-body li { position: relative; padding: 5px 0 5px 20px; }
 .notice-body li::before { content: ''; position: absolute; left: 4px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
-.notice-later { margin-top: 6px; }
+.notice-later { margin-top: 6px; background: rgba(var(--fg-rgb),.08); border-color: rgba(var(--fg-rgb),.12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.notice-card .aurora { opacity: calc(var(--aurora, 1) * .7); }
 .notice-more { margin-top: 10px; font-size: 12px; color: var(--text-3); }
