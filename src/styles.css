@@ -1553,6 +1553,8 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .foodcam-golabel { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.9); }
 .foodcam-panel { position: absolute; left: 16px; right: 16px; bottom: max(calc(var(--safe-bottom) + 140px), calc(var(--kb, 0px) + 12px)); transition: bottom .25s cubic-bezier(.2,.9,.3,1); z-index: 3; padding: 4px 16px 16px; border-radius: 22px; background: rgba(12,14,13,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: foodcam-up .28s cubic-bezier(.2,.9,.3,1); }
 .foodcam-panel .lbl { color: rgba(255,255,255,.75); }
+/* keyboard open: the panel sits right on it, shutter + hint are hidden behind it anyway */
+.foodcam.kb .foodcam-bar, .foodcam.kb .foodcam-golabel { opacity: 0; pointer-events: none; }
 .foodcam-panel .muted { color: rgba(255,255,255,.7); }
 @keyframes foodcam-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 /* free AI uses left (Free accounts) */

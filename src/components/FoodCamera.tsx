@@ -28,6 +28,44 @@ export function FoodCamera({ onClose, onShot }: {
   const [weight, setWeight] = useState('')
   const [flash, setFlash] = useState(false)
   const turn = useDeviceTurn()
+  // keyboard: how much of the page bottom is hidden (measured against the visible viewport)
+  const page = useRef<HTMLDivElement>(null)
+  const [covered, setCovered] = useState(0)
+  useEffect(() => {
+    if (!shot) { setCovered(0); return }
+    const vv = window.visualViewport
+    let raf = 0
+    const measure = () => {
+      const el = page.current
+      if (!el) return
+      const kb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0
+      const seen = vv ? vv.offsetTop + vv.height : window.innerHeight
+      const hidden = Math.max(0, el.getBoundingClientRect().bottom - seen)
+      setCovered(Math.round(Math.max(kb, hidden > 60 ? hidden : 0)))
+    }
+    // the keyboard animates in: keep measuring for a moment after a field gets / loses focus
+    const burst = () => {
+      cancelAnimationFrame(raf)
+      const until = performance.now() + 700
+      const tick = () => { measure(); if (performance.now() < until) raf = requestAnimationFrame(tick) }
+      tick()
+    }
+    vv?.addEventListener('resize', measure)
+    vv?.addEventListener('scroll', measure)
+    document.addEventListener('focusin', burst)
+    document.addEventListener('focusout', burst)
+    const mo = new MutationObserver(measure) // --kb set by viewport.ts / the iOS app
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] })
+    measure()
+    return () => {
+      cancelAnimationFrame(raf)
+      vv?.removeEventListener('resize', measure)
+      vv?.removeEventListener('scroll', measure)
+      document.removeEventListener('focusin', burst)
+      document.removeEventListener('focusout', burst)
+      mo.disconnect()
+    }
+  }, [shot])
   // flashlight: only offered when the camera reports it (or on iPhone, where we just try)
   const track = useRef<MediaStreamTrack | null>(null)
   const [torchAvail, setTorchAvail] = useState(false)
@@ -117,7 +155,7 @@ export function FoodCamera({ onClose, onShot }: {
   const retake = () => { haptic(); setShot(null) }
 
   return createPortal(
-    <div className={'foodcam' + (shot ? ' taken' : '')}>
+    <div ref={page} className={'foodcam' + (shot ? ' taken' : '') + (covered ? ' kb' : '')}>
       <video ref={video} className={live ? 'on' : ''} playsInline muted autoPlay style={{ visibility: shot ? 'hidden' : undefined }} />
       {url && <img className="foodcam-shot" src={url} alt="" />}
       {flash && <div className="foodcam-flash" />}
@@ -142,7 +180,7 @@ export function FoodCamera({ onClose, onShot }: {
         )}
 
         {shot && (
-          <div className="foodcam-panel">
+          <div className="foodcam-panel" style={covered ? { bottom: covered + 12 } : undefined}>
             <label className="lbl">{t('Was ist drin? (optional)', 'What is in it? (optional)')}</label>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('z. B. Reis mit Hühnerbrust, 1 EL Öl', 'e.g. rice with chicken breast, 1 tbsp oil')} />
             <label className="lbl">{t('Gewicht des ganzen Gerichts (optional)', 'Weight of the whole dish (optional)')}</label>

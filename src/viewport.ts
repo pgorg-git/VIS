@@ -24,6 +24,14 @@ function scrollableParent(el: HTMLElement): HTMLElement | null {
   return null
 }
 
+/** keyboard height reported by the iOS app (ios/App/App/NativeTabsPlugin.swift); -1 = not known */
+let nativeKb = -1
+let refresh: () => void = () => {}
+export function setNativeKeyboard(height: number) {
+  nativeKb = Math.max(0, Math.round(height))
+  refresh()
+}
+
 export function installViewportFix() {
   const vv = window.visualViewport
   const root = document.documentElement
@@ -47,13 +55,14 @@ export function installViewportFix() {
 
   const update = () => {
     const h = vv ? Math.round(window.innerHeight - vv.height) : 0
-    kb = h > 80 ? h : 0
+    kb = Math.max(h > 80 ? h : 0, nativeKb > 80 ? nativeKb : 0)
     root.style.setProperty('--kb', kb + 'px')
     root.classList.toggle('kb-open', kb > 0)
     pin()
     if (kb) window.setTimeout(reveal, 60)
   }
 
+  refresh = update
   vv?.addEventListener('resize', update)
   vv?.addEventListener('scroll', pin)
   window.addEventListener('scroll', pin, { passive: true })
