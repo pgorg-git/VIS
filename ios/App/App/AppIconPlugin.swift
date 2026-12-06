@@ -14,7 +14,7 @@ public class AppIconPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise)
     ]
 
-    private static let ids = ["default", "classic", "emerald", "barbell", "noir", "aurora", "chrome"]
+    private static let ids = ["default", "graphite", "classic", "emerald", "barbell", "noir", "aurora", "chrome", "ocean", "violet", "ember", "gold", "rose"]
 
     @objc func set(_ call: CAPPluginCall) {
         let id = call.getString("id") ?? "default"

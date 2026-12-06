@@ -427,7 +427,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-classic AppIcon-emerald AppIcon-barbell AppIcon-noir AppIcon-aurora AppIcon-chrome";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-graphite AppIcon-classic AppIcon-emerald AppIcon-barbell AppIcon-noir AppIcon-aurora AppIcon-chrome AppIcon-ocean AppIcon-violet AppIcon-ember AppIcon-gold AppIcon-rose";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -451,7 +451,7 @@
 		504EC3181FED79650016851F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-classic AppIcon-emerald AppIcon-barbell AppIcon-noir AppIcon-aurora AppIcon-chrome";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-graphite AppIcon-classic AppIcon-emerald AppIcon-barbell AppIcon-noir AppIcon-aurora AppIcon-chrome AppIcon-ocean AppIcon-violet AppIcon-ember AppIcon-gold AppIcon-rose";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

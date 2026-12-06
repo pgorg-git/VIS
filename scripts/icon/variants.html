@@ -39,6 +39,16 @@ const EMERALD = [
   { x: 830, y: 210, r: 130, col: 'rgba(196,255,230,0.55)' },
   { x: 200, y: 860, r: 150, col: 'rgba(11,110,72,1)' },
 ]
+// more coloured glass in the Aurora style: four lights behind dark frosted glass
+const glow = (a, b, c, d) => [
+  { x: 280, y: 250, r: 240, col: a }, { x: 780, y: 760, r: 270, col: b },
+  { x: 830, y: 210, r: 130, col: c }, { x: 200, y: 860, r: 150, col: d },
+]
+const OCEAN = glow('rgba(92,200,255,0.85)', 'rgba(22,96,214,1)', 'rgba(205,238,255,0.55)', 'rgba(10,52,140,1)')
+const VIOLET = glow('rgba(196,150,255,0.85)', 'rgba(112,56,224,1)', 'rgba(236,218,255,0.55)', 'rgba(62,24,150,1)')
+const EMBER = glow('rgba(255,166,92,0.85)', 'rgba(222,72,40,1)', 'rgba(255,226,192,0.55)', 'rgba(142,32,20,1)')
+const GOLD = glow('rgba(255,226,164,0.9)', 'rgba(214,166,66,1)', 'rgba(255,247,222,0.6)', 'rgba(140,98,30,1)')
+const ROSE = glow('rgba(255,146,186,0.85)', 'rgba(214,52,114,1)', 'rgba(255,216,232,0.55)', 'rgba(132,22,72,1)')
 function grain(ctx, amount = 7) {
   const img = ctx.getImageData(0, 0, S, S)
   let seed = 7
@@ -170,13 +180,23 @@ function drawWord(ctx) {
 }
 
 // ---------- variants (ids = src/appIcons.ts) ----------
+const SILVER_PLATES = [[0, '#ffffff'], [0.45, '#d1d1d6'], [1, '#7c7c82']]
+const glassIcon = (spots) => ({ bg: (c) => glassBg(c, spots, 0.18), mark: (c) => drawVBar(c, { innerStops: SILVER_PLATES }) })
+// "default" is the Aurora look since Dec 2026; the old grey standard lives on as "graphite".
+// "aurora" stays the same picture for apps that still have it set.
 const VARIANTS = {
-  default: { bg: (c) => glassBg(c), mark: (c) => drawVBar(c) },
+  default: glassIcon(EMERALD),
+  graphite: { bg: (c) => glassBg(c), mark: (c) => drawVBar(c) },
   classic: { bg: (c) => glassBg(c), mark: (c) => drawWord(c) },
   emerald: { bg: (c) => glassBg(c), mark: (c) => { c.translate(0, 30); drawV(c, GEM, 0.3, 0.2); gemFacets(c) } },
   barbell: { bg: (c) => glassBg(c), mark: (c) => drawBarbell(c) },
   noir: { bg: (c) => noirBg(c), mark: (c) => { c.translate(0, 30); drawV(c, CHROME) } },
-  aurora: { bg: (c) => glassBg(c, EMERALD, 0.18), mark: (c) => drawVBar(c, { innerStops: [[0, '#ffffff'], [0.45, '#d1d1d6'], [1, '#7c7c82']] }) },
+  aurora: glassIcon(EMERALD),
+  ocean: glassIcon(OCEAN),
+  violet: glassIcon(VIOLET),
+  ember: glassIcon(EMBER),
+  gold: glassIcon(GOLD),
+  rose: glassIcon(ROSE),
   chrome: { bg: (c) => chromeBg(c), mark: (c) => drawVBar(c, { vStops: INK, barStops: [[0, '#6e6e73'], [0.5, '#2c2c2e'], [1, '#000']], outerStops: INK, shadowA: 0.35 }) },
 }
 

@@ -89,7 +89,7 @@ const sections = (): Section[] => [
   {
     key: 'look', shot: 'look', eyebrow: t('Darstellung', 'Appearance'),
     title: t('Hell, dunkel, dein Icon', 'Light, dark, your icon'),
-    text: t('VIS gibt es dunkel und hell. Ab Solo wählst du dein App-Icon: Smaragd, Hantel, Noir, Aurora, Chrome oder das klassische VIS.', 'VIS comes in dark and light. From Solo up you pick your app icon: emerald, barbell, noir, aurora, chrome or the classic VIS.'),
+    text: t('VIS gibt es dunkel und hell. Ab Solo wählst du dein App-Icon: Ozean, Violett, Rosé, Glut, Gold, Graphit, Smaragd, Noir, Chrome und mehr.', 'VIS comes in dark and light. From Solo up you pick your app icon: ocean, violet, rosé, ember, gold, graphite, emerald, noir, chrome and more.'),
     points: [t('Einstellungen › Darstellung', 'Settings › Appearance'), t('Alles Zusätzliche einzeln abschaltbar', 'Every extra can be switched off')],
   },
 ]
