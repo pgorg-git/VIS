@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import { t } from './i18n'
+import { setNativeKeyboard } from './viewport'
 
 /**
  * Bridges to the native iOS shell (ios/App/App/*Plugin.swift).
@@ -31,6 +32,7 @@ interface NativeTabsPlugin {
   setTheme(o: { light: boolean }): Promise<void>
   addListener(event: 'tabChange', cb: (e: { id: string }) => void): Promise<PluginListenerHandle>
   addListener(event: 'layout', cb: (e: { bottom: number }) => void): Promise<PluginListenerHandle>
+  addListener(event: 'keyboard', cb: (e: { height: number }) => void): Promise<PluginListenerHandle>
 }
 
 interface PushupCounterPlugin {
@@ -70,6 +72,9 @@ export const pushupCounter = {
 }
 const NativeTabs = registerPlugin<NativeTabsPlugin>('NativeTabs')
 const quiet = () => { /* older app build without the plugin, or Live Activities switched off */ }
+
+// keyboard height straight from iOS (older app builds simply never send it)
+if (isNativeIOS()) NativeTabs.addListener('keyboard', (e) => setNativeKeyboard(e.height)).catch(quiet)
 
 // ---------- light / dark: status bar, background and the native tab bar follow the app ----------
 

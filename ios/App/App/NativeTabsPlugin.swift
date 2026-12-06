@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import UIKit
 
 /// Native iOS 26 tab bar (Liquid Glass) for the web app. The web app sends the tabs and
 /// the selected one (src/native.ts) and gets "tabChange" back when a tab is tapped.
@@ -16,6 +17,27 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private var root: RootViewController? { RootViewController.current }
+
+    /// The keyboard height (how much of the screen bottom it covers) goes to the web app as
+    /// "keyboard": the web view's visual viewport does not always shrink with it, so fields
+    /// at the bottom of full-screen pages (food camera) can't tell they are covered.
+    override public func load() {
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardChange(_:)),
+                                               name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardHide(_:)),
+                                               name: UIResponder.keyboardWillHideNotification, object: nil)
+    }
+
+    @objc private func keyboardChange(_ note: Notification) {
+        guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        let screen = UIScreen.main.bounds
+        let height = max(0, screen.maxY - end.minY)
+        notifyListeners("keyboard", data: ["height": height])
+    }
+
+    @objc private func keyboardHide(_ note: Notification) {
+        notifyListeners("keyboard", data: ["height": 0])
+    }
 
     @objc func configure(_ call: CAPPluginCall) {
         let raw = call.getArray("tabs", JSObject.self) ?? []
