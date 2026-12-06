@@ -276,7 +276,8 @@ function IconPicker({ toast }: { toast: (t: string) => void }) {
   const store = useStore()
   const plan = usePlan()
   const paid = !!(plan?.plan && plan.active)
-  const current = store.settings.appIcon ?? 'default'
+  // 'aurora' is the standard picture now
+  const current = store.settings.appIcon === 'aurora' ? 'default' : store.settings.appIcon ?? 'default'
   const [busy, setBusy] = useState(false)
   const pick = async (id: AppIconId) => {
     if (id === current || busy) return

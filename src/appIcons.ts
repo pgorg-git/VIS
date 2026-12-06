@@ -6,15 +6,23 @@ import { t } from './i18n'
  * scripts/icon/variants.html; the ids must match it, AppIconPlugin.java (Android)
  * and the alternate icons on iOS.
  */
-export type AppIconId = 'default' | 'classic' | 'emerald' | 'barbell' | 'noir' | 'aurora' | 'chrome'
+export type AppIconId = 'default' | 'graphite' | 'classic' | 'emerald' | 'barbell' | 'noir' | 'aurora' | 'chrome'
+  | 'ocean' | 'violet' | 'ember' | 'gold' | 'rose'
 
+// "default" is the Aurora look (since Dec 2026); the old grey standard is "graphite".
+// 'aurora' is still a valid id (same picture as the standard) but no longer offered.
 export const APP_ICONS: { id: AppIconId; name: () => string }[] = [
-  { id: 'default', name: () => t('Standard', 'Standard') },
+  { id: 'default', name: () => t('Aurora', 'Aurora') },
+  { id: 'ocean', name: () => t('Ozean', 'Ocean') },
+  { id: 'violet', name: () => t('Violett', 'Violet') },
+  { id: 'rose', name: () => t('Rosé', 'Rosé') },
+  { id: 'ember', name: () => t('Glut', 'Ember') },
+  { id: 'gold', name: () => 'Gold' },
+  { id: 'graphite', name: () => t('Graphit', 'Graphite') },
   { id: 'classic', name: () => t('Klassik', 'Classic') },
   { id: 'emerald', name: () => t('Smaragd', 'Emerald') },
   { id: 'barbell', name: () => t('Hantel', 'Barbell') },
   { id: 'noir', name: () => 'Noir' },
-  { id: 'aurora', name: () => 'Aurora' },
   { id: 'chrome', name: () => 'Chrome' },
 ]
 
@@ -39,9 +47,9 @@ export async function applyAppIcon(id: AppIconId) {
     const el = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)
     if (el) el.href = href
   }
-  if (id === 'default') {
-    set('icon', `${import.meta.env.BASE_URL}favicon-64-v4.png`)
-    set('apple-touch-icon', `${import.meta.env.BASE_URL}apple-touch-icon-v4.png`)
+  if (id === 'default' || id === 'aurora') {
+    set('icon', `${import.meta.env.BASE_URL}favicon-64-v5.png`)
+    set('apple-touch-icon', `${import.meta.env.BASE_URL}apple-touch-icon-v5.png`)
   } else {
     set('icon', iconSrc(id, true))
     set('apple-touch-icon', iconSrc(id))

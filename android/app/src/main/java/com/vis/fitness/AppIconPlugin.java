@@ -15,7 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "AppIcon")
 public class AppIconPlugin extends Plugin {
-    private static final String[] IDS = { "default", "classic", "emerald", "barbell", "noir", "aurora", "chrome" };
+    private static final String[] IDS = { "default", "graphite", "classic", "emerald", "barbell", "noir", "aurora", "chrome", "ocean", "violet", "ember", "gold", "rose" };
 
     private ComponentName alias(String id) {
         String name = "Icon" + Character.toUpperCase(id.charAt(0)) + id.substring(1);
