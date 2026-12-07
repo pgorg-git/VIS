@@ -1,10 +1,10 @@
 import { openDB, type IDBPDatabase } from 'idb'
 import { CATALOG } from './data/exercises'
 import { SEED_RECIPES } from './data/foods'
-import type { Exercise, Food, FoodEntry, Measurement, Phase, Recipe, Settings, Template, WeightEntry, Workout } from './types'
+import type { Activity, Exercise, Food, FoodEntry, Measurement, Phase, Recipe, Settings, Template, WeightEntry, Workout } from './types'
 
 const DB_NAME = 'vis'
-const VERSION = 3
+const VERSION = 4
 
 export interface Snapshot {
   exercises: Exercise[]
@@ -18,6 +18,8 @@ export interface Snapshot {
   foods: Food[]
   recipes: Recipe[]
   foodLog: FoodEntry[]
+  /** sport sessions outside the gym (added later – may be missing in old backups) */
+  activities: Activity[]
   settings: Settings
 }
 
@@ -27,6 +29,7 @@ export function normalizeSnapshot(data: Partial<Snapshot>, fallback: Settings): 
     exercises: data.exercises ?? [], workouts: data.workouts ?? [], templates: data.templates ?? [],
     weights: data.weights ?? [], phases: data.phases ?? [], measurements: data.measurements ?? [],
     foods: data.foods ?? [], recipes: data.recipes ?? [], foodLog: data.foodLog ?? [],
+    activities: data.activities ?? [],
     settings: data.settings ?? fallback,
   }
 }
@@ -35,7 +38,7 @@ export function normalizeSnapshot(data: Partial<Snapshot>, fallback: Settings): 
 export function snapshotOf(s: Snapshot): Snapshot {
   return {
     exercises: s.exercises, workouts: s.workouts, templates: s.templates, weights: s.weights, phases: s.phases,
-    measurements: s.measurements, foods: s.foods, recipes: s.recipes, foodLog: s.foodLog, settings: s.settings,
+    measurements: s.measurements, foods: s.foods, recipes: s.recipes, foodLog: s.foodLog, activities: s.activities, settings: s.settings,
   }
 }
 
@@ -58,6 +61,7 @@ function db() {
         d.createObjectStore('recipes', { keyPath: 'id' })
         d.createObjectStore('foodlog', { keyPath: 'id' })
       }
+      if (oldVersion < 4) d.createObjectStore('activities', { keyPath: 'id' })
     },
     // a newer version (other tab / after an update) needs the database: let go and reload
     blocking() {
@@ -167,7 +171,7 @@ export async function loadAll(): Promise<Snapshot> {
     tx.objectStore('meta').put(true, 'recipesSeeded')
     await tx.done
   }
-  const [exercises, workouts, templates, weights, phases, settings, measurements, foods, recipes, foodLog] = await Promise.all([
+  const [exercises, workouts, templates, weights, phases, settings, measurements, foods, recipes, foodLog, activities] = await Promise.all([
     d.getAll('exercises'),
     d.getAll('workouts'),
     d.getAll('templates'),
@@ -178,18 +182,20 @@ export async function loadAll(): Promise<Snapshot> {
     d.getAll('foods'),
     d.getAll('recipes'),
     d.getAll('foodlog'),
+    d.getAll('activities'),
   ])
   recipes.sort((a, b) => a.name.localeCompare(b.name, 'de'))
   foodLog.sort((a, b) => a.at.localeCompare(b.at))
+  activities.sort((a, b) => a.at.localeCompare(b.at))
   measurements.sort((a, b) => a.date.localeCompare(b.date))
   workouts.sort((a, b) => a.startedAt.localeCompare(b.startedAt))
   templates.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }))
   weights.sort((a, b) => a.date.localeCompare(b.date))
   phases.sort((a, b) => a.start.localeCompare(b.start))
-  return { exercises, workouts, templates, weights, phases, measurements, foods, recipes, foodLog, settings: { ...DEFAULT_SETTINGS, ...settings } }
+  return { exercises, workouts, templates, weights, phases, measurements, foods, recipes, foodLog, activities, settings: { ...DEFAULT_SETTINGS, ...settings } }
 }
 
-type Store = 'exercises' | 'workouts' | 'templates' | 'weights' | 'phases' | 'measurements' | 'foods' | 'recipes' | 'foodlog'
+type Store = 'exercises' | 'workouts' | 'templates' | 'weights' | 'phases' | 'measurements' | 'foods' | 'recipes' | 'foodlog' | 'activities'
 
 export async function put<T>(store: Store, value: T) {
   await (await db()).put(store, value)
@@ -209,6 +215,7 @@ export async function replaceAll(s: Snapshot) {
   const map: [Store, keyof Snapshot][] = [
     ['exercises', 'exercises'], ['workouts', 'workouts'], ['templates', 'templates'], ['weights', 'weights'],
     ['phases', 'phases'], ['measurements', 'measurements'], ['foods', 'foods'], ['recipes', 'recipes'], ['foodlog', 'foodLog'],
+    ['activities', 'activities'],
   ]
   const tx = d.transaction([...map.map(([st]) => st), 'meta'], 'readwrite')
   for (const [st, key] of map) {

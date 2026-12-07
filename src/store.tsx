@@ -5,7 +5,7 @@ import { setLang, t } from './i18n'
 import type { Snapshot } from './db'
 import { buildProgress } from './progress'
 import { buildWorkoutScoreDetails, type WorkoutScoreDetail } from './workoutScore'
-import type { Exercise, Food, FoodEntry, Measurement, Phase, Recipe, Settings, Template, WeightEntry, Workout } from './types'
+import type { Activity, Exercise, Food, FoodEntry, Measurement, Phase, Recipe, Settings, Template, WeightEntry, Workout } from './types'
 
 interface Store extends Snapshot {
   exerciseById: Map<string, Exercise>
@@ -34,6 +34,8 @@ interface Store extends Snapshot {
   deleteRecipe: (id: string) => void
   saveFoodEntry: (e: FoodEntry) => void
   deleteFoodEntry: (id: string) => void
+  saveActivity: (a: Activity) => void
+  deleteActivity: (id: string) => void
   importSnapshot: (s: Snapshot) => Promise<void>
 }
 
@@ -66,6 +68,7 @@ function mergeSnapshots(theirs: Snapshot, mine: Snapshot): Snapshot {
     foods: by(theirs.foods, mine.foods, id),
     recipes: by(theirs.recipes, mine.recipes, id),
     foodLog: by(theirs.foodLog, mine.foodLog, id),
+    activities: by(theirs.activities, mine.activities, id),
     settings: mine.settings,
   }
 }
@@ -243,6 +246,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteFoodEntry: (id) => {
         db.del('foodlog', id)
         mutate((s) => ({ ...s, foodLog: s.foodLog.filter((x) => x.id !== id) }))
+      },
+      saveActivity: (a) => {
+        db.put('activities', a)
+        mutate((s) => ({ ...s, activities: upsert(s.activities, a, (x) => x.id, (x) => x.at) }))
+      },
+      deleteActivity: (id) => {
+        db.del('activities', id)
+        mutate((s) => ({ ...s, activities: s.activities.filter((x) => x.id !== id) }))
       },
       importSnapshot: async (s) => {
         await db.replaceAll(s)

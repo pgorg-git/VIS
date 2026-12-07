@@ -138,6 +138,25 @@ export interface Settings {
   checkinAt?: string
   /** smoothed weight trend line on the body page (default on) */
   weightTrend?: boolean
+  /** half of the logged sport kcal goes on top of the day's calorie target (default off) */
+  sportKcal?: boolean
+}
+
+/** A sport session outside the gym log (football, pole dance, running …). */
+export interface Activity {
+  id: string
+  date: string // YYYY-MM-DD
+  at: string // ISO local, when it started
+  /** key in SPORTS (src/activities.ts), or 'custom' for an own one */
+  sport: string
+  name: string
+  minutes: number
+  intensity: 1 | 2 | 3 // easy / moderate / hard
+  /** active kcal (on top of the resting burn): estimated, or entered by hand */
+  kcal: number
+  /** kcal typed in by hand (e.g. from a watch) – not re-estimated */
+  ownKcal?: boolean
+  source?: 'app' | 'health'
 }
 
 // ---- Ernährung
