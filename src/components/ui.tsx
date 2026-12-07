@@ -47,7 +47,7 @@ export const Icon = {
     <svg viewBox="0 0 24 24" {...P}><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11" /><path className="ico-plate" d="M3.5 9v6M20.5 9v6" stroke="#3fd69a" /></svg>
   ),
   chart: () => (
-    <svg viewBox="0 0 24 24" {...P}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
+    <svg viewBox="0 0 24 24" {...P}><path d="M4 4v16h16" /><path d="M8 15l3.5-4 3 2.5L19 8" /></svg>
   ),
   body: () => (
     <svg viewBox="0 0 24 24" {...P}><path d="M12 3a8 8 0 1 0 0 18 8 8 0 0 0 0-18Z" /><path d="M12 7v5l3 2" /></svg>
@@ -254,7 +254,7 @@ export function AiWait({ text, rows = 3 }: { text: string; rows?: number }) {
           <i style={{ width: `${[62, 48, 70, 54][i % 4]}%` }} /><i className="sm" />
         </div>
       ))}
-      <div className="ai-sk-txt">{text}</div>
+      <div className="ai-sk-txt"><span className="text-shine">{text}</span></div>
     </div>
   )
 }

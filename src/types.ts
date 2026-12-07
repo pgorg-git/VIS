@@ -117,6 +117,8 @@ export interface Settings {
   appIcon?: import('./appIcons').AppIconId
   /** favourite foods / recipes (food id or recipe id), marked with the heart in the food search */
   favFoods?: string[]
+  /** favourite sports ("sport|name"), always on top when logging an activity */
+  favSports?: string[]
   /** split the food diary into breakfast / lunch / dinner / snacks */
   mealSections?: boolean
   /** order of the workout templates (ids): the training page shows the next one in this rhythm */
@@ -138,6 +140,25 @@ export interface Settings {
   checkinAt?: string
   /** smoothed weight trend line on the body page (default on) */
   weightTrend?: boolean
+  /** half of the logged sport kcal goes on top of the day's calorie target (default off) */
+  sportKcal?: boolean
+}
+
+/** A sport session outside the gym log (football, pole dance, running …). */
+export interface Activity {
+  id: string
+  date: string // YYYY-MM-DD
+  at: string // ISO local, when it started
+  /** key in SPORTS (src/activities.ts), or 'custom' for an own one */
+  sport: string
+  name: string
+  minutes: number
+  intensity: 1 | 2 | 3 // easy / moderate / hard
+  /** active kcal (on top of the resting burn): estimated, or entered by hand */
+  kcal: number
+  /** kcal typed in by hand (e.g. from a watch) – not re-estimated */
+  ownKcal?: boolean
+  source?: 'app' | 'health'
 }
 
 // ---- Ernährung
@@ -190,4 +211,6 @@ export interface FoodEntry {
   at: string // ISO local, when it was logged
   /** several portions: n × g (grams = n · g); suggested again next time */
   portion?: { g: number; n: number }
+  /** logged together as one dish (AI photo / text, meal idea): shown grouped */
+  group?: { id: string; name: string }
 }

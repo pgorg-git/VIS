@@ -1,6 +1,7 @@
 import { t as tr } from '../i18n'
 import { useMemo, useState } from 'react'
 import { FREE_TEMPLATES, openPaywall, requireAi, requireTemplateSlot, templateLimit, usePlan } from '../components/AiCredit'
+import { ActivityRow, ActivitySheet } from '../components/ActivitySheet'
 import { Coach } from '../components/Coach'
 import { ScoreGauge } from '../components/ScoreGauge'
 import { TemplateOrder } from '../components/TemplateOrder'
@@ -15,7 +16,7 @@ import { progressColors } from './Nutrition'
 import { parseTemplatesFile, pickFile, shareOrDownload, templatesFile } from '../files'
 import { useNav } from '../nav'
 import { useStore } from '../store'
-import type { Template } from '../types'
+import type { Activity, Template } from '../types'
 import { HistoryRow } from './History'
 import { newWorkoutFromTemplate } from './Workout'
 
@@ -36,6 +37,8 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
   const [manage, setManage] = useState(false)
   const [importing, setImporting] = useState(false)
   const [coach, setCoach] = useState(false)
+  // sport outside the gym: new (true) or an existing one to edit
+  const [activity, setActivity] = useState<Activity | true | null>(null)
   const plan = usePlan()
   // the coach is an Ultra feature (fam and dev have it too)
   const openCoach = () => {
@@ -102,7 +105,11 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
       </button>
     )
   }
-  const recent = [...workouts].filter((w) => w.status !== 'active').reverse().slice(0, 8)
+  // workouts and logged sport together, newest first
+  const recent = [
+    ...workouts.filter((w) => w.status !== 'active').map((w) => ({ at: w.startedAt, w, a: null as Activity | null })),
+    ...store.activities.map((a) => ({ at: a.at, w: null, a })),
+  ].sort((x, y) => y.at.localeCompare(x.at)).slice(0, 8)
   const lastWeight = weights[weights.length - 1]
   const phase = phases[phases.length - 1]
   const hour = new Date().getHours()
@@ -174,24 +181,35 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
           <div className={'tpl-rest' + (showAll ? ' open' : '')}><div>{rest.map((t) => tplCard(t))}</div></div>
         </>
       )}
-      {!active && (
-        <button className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={() => start(null)}>
-          <Icon.plus /> {tr('Leeres Training', 'Empty workout')}
+      <div className={'act-start' + (active ? '' : ' grid-2')} style={{ marginTop: 12 }}>
+        {!active && (
+          <button className="btn btn-ghost btn-block" onClick={() => start(null)}>
+            <Icon.plus /> {tr('Leeres Training', 'Empty workout')}
+          </button>
+        )}
+        <button className="btn btn-ghost btn-block" onClick={() => { haptic(); setActivity(true) }}>
+          <Icon.plus /> {tr('Aktivität', 'Activity')}
         </button>
-      )}
+      </div>
 
       <div className="section-title">
         <h2>{tr('Verlauf', 'History')}</h2>
         <button className="link" onClick={() => nav.push({ kind: 'history' })}>{tr('Alle anzeigen', 'Show all')}</button>
       </div>
       <div className="card" style={{ padding: '4px 14px' }}>
-        {recent.map((w) => <HistoryRow key={w.id} w={w} onOpen={() => nav.push({ kind: 'workout', id: w.id })} />)}
+        {recent.map(({ w, a }) => w
+          ? <HistoryRow key={w.id} w={w} onOpen={() => nav.push({ kind: 'workout', id: w.id })} />
+          : a && <ActivityRow key={a.id} a={a} time={false} date onOpen={() => setActivity(a)} />)}
       </div>
       <button className="import-link" onClick={() => requireAi() && setImporting(true)}>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
         {tr('Trainings aus alter App übernehmen', 'Bring workouts from your old app')}
       </button>
       {coach && <Coach onClose={() => setCoach(false)} />}
+      {activity && (
+        <ActivitySheet initial={activity === true ? undefined : activity} onClose={() => setActivity(null)}
+          onSaved={(a) => activity === true && toast(tr(`${a.name} eingetragen · −${fmtInt(a.kcal)} kcal`, `${a.name} logged · −${fmtInt(a.kcal)} kcal`))} />
+      )}
       {ordering && <TemplateOrder onClose={() => setOrdering(false)} />}
       {importing && <TrainingImport onClose={() => setImporting(false)} toast={toast} />}
 

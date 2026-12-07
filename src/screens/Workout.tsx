@@ -1,6 +1,7 @@
 import { t as tr } from '../i18n'
 import { PushupCounter } from '../components/PushupCounter'
 import { pushupCounter } from '../native'
+import { RepSensor, rememberSensor, sensorRemembered } from '../components/RepSensor'
 import { muscleLabel, musclesFor } from '../muscles'
 import { MuscleIcon } from '../components/MuscleMap'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -21,6 +22,14 @@ export const isDumbbell = (name = '') => /dumb+ell|kurzhantel/i.test(name)
 /** position of a set among the working sets (warm-ups don't count) */
 const workIndex = (sets: SetEntry[], i: number) => sets.slice(0, i).filter((s) => !s.warmup).length
 export const isBarbell = (name = '') => /barbell|langhantel/i.test(name)
+/**
+ * Bars, dumbbells and kettlebells: no weight stack, so no rep counter. Named by the
+ * equipment, or a free-weight exercise by its name ("Sumo Deadlift", "Goblet Squat");
+ * machines and cables always keep it.
+ */
+const isFreeWeight = (name = '') =>
+  !/(?<!smith[- ])machine|maschine|cable|kabel|rope|seilzug|latzug|pulldown|pulley|assisted/i.test(name) &&
+  /barbell|langhantel|dumb+ell|kurzhantel|\b(ez|sz)[- ]?(bar|stange|curl)|trap ?bar|smith|multipresse|kettlebell|deadlift|kreuzheben|rack pull|bench press|bankdr[üu]ck|squat|kniebeuge|push press|overhead press|military press|landmine|meadows|seal row|concentration curl|spider curl|preacher curl|scottcurl|hip thrust|good morning|lunge|ausfallschritt|bulgarian|split squat/i.test(name)
 /** Wheel values for an exercise; a current value off the grid (e.g. 21 kg) is kept as its own stop. */
 function kgSteps(dumbbell: boolean, ...keep: (number | null | undefined)[]) {
   const base = dumbbell ? KG_DB : KG_BAR
@@ -619,6 +628,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
           rir={!!settings.rir && !w.exercises[ed.ex].sets[ed.set].warmup}
           title={`${exerciseById.get(w.exercises[ed.ex].exerciseId)?.name ?? ''} · ${w.exercises[ed.ex].sets[ed.set].warmup ? tr('Aufwärmsatz', 'Warm-up set') : `${tr('Satz', 'Set')} ${workIndex(w.exercises[ed.ex].sets, ed.set) + 1}`}`}
           dumbbell={isDumbbell(exerciseById.get(w.exercises[ed.ex].exerciseId)?.name)}
+          exerciseId={w.exercises[ed.ex].exerciseId}
           onClose={() => setEditing(null)}
           onApply={(v) => { updateSet(ed.ex, ed.set, { ...v, suggested: false }); setEditing(null) }}
           onComplete={(v) => { complete(ed.ex, ed.set, v); setEditing(null) }}
@@ -754,20 +764,19 @@ function RestDock({ left, msLeft, total, done, onAdd, onSkip }: {
   )
 }
 
-function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, onApply, onComplete }: {
+function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRir, onClose, onApply, onComplete }: {
   initial: SetEntry
   fallback?: SetEntry
   title: string
   dumbbell: boolean
+  /** the sensor mode is remembered per exercise */
+  exerciseId: string
   /** ask for reps in reserve (Settings › Training) */
   rir?: boolean
   onClose: () => void
   onApply: (v: { weight: number; reps: number; rir?: number }) => void
   onComplete: (v: { weight: number; reps: number; rir?: number }) => void
 }) {
-  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates'>(() => {
-    try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
-  })
   // push-ups in the iOS app on an iPhone with Face ID: a third way, counted by the camera
   const isPushup = /push[\s-]?ups?\b|liegest/i.test(title)
   const [faceOk, setFaceOk] = useState(false)
@@ -775,6 +784,13 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
   useEffect(() => { if (isPushup) pushupCounter.available().then(setFaceOk) }, [isPushup])
   // barbell exercises: a third view that shows which plates go on each side
   const barbell = isBarbell(title)
+  // 'sensor': the phone on the weight stack counts the reps – machines and cables only,
+  // not bars or dumbbells; an exercise it was used for opens with it again
+  const stack = !dumbbell && !isFreeWeight(title)
+  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates' | 'sensor'>(() => {
+    if (stack && sensorRemembered(exerciseId)) return 'sensor'
+    try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
+  })
   const [rir, setRir] = useState<number | undefined>(initial.rir)
   const [weight, setWeight] = useState(initial.weight ?? fallback?.weight ?? (dumbbell ? 10 : 20))
   const [kgValues] = useState(() => kgSteps(dumbbell, initial.weight, fallback?.weight))
@@ -782,7 +798,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
   const [wText, setWText] = useState(fmtKg(weight))
   const [rText, setRText] = useState(String(reps))
 
-  const switchMode = (m: 'wheel' | 'keys' | 'face' | 'plates') => {
+  const switchMode = (m: 'wheel' | 'keys' | 'face' | 'plates' | 'sensor') => {
     // the plates view works on the current numbers, whichever way they were entered
     if (mode === 'keys' && m !== 'keys') {
       setWeight(Math.max(0, Number(wText.replace(',', '.')) || 0))
@@ -792,8 +808,9 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
       setRText(String(reps))
     }
     setMode(m)
+    if (stack) rememberSensor(exerciseId, m === 'sensor')
     // the camera and the plates are chosen per set, the keyboard / wheel choice is remembered
-    if (m !== 'plates' && m !== 'face') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
+    if (m !== 'plates' && m !== 'face' && m !== 'sensor') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
   }
   const values = () => ({
     ...(mode !== 'keys'
@@ -811,6 +828,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
         <button className={mode === 'keys' ? 'on' : ''} onClick={() => switchMode('keys')}>{tr('Tastatur', 'Keyboard')}</button>
         {isPushup && faceOk && <button className={mode === 'face' ? 'on' : ''} onClick={() => switchMode('face')}>Face ID</button>}
         {barbell && <button className={mode === 'plates' ? 'on' : ''} onClick={() => switchMode('plates')}>{tr('Scheiben', 'Plates')}</button>}
+        {stack && <button className={mode === 'sensor' ? 'on' : ''} onClick={() => switchMode('sensor')}>Sensor</button>}
       </div>
       {mode === 'face' ? (
         <div className="pc-inline">
@@ -821,6 +839,16 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
         </div>
       ) : mode === 'plates' ? (
         <PlateView kg={weight} onChange={setWeight} />
+      ) : mode === 'sensor' ? (
+        <div className="wheels">
+          <div className="wheel-col"><div className="cap">kg</div><Wheel values={kgValues} value={weight} onChange={setWeight} format={fmtKg} /></div>
+          <div className="wheel-col"><div className="cap">{tr('Wdh', 'Reps')}</div><RepSensor
+            exercise={title} weight={fmtKg(weight)} reps={reps} onReps={setReps}
+            // with RIR still to pick the page only hands the reps back to this sheet
+            saveLabel={withRir ? tr('Weiter', 'Next') : tr('Satz speichern', 'Save set')}
+            onSave={(n) => { setReps(n); if (!withRir) onComplete({ weight, reps: n }) }}
+          /></div>
+        </div>
       ) : mode === 'wheel' ? (
         <div className="wheels">
           <div className="wheel-col"><div className="cap">kg</div><Wheel values={kgValues} value={weight} onChange={setWeight} format={fmtKg} /></div>

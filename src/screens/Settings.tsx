@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { openLegal } from '../components/Legal'
 import { VERSE_COUNT } from '../verses'
 import { HealthCard } from '../components/HealthCard'
 import { openOnboarding } from '../components/Onboarding'
@@ -16,7 +17,7 @@ import { applyTheme } from '../theme'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
 
-type Section = 'general' | 'look' | 'training' | 'health' | 'nutrition' | 'account' | 'data' | 'feedback'
+type Section = 'general' | 'look' | 'training' | 'health' | 'nutrition' | 'account' | 'data' | 'feedback' | 'legal'
 
 export function Settings({ toast }: { toast: (t: string) => void }) {
   const store = useStore()
@@ -101,6 +102,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
     { key: 'account', title: t('Konto & Cloud', 'Account & cloud'), sub: t('Anmeldung, Sync, KI-Guthaben', 'Sign-in, sync, AI credit'), icon: <path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z" /> },
     { key: 'data', title: t('Daten', 'Data'), sub: t('Sichern und wiederherstellen', 'Back up and restore'), icon: <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /> },
     { key: 'feedback', title: 'Feedback', sub: t('Fehler melden, Ideen schicken', 'Report bugs, send ideas'), icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /> },
+    { key: 'legal', title: t('Rechtliches', 'Legal'), sub: t('Datenschutz, Bedingungen, Impressum', 'Privacy, terms, imprint'), icon: <path d="M12 3 5 6v5c0 4.4 3 8.2 7 10 4-1.8 7-5.6 7-10V6l-7-3ZM9 12l2 2 4-4" /> },
   ]
   const cur = SECTIONS.find((x) => x.key === sec)
   const open = (k: Section) => { haptic(); setSec(k); window.scrollTo(0, 0); document.querySelector('.screen')?.scrollTo(0, 0) }
@@ -192,6 +194,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
           </div>
           <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (ab Solo)', 'Real expenditure + new target, every week (from Solo)')}
             on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
+          <Toggle label={t('Sport-kcal zum Tagesziel', 'Add sport kcal to the daily target')} sub={t('Eingetragene Aktivität erhöht das Ziel um die Hälfte der verbrannten kcal', 'Logged activity raises the target by half of the burned kcal')}
+            on={!!store.settings.sportKcal} set={(v) => store.saveSettings({ ...store.settings, sportKcal: v })} />
 
           <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
           <Toggle label={t('Gewichts-Trendlinie', 'Weight trend line')} sub={t('Geglättetes Gewicht ohne Tagesschwankungen', 'Smoothed weight without daily swings')}
@@ -247,6 +251,17 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
       )}
 
       {sec === 'feedback' && <FeedbackCard toast={toast} />}
+
+      {sec === 'legal' && (
+        <div className="card set-menu">
+          {([['privacy', t('Datenschutzerklärung', 'Privacy policy')], ['terms', t('Nutzungsbedingungen', 'Terms of use')], ['imprint', t('Impressum', 'Imprint')]] as const).map(([d, label]) => (
+            <button key={d} onClick={() => { haptic(); openLegal(d) }}>
+              <span className="grow">{label}</span>
+              <Icon.chevron />
+            </button>
+          ))}
+        </div>
+      )}
 
       {sec === 'data' && (
         <div className="card">

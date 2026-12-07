@@ -1,6 +1,7 @@
+import { activityKcalByDay } from './activities'
 import { kcalTarget } from './nutrition'
 import type { HealthDay } from './health'
-import type { FoodEntry, Phase, WeightEntry } from './types'
+import type { Activity, FoodEntry, Phase, WeightEntry } from './types'
 
 /**
  * Weekly calorie check-in (paid plans): like an adaptive TDEE. The real
@@ -12,6 +13,13 @@ import type { FoodEntry, Phase, WeightEntry } from './types'
  * average over the 3 weeks. If the last 7 days were more or less active than
  * that average, the target follows: half of the difference in active calories
  * goes on top (or comes off) – movement trackers overestimate, so not all of it.
+ *
+ * Logged sport (football, pole dance …) counts the same way: a week with more
+ * sport than usual raises the target, a quieter one lowers it. Without a health
+ * app the logged sessions are the activity (days without one count as 0). With
+ * one, a day gets the higher of: the health app's value, or a normal day's value
+ * plus the logged session – so a session the watch recorded isn't counted twice,
+ * and one it didn't see still counts.
  */
 
 const DAY = 864e5
@@ -60,12 +68,18 @@ export interface Checkin {
   current: number | null
   phase: Phase
   /** from the health app; null without one */
-  activity: { steps: number; activeKcal: number; recentSteps: number; recentKcal: number; adjust: number } | null
+  activity: {
+    steps: number; activeKcal: number; recentSteps: number; recentKcal: number; adjust: number
+    /** where it comes from: the health app, logged sport, or both */
+    source: 'health' | 'log' | 'both'
+    /** logged sport in the last 7 days */
+    sessions: number; sportKcal: number
+  } | null
 }
 export type CheckinResult = Checkin | { ok: false; reason: 'phase' | 'food' | 'weight'; have: number; need: number }
 
 /** The check-in from the last 3 weeks (today not counted, it's still open). */
-export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], phases: Phase[], today: string, health: HealthDay[] = []): CheckinResult {
+export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], phases: Phase[], today: string, health: HealthDay[] = [], activities: Activity[] = []): CheckinResult {
   const phase = [...phases].sort((a, b) => a.start.localeCompare(b.start)).reverse().find((p) => p.start <= today)
   if (!phase) return { ok: false, reason: 'phase', have: 0, need: 1 }
   const end = iso(t(today) - DAY)
@@ -86,8 +100,22 @@ export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], pha
   const expenditure = intake - ((b - a) * 7700) / days
   const pace = PACE[phase.type]
   // activity: window average vs. the last 7 days (needs 10+ days in the window and 5+ recent ones)
-  const act = (from: string) => health.filter((h) => h.date >= from && h.date <= end && (h.steps > 0 || h.activeKcal > 0))
-  const win = act(start), recent = act(iso(t(today) - 7 * DAY))
+  const recentFrom = iso(t(today) - 7 * DAY)
+  const logged = activityKcalByDay(activities.filter((a) => a.date >= start && a.date <= end))
+  const healthDays = health.filter((h) => h.date >= start && h.date <= end && (h.steps > 0 || h.activeKcal > 0))
+  let series: HealthDay[]
+  if (healthDays.length) {
+    // a normal day without logged sport, from the health app
+    const plain = healthDays.filter((h) => !logged.has(h.date)).map((h) => h.activeKcal).sort((x, y) => x - y)
+    const base = plain.length ? plain[Math.floor(plain.length / 2)] : 0
+    series = healthDays.map((h) => (logged.has(h.date) ? { ...h, activeKcal: Math.max(h.activeKcal, base + logged.get(h.date)!) } : h))
+  } else if (logged.size) {
+    series = []
+    for (let d = start; d <= end; d = iso(t(d) + DAY)) series.push({ date: d, steps: 0, activeKcal: logged.get(d) ?? 0 })
+  } else series = []
+  const act = (from: string) => series.filter((h) => h.date >= from)
+  const win = act(start), recent = act(recentFrom)
+  const recentLogged = activities.filter((a) => a.date >= recentFrom && a.date <= end)
   const avg = (xs: HealthDay[], k: 'steps' | 'activeKcal') => xs.reduce((n, h) => n + h[k], 0) / xs.length
   const activity = win.length >= 10 && recent.length >= 5
     ? (() => {
@@ -95,7 +123,11 @@ export function computeCheckin(foodLog: FoodEntry[], weights: WeightEntry[], pha
         const recentSteps = avg(recent, 'steps'), recentKcal = avg(recent, 'activeKcal')
         // half of the change, at most ±300 kcal
         const adjust = Math.max(-300, Math.min(300, (recentKcal - activeKcal) * 0.5))
-        return { steps: Math.round(steps), activeKcal: Math.round(activeKcal), recentSteps: Math.round(recentSteps), recentKcal: Math.round(recentKcal), adjust: Math.round(adjust / 10) * 10 }
+        return {
+          steps: Math.round(steps), activeKcal: Math.round(activeKcal), recentSteps: Math.round(recentSteps), recentKcal: Math.round(recentKcal), adjust: Math.round(adjust / 10) * 10,
+          source: (healthDays.length ? (logged.size ? 'both' : 'health') : 'log') as 'health' | 'log' | 'both',
+          sessions: recentLogged.length, sportKcal: recentLogged.reduce((n, a) => n + a.kcal, 0),
+        }
       })()
     : null
   const target = Math.round((expenditure + (activity?.adjust ?? 0) + (b * pace * 7700) / 7) / 50) * 50
