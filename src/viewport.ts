@@ -44,6 +44,13 @@ export function installViewportFix() {
   const root = document.documentElement
   let kb = 0
   let fullH = 0 // page height without a keyboard (for the "page shrank" check)
+  // an invisible fixed box over the whole layout viewport: its bottom is where "bottom: 0"
+  // elements end. Whatever of it lies below the visible part is covered by the keyboard –
+  // this works even where innerHeight shrinks along with the keyboard (iOS 26 web views).
+  const probe = document.createElement('div')
+  probe.setAttribute('aria-hidden', 'true')
+  probe.style.cssText = 'position:fixed;left:0;top:0;bottom:0;width:0;visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
 
   const pin = () => {
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0)
@@ -63,28 +70,40 @@ export function installViewportFix() {
 
   const update = () => {
     const h = vv ? Math.round(window.innerHeight - vv.height) : 0
-    kb = Math.max(h > 80 ? h : 0, nativeKb > 80 ? nativeKb : 0)
+    const covered = vv ? Math.round(probe.getBoundingClientRect().bottom - (vv.offsetTop + vv.height)) : 0
+    kb = Math.max(h > 80 ? h : 0, covered > 80 ? covered : 0, nativeKb > 80 ? nativeKb : 0)
     const typing = isField(document.activeElement)
     if (!typing || window.innerHeight > fullH) fullH = window.innerHeight
     const shrunk = typing && fullH - window.innerHeight > 120
-    root.style.setProperty('--kb', kb + 'px')
+    const changed = root.style.getPropertyValue('--kb') !== kb + 'px'
+    if (changed) root.style.setProperty('--kb', kb + 'px')
     root.classList.toggle('kb-open', kb > 0 || shrunk)
     pin()
-    if (kb) window.setTimeout(reveal, 60)
+    if (kb && changed) window.setTimeout(reveal, 60)
   }
 
   refresh = update
   vv?.addEventListener('resize', update)
   vv?.addEventListener('scroll', pin)
   window.addEventListener('scroll', pin, { passive: true })
+  // the keyboard animates in and the resize events don't always come: measure on every
+  // frame for a moment after a field gets focus
+  let raf = 0
+  const burst = (ms: number) => {
+    cancelAnimationFrame(raf)
+    const until = performance.now() + ms
+    const tick = () => { update(); if (performance.now() < until) raf = requestAnimationFrame(tick) }
+    raf = requestAnimationFrame(tick)
+  }
   document.addEventListener('focusin', (e) => {
     if (!isField(e.target as Element)) return
+    burst(900)
     // after the keyboard animation
     window.setTimeout(() => { update(); reveal() }, 320)
   })
   document.addEventListener('focusout', () => {
     window.setTimeout(() => {
-      if (!isField(document.activeElement)) update()
+      if (!isField(document.activeElement)) { update(); burst(600) }
       pin()
     }, 120)
   })

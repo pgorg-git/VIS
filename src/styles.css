@@ -966,7 +966,7 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .coach-btn { flex-shrink: 0; width: 42px; height: 42px; margin-top: 2px; border-radius: 14px; display: grid; place-items: center; color: #5ef0b2; background: linear-gradient(180deg, #0c2a20, #08140f); border: 1px solid rgba(79,227,166,.35); box-shadow: 0 0 18px rgba(63,214,154,.12); }
 .coach-btn:active { transform: scale(.95); }
-.coach .fullsheet-body { padding-bottom: 96px; }
+.coach .fullsheet-body { padding-bottom: calc(96px + var(--kb, 0px)); }
 .coach-empty { text-align: center; padding: 28px 8px 8px; }
 .coach-spark { font-size: 30px; color: #4fe3a6; text-shadow: 0 0 24px rgba(63,214,154,.6); }
 .coach-empty p { color: var(--text-2); font-size: 15px; line-height: 1.45; margin: 10px auto 18px; max-width: 300px; }
