@@ -7,7 +7,9 @@
  * asked once to accept the new version (ConsentGate), and the acceptance is logged.
  */
 export const LEGAL_VERSION = '2026-12-07'
+/** Age from which someone may consent on their own: 16 (GDPR default), Austria 14 (§ 4 Abs. 4 DSG). */
 export const MIN_AGE = 16
+export const MIN_AGE_AT = 14
 
 export type LegalDoc = 'privacy' | 'terms' | 'imprint'
 export interface LegalSection { h: string; p: string[]; who?: boolean }
@@ -65,7 +67,7 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Für Anfragen schreib uns an die oben genannte E-Mail-Adresse. Du kannst dich außerdem bei der Österreichischen Datenschutzbehörde beschweren (Barichgasse 40–42, 1030 Wien, www.dsb.gv.at).',
       ] },
       { h: '13. Mindestalter', p: [
-        `Ein Konto darfst du ab ${MIN_AGE} Jahren anlegen.`,
+        `Ein Konto darfst du ab ${MIN_AGE} Jahren anlegen, wenn du in Österreich wohnst ab ${MIN_AGE_AT} Jahren (§ 4 Abs. 4 DSG).`,
       ] },
       { h: '14. Änderungen', p: [
         `Wenn sich diese Erklärung wesentlich ändert, informieren wir dich in der App. Stand: ${LEGAL_VERSION.split('-').reverse().join('.')}.`,
@@ -85,7 +87,7 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Trainiere und ernähre dich auf eigene Verantwortung. Bei Vorerkrankungen, Schwangerschaft, Essstörungen oder Beschwerden sprich vorher mit einer Ärztin oder einem Arzt.',
       ] },
       { h: '4. Konto', p: [
-        `Für ein Konto musst du mindestens ${MIN_AGE} Jahre alt sein und eine eigene, gültige E-Mail-Adresse angeben. Halte dein Passwort geheim. Ein Konto ist nur für eine Person bestimmt.`,
+        `Für ein Konto musst du mindestens ${MIN_AGE} Jahre alt sein (wenn du in Österreich wohnst: ${MIN_AGE_AT}) und eine eigene, gültige E-Mail-Adresse angeben. Halte dein Passwort geheim. Ein Konto ist nur für eine Person bestimmt.`,
       ] },
       { h: '5. Pläne und Zahlung', p: [
         'Kostenpflichtige Pläne werden über den App Store oder Google Play abgeschlossen. Für Zahlung, Verlängerung, Kündigung und Erstattung gelten die Bedingungen des jeweiligen Stores; kündigen kannst du dort jederzeit zum Ende der laufenden Periode. Alle Preise enthalten die gesetzliche Umsatzsteuer.',
@@ -173,7 +175,7 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'For requests, write to the email address above. You can also complain to the Austrian Data Protection Authority (Barichgasse 40–42, 1030 Vienna, www.dsb.gv.at) or the authority in your country.',
       ] },
       { h: '13. Minimum age', p: [
-        `You may create an account from the age of ${MIN_AGE}.`,
+        `You may create an account from the age of ${MIN_AGE}; if you live in Austria, from ${MIN_AGE_AT} (§ 4(4) DSG).`,
       ] },
       { h: '14. Changes', p: [
         `If this policy changes substantially, we will tell you in the app. Version: ${LEGAL_VERSION}.`,
@@ -193,7 +195,7 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Train and eat at your own responsibility. With pre-existing conditions, pregnancy, eating disorders or complaints, talk to a doctor first.',
       ] },
       { h: '4. Account', p: [
-        `You must be at least ${MIN_AGE} years old and use your own valid email address. Keep your password secret. An account is for one person only.`,
+        `You must be at least ${MIN_AGE} years old (${MIN_AGE_AT} if you live in Austria) and use your own valid email address. Keep your password secret. An account is for one person only.`,
       ] },
       { h: '5. Plans and payment', p: [
         'Paid plans are bought through the App Store or Google Play. Payment, renewal, cancellation and refunds follow the terms of that store; you can cancel there any time to the end of the current period. All prices include VAT.',

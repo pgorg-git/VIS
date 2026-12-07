@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import * as cloud from '../cloud'
 import { getLang, t } from '../i18n'
 import { haptic } from '../lib'
-import { LEGAL_VERSION, MIN_AGE, legalText, type LegalDoc } from '../legalTexts'
+import { LEGAL_VERSION, MIN_AGE, MIN_AGE_AT, legalText, type LegalDoc } from '../legalTexts'
 import { Icon } from './ui'
 
 /**
@@ -29,11 +29,11 @@ function OperatorBlock() {
   const [op, setOp] = useState<Operator | null | undefined>(undefined)
   useEffect(() => { loadOperator().then(setOp) }, [])
   if (op === undefined) return <div className="legal-who faint">…</div>
-  if (!op || !op.name) return <div className="legal-who faint">{t('Angaben werden gerade ergänzt.', 'Details are being added.')}</div>
+  if (!op || !(op.name || op.email)) return <div className="legal-who faint">{t('Angaben werden gerade ergänzt.', 'Details are being added.')}</div>
   return (
     <div className="legal-who">
-      <b>{op.name}</b>
-      {op.address.split('\n').map((l, i) => <span key={i}>{l}</span>)}
+      {op.name && <b>{op.name}</b>}
+      {op.address && op.address.split('\n').map((l, i) => <span key={i}>{l}</span>)}
       {op.email && <span>{t('E-Mail', 'Email')}: <a href={`mailto:${op.email}`}>{op.email}</a></span>}
       {op.extra && op.extra.split('\n').map((l, i) => <span key={'x' + i}>{l}</span>)}
     </div>
@@ -86,7 +86,7 @@ export const consentComplete = (c: ConsentState) => c.terms && c.health && c.age
 
 /** What is stored with the account (user metadata) and logged by the database. */
 export const consentRecord = () => ({
-  v: LEGAL_VERSION, terms: true, privacy: true, health: true, age: MIN_AGE,
+  v: LEGAL_VERSION, terms: true, privacy: true, health: true, age: `${MIN_AGE} (AT ${MIN_AGE_AT})`,
   at: new Date().toISOString(), lang: getLang(),
 })
 
@@ -123,7 +123,7 @@ export function ConsentChecks({ value, onChange }: { value: ConsentState; onChan
         )}
       </Box>
       <Box on={value.age} onToggle={() => flip('age')}>
-        {t(`Ich bin mindestens ${MIN_AGE} Jahre alt.`, `I am at least ${MIN_AGE} years old.`)}
+        {t(`Ich bin mindestens ${MIN_AGE} Jahre alt – wenn ich in Österreich wohne, mindestens ${MIN_AGE_AT}.`, `I am at least ${MIN_AGE} years old – or at least ${MIN_AGE_AT} if I live in Austria.`)}
       </Box>
     </div>
   )
