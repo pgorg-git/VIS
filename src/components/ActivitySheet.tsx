@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { bodyKg, CUSTOM_ICON, estimateKcal, SPORTS, sportByKey, sportIcon, type Sport } from '../activities'
+import { bodyKg, estimateKcal, SPORTS, type Sport } from '../activities'
 import { t } from '../i18n'
 import { dateLabel, fmtInt, haptic, localIso, today, uid } from '../lib'
 import { useStore } from '../store'
@@ -85,7 +85,7 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
               <div className="eyebrow act-cap">{t('Zuletzt', 'Recent')}</div>
               {recent.map((r) => (
                 <button key={'r' + r.sport + r.name} className="act-row" onClick={() => choose(r.sport, r.name)}>
-                  <span className="act-ico">{sportIcon(r)}</span><span className="grow">{r.name}</span>
+                  <span className="grow">{r.name}</span>
                 </button>
               ))}
               <div className="eyebrow act-cap">{t('Alle', 'All')}</div>
@@ -93,12 +93,11 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
           )}
           {list.map((s) => (
             <button key={s.key} className="act-row" onClick={() => choose(s.key, sportName(s))}>
-              <span className="act-ico">{s.icon}</span><span className="grow">{sportName(s)}</span>
+              <span className="grow">{sportName(s)}</span>
             </button>
           ))}
           {qq && !SPORTS.some((s) => s.de.toLowerCase() === qq || s.en.toLowerCase() === qq) && (
             <button className="act-row" onClick={() => choose('custom', q.trim())}>
-              <span className="act-ico">{CUSTOM_ICON}</span>
               <span className="grow">„{q.trim()}“ <span className="faint">{t('als eigene Sportart', 'as your own sport')}</span></span>
             </button>
           )}
@@ -107,12 +106,10 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
     )
   }
 
-  const icon = sportIcon(pick)
   const yesterday = dayBefore(today())
   return (
     <Sheet onClose={onClose}>
       <div className="act-head">
-        <span className="act-ico big">{icon}</span>
         <h3 className="grow" style={{ margin: 0 }}>{pick.name}</h3>
         {!initial && <button className="link" onClick={() => { haptic(); setPick(null) }}>{t('Ändern', 'Change')}</button>}
       </div>
@@ -166,15 +163,12 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
 
 /** one line for lists (nutrition log, history): icon, name, minutes, −kcal */
 export function ActivityRow({ a, onOpen, time = true, date = false }: { a: Activity; onOpen: () => void; time?: boolean; date?: boolean }) {
-  const s = sportByKey.get(a.sport)
   const level = a.intensity === 1 ? t('locker', 'easy') : a.intensity === 3 ? t('hart', 'hard') : t('mittel', 'moderate')
   return (
-    <button className="nut-entry act-entry" onClick={() => { haptic(); onOpen() }}>
-      <span className="act-ico">{s?.icon ?? CUSTOM_ICON}</span>
-      <div className="grow">
-        <div className="nut-entry-name">{a.name}</div>
-        <div className="faint num" style={{ fontSize: 12 }}>{date ? dateLabel(a.date) + ' · ' : ''}{time ? a.at.slice(11, 16) + ' · ' : ''}{a.minutes} min · {level}</div>
-      </div>
+    <button className="act-entry" onClick={() => { haptic(); onOpen() }}>
+      <svg className="act-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4" /></svg>
+      <span className="act-name">{a.name}</span>
+      <span className="act-meta num">{date ? dateLabel(a.date) + ' · ' : ''}{time ? a.at.slice(11, 16) + ' · ' : ''}{a.minutes} min · {level}</span>
       <span className="num act-minus">−{fmtInt(a.kcal)}</span>
     </button>
   )
