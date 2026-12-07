@@ -1,7 +1,7 @@
 import { t as tr } from '../i18n'
 import { PushupCounter } from '../components/PushupCounter'
 import { pushupCounter } from '../native'
-import { RepSensor } from '../components/RepSensor'
+import { RepSensor, rememberSensor, sensorRemembered } from '../components/RepSensor'
 import { muscleLabel, musclesFor } from '../muscles'
 import { MuscleIcon } from '../components/MuscleMap'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -620,6 +620,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
           rir={!!settings.rir && !w.exercises[ed.ex].sets[ed.set].warmup}
           title={`${exerciseById.get(w.exercises[ed.ex].exerciseId)?.name ?? ''} · ${w.exercises[ed.ex].sets[ed.set].warmup ? tr('Aufwärmsatz', 'Warm-up set') : `${tr('Satz', 'Set')} ${workIndex(w.exercises[ed.ex].sets, ed.set) + 1}`}`}
           dumbbell={isDumbbell(exerciseById.get(w.exercises[ed.ex].exerciseId)?.name)}
+          exerciseId={w.exercises[ed.ex].exerciseId}
           onClose={() => setEditing(null)}
           onApply={(v) => { updateSet(ed.ex, ed.set, { ...v, suggested: false }); setEditing(null) }}
           onComplete={(v) => { complete(ed.ex, ed.set, v); setEditing(null) }}
@@ -755,21 +756,19 @@ function RestDock({ left, msLeft, total, done, onAdd, onSkip }: {
   )
 }
 
-function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, onApply, onComplete }: {
+function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRir, onClose, onApply, onComplete }: {
   initial: SetEntry
   fallback?: SetEntry
   title: string
   dumbbell: boolean
+  /** the sensor mode is remembered per exercise */
+  exerciseId: string
   /** ask for reps in reserve (Settings › Training) */
   rir?: boolean
   onClose: () => void
   onApply: (v: { weight: number; reps: number; rir?: number }) => void
   onComplete: (v: { weight: number; reps: number; rir?: number }) => void
 }) {
-  // 'sensor': the phone on the weight stack counts the reps (machines and cables, not barbells)
-  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates' | 'sensor'>(() => {
-    try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
-  })
   // push-ups in the iOS app on an iPhone with Face ID: a third way, counted by the camera
   const isPushup = /push[\s-]?ups?\b|liegest/i.test(title)
   const [faceOk, setFaceOk] = useState(false)
@@ -777,6 +776,12 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
   useEffect(() => { if (isPushup) pushupCounter.available().then(setFaceOk) }, [isPushup])
   // barbell exercises: a third view that shows which plates go on each side
   const barbell = isBarbell(title)
+  // 'sensor': the phone on the weight stack counts the reps (machines and cables, not
+  // barbells) – an exercise it was used for opens with it again
+  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates' | 'sensor'>(() => {
+    if (!barbell && sensorRemembered(exerciseId)) return 'sensor'
+    try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
+  })
   const [rir, setRir] = useState<number | undefined>(initial.rir)
   const [weight, setWeight] = useState(initial.weight ?? fallback?.weight ?? (dumbbell ? 10 : 20))
   const [kgValues] = useState(() => kgSteps(dumbbell, initial.weight, fallback?.weight))
@@ -794,6 +799,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
       setRText(String(reps))
     }
     setMode(m)
+    if (!barbell) rememberSensor(exerciseId, m === 'sensor')
     // the camera and the plates are chosen per set, the keyboard / wheel choice is remembered
     if (m !== 'plates' && m !== 'face' && m !== 'sensor') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
   }
@@ -827,7 +833,12 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
       ) : mode === 'sensor' ? (
         <div className="wheels">
           <div className="wheel-col"><div className="cap">kg</div><Wheel values={kgValues} value={weight} onChange={setWeight} format={fmtKg} /></div>
-          <div className="wheel-col"><div className="cap">{tr('Wdh', 'Reps')}</div><RepSensor exercise={title} onReps={setReps} /></div>
+          <div className="wheel-col"><div className="cap">{tr('Wdh', 'Reps')}</div><RepSensor
+            exercise={title} weight={fmtKg(weight)} reps={reps} onReps={setReps}
+            // with RIR still to pick the page only hands the reps back to this sheet
+            saveLabel={withRir ? tr('Weiter', 'Next') : tr('Satz speichern', 'Save set')}
+            onSave={(n) => { setReps(n); if (!withRir) onComplete({ weight, reps: n }) }}
+          /></div>
         </div>
       ) : mode === 'wheel' ? (
         <div className="wheels">
