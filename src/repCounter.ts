@@ -15,6 +15,13 @@
  * ones) with a floor, so wobbles never count. Clanking plates are short, ringing
  * bumps that integrate to almost nothing.
  *
+ * Gravity has to be right from the first rep on: a wrong estimate shows up as a
+ * steady fake speed that hides the first reps until it has settled. So the sensor
+ * already listens during the countdown (phone put down, stack at rest) and at the
+ * buzz takes the stillest moment as gravity – even if the first pull starts right
+ * at the buzz. Everything after that still moment is then counted, so a rep begun a
+ * little before the buzz counts as well.
+ *
  * The set ends by itself when the stack has been still for a few seconds after a rep.
  */
 
@@ -31,6 +38,11 @@ export interface DetectorState {
   stillSince: number // since when the stack stays still
   lastT: number
   t0: number
+  armT: number // counting starts here (s); before: only find gravity
+  win: number[][] // last samples before the start, for the stillest window
+  pre: number[][] // samples of the last seconds before the start, counted afterwards
+  best: { sd: number; g: [number, number, number]; t: number } | null
+  anchored: boolean // gravity came from a still window before the start
 }
 
 export const DETECT = {
@@ -45,10 +57,30 @@ export const DETECT = {
   still: 0.04, // m/s – below this the stack counts as still
   stillShare: 0.4, // … or below this share of the down threshold
   stopAfter: 3.5, // s still after the last rep → set done
+  window: 0.3, // s – window for gravity before the start
+  anchorSd: 0.35, // m/s² – a window this calm counts as "phone at rest"
+  anchorAge: 2.5, // s – only windows this close to the start
 }
 
-export function newDetector(): DetectorState {
-  return { g: null, vel: 0, sv: 0, rose: false, falling: false, fall: 0, reps: 0, lastRepAt: -1e9, peaks: [], stillSince: -1, lastT: -1, t0: -1 }
+/** armT: when counting starts (s, same clock as the samples); before that only gravity is measured */
+export function newDetector(armT = -Infinity): DetectorState {
+  return { g: null, vel: 0, sv: 0, rose: false, falling: false, fall: 0, reps: 0, lastRepAt: -1e9, peaks: [], stillSince: -1, lastT: -1, t0: -1, armT, win: [], pre: [], best: null, anchored: false }
+}
+
+/** before the start: remember the calmest recent window – its mean is gravity */
+function beforeStart(d: DetectorState, t: number, ax: number, ay: number, az: number) {
+  d.win.push([t, ax, ay, az])
+  while (t - d.win[0][0] > DETECT.window) d.win.shift()
+  d.pre.push([t, ax, ay, az])
+  while (t - d.pre[0][0] > DETECT.anchorAge + 0.5) d.pre.shift()
+  if (t - d.win[0][0] < DETECT.window * 0.8) return
+  const n = d.win.length
+  const m: [number, number, number] = [0, 0, 0]
+  for (const w of d.win) { m[0] += w[1] / n; m[1] += w[2] / n; m[2] += w[3] / n }
+  let v = 0
+  for (const w of d.win) v += ((w[1] - m[0]) ** 2 + (w[2] - m[1]) ** 2 + (w[3] - m[2]) ** 2) / n
+  const sd = Math.sqrt(v)
+  if (!d.best || sd <= d.best.sd || t - d.best.t > DETECT.anchorAge) d.best = { sd, g: m, t }
 }
 
 const median = (xs: number[]) => {
@@ -61,11 +93,26 @@ const median = (xs: number[]) => {
  * Returns 'rep' when a rep was completed with this sample, 'done' when the set has ended.
  */
 export function step(d: DetectorState, t: number, ax: number, ay: number, az: number): 'rep' | 'done' | null {
+  if (t < d.armT) { beforeStart(d, t, ax, ay, az); return null }
+  if (!d.g && d.best && d.best.sd < DETECT.anchorSd && t - d.best.t < DETECT.anchorAge) {
+    // the phone lay still before the start: that's gravity, no settling needed –
+    // and whatever happened since that still moment is counted now
+    d.g = [...d.best.g]; d.anchored = true
+    let hit = false
+    for (const [pt, px, py, pz] of d.pre) if (pt > d.best.t && measure(d, pt, px, py, pz) === 'rep') hit = true
+    d.pre = []; d.win = []
+    const r = measure(d, t, ax, ay, az)
+    return r ?? (hit ? 'rep' : null)
+  }
+  return measure(d, t, ax, ay, az)
+}
+
+function measure(d: DetectorState, t: number, ax: number, ay: number, az: number): 'rep' | 'done' | null {
   if (d.t0 < 0) d.t0 = t
   const dt = d.lastT < 0 ? 1 / 60 : Math.min(0.1, Math.max(0.001, t - d.lastT))
   d.lastT = t
   if (!d.g) { d.g = [ax, ay, az]; return null }
-  const settling = t - d.t0 < DETECT.settle
+  const settling = !d.anchored && t - d.t0 < DETECT.settle
   const kg = dt / ((settling ? 0.15 : DETECT.gravityTc) + dt)
   d.g = [d.g[0] + kg * (ax - d.g[0]), d.g[1] + kg * (ay - d.g[1]), d.g[2] + kg * (az - d.g[2])]
   if (settling) return null
@@ -108,7 +155,7 @@ export function step(d: DetectorState, t: number, ax: number, ay: number, az: nu
 
 // ---------- browser side ----------
 
-export interface Recording { startedAt: string; samples: number[][]; reps: number[] }
+export interface Recording { startedAt: string; samples: number[][]; reps: number[]; armAt?: number }
 
 /** iPhone asks for permission (must be called from a tap). */
 export async function motionPermission(): Promise<boolean> {
@@ -122,10 +169,14 @@ export async function motionPermission(): Promise<boolean> {
 
 /**
  * Listens to the motion sensor and counts. Returns stop(); `record` keeps the raw
- * samples for tuning ([t, ax, ay, az] in seconds and m/s²).
+ * samples for tuning ([t, ax, ay, az] in seconds and m/s²). With armAfterMs it
+ * listens right away (countdown) but only counts from then on.
  */
-export function listen(onRep: (n: number) => void, onDone: () => void, onNoSensor: () => void, record?: Recording): () => void {
-  const d = newDetector()
+export function listen(onRep: (n: number) => void, onDone: () => void, onNoSensor: () => void, record?: Recording, armAfterMs = 0): () => void {
+  // event timestamps and performance.now() share the same clock
+  const armT = (performance.now() + armAfterMs) / 1000
+  const d = newDetector(armAfterMs > 0 ? armT : -Infinity)
+  if (record) record.armAt = Math.round(armT * 1000) / 1000
   let got = false
   const on = (e: DeviceMotionEvent) => {
     const a = e.accelerationIncludingGravity

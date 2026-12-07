@@ -44,6 +44,16 @@ export function RepSensor({ exercise, onReps }: { exercise: string; onReps: (n: 
     } catch { /* screen may dim – fine */ }
     setCount(0); setSent('no')
     setStage('countdown'); setLeft(3)
+    // the sensor listens already during the countdown: the phone lying still on the
+    // stack gives the exact direction of gravity, so the first rep counts too
+    rec.current = dev ? { startedAt: new Date().toISOString(), samples: [], reps: [] } : null
+    stop.current = listen(
+      (c) => { setCount(c); onReps(c); haptic() },
+      () => { haptic(true); end('done') },
+      () => end('nosensor'),
+      rec.current ?? undefined,
+      3000,
+    )
     let n = 3
     timer.current = setInterval(() => {
       n -= 1
@@ -51,14 +61,7 @@ export function RepSensor({ exercise, onReps }: { exercise: string; onReps: (n: 
       if (n > 0) return
       if (timer.current) { clearInterval(timer.current); timer.current = null }
       haptic(true)
-      rec.current = dev ? { startedAt: new Date().toISOString(), samples: [], reps: [] } : null
       setStage('counting')
-      stop.current = listen(
-        (c) => { setCount(c); onReps(c); haptic() },
-        () => { haptic(true); end('done') },
-        () => end('nosensor'),
-        rec.current ?? undefined,
-      )
     }, 1000)
   }
 
