@@ -49,6 +49,7 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
   }, [store.activities])
   const qq = q.trim().toLowerCase()
   const list = SPORTS.filter((s) => !qq || s.de.toLowerCase().includes(qq) || s.en.toLowerCase().includes(qq))
+    .sort((x, y) => sportName(x).localeCompare(sportName(y)))
 
   const choose = (sport: string, name: string) => { haptic(); setPick({ sport, name }); setQ('') }
 
