@@ -8,48 +8,47 @@ import type { Activity, WeightEntry } from './types'
  * The "− 1" leaves out the resting burn, which happens anyway – the same "active
  * energy" Apple Health and Health Connect show, so both can be compared and merged.
  */
-export interface Sport { key: string; de: string; en: string; met: number; icon: string }
+export interface Sport { key: string; de: string; en: string; met: number }
 
 export const SPORTS: Sport[] = [
-  { key: 'football', de: 'Fußball', en: 'Football', met: 7, icon: '⚽' },
-  { key: 'poledance', de: 'Poledance', en: 'Pole dance', met: 5, icon: '💃' },
-  { key: 'running', de: 'Laufen', en: 'Running', met: 8.5, icon: '🏃' },
-  { key: 'cycling', de: 'Radfahren', en: 'Cycling', met: 7, icon: '🚴' },
-  { key: 'mtb', de: 'Mountainbike', en: 'Mountain biking', met: 8.5, icon: '🚵' },
-  { key: 'spinning', de: 'Spinning', en: 'Indoor cycling', met: 8.5, icon: '🚴' },
-  { key: 'swimming', de: 'Schwimmen', en: 'Swimming', met: 7, icon: '🏊' },
-  { key: 'dancing', de: 'Tanzen', en: 'Dancing', met: 5, icon: '💃' },
-  { key: 'zumba', de: 'Zumba / Aerobic', en: 'Zumba / aerobics', met: 6.5, icon: '🎶' },
-  { key: 'yoga', de: 'Yoga', en: 'Yoga', met: 3, icon: '🧘' },
-  { key: 'pilates', de: 'Pilates', en: 'Pilates', met: 3, icon: '🧘' },
-  { key: 'hiit', de: 'HIIT / CrossFit', en: 'HIIT / CrossFit', met: 8, icon: '🔥' },
-  { key: 'tennis', de: 'Tennis', en: 'Tennis', met: 7.3, icon: '🎾' },
-  { key: 'padel', de: 'Padel', en: 'Padel', met: 6, icon: '🎾' },
-  { key: 'squash', de: 'Squash', en: 'Squash', met: 7.3, icon: '🎾' },
-  { key: 'badminton', de: 'Badminton', en: 'Badminton', met: 5.5, icon: '🏸' },
-  { key: 'tabletennis', de: 'Tischtennis', en: 'Table tennis', met: 4, icon: '🏓' },
-  { key: 'basketball', de: 'Basketball', en: 'Basketball', met: 6.5, icon: '🏀' },
-  { key: 'volleyball', de: 'Volleyball', en: 'Volleyball', met: 4, icon: '🏐' },
-  { key: 'handball', de: 'Handball', en: 'Handball', met: 8, icon: '🤾' },
-  { key: 'icehockey', de: 'Eishockey', en: 'Ice hockey', met: 8, icon: '🏒' },
-  { key: 'boxing', de: 'Boxen', en: 'Boxing', met: 7.8, icon: '🥊' },
-  { key: 'martialarts', de: 'Kampfsport', en: 'Martial arts', met: 7.5, icon: '🥋' },
-  { key: 'climbing', de: 'Klettern / Bouldern', en: 'Climbing / bouldering', met: 6.5, icon: '🧗' },
-  { key: 'hiking', de: 'Wandern', en: 'Hiking', met: 6, icon: '🥾' },
-  { key: 'walking', de: 'Spazieren', en: 'Walking', met: 3.5, icon: '🚶' },
-  { key: 'rowing', de: 'Rudern', en: 'Rowing', met: 7, icon: '🚣' },
-  { key: 'jumprope', de: 'Seilspringen', en: 'Jump rope', met: 10, icon: '🪢' },
-  { key: 'inline', de: 'Inlineskaten', en: 'Inline skating', met: 7.5, icon: '🛼' },
-  { key: 'skiing', de: 'Skifahren', en: 'Skiing', met: 5.3, icon: '⛷️' },
-  { key: 'xcski', de: 'Langlaufen', en: 'Cross-country skiing', met: 9, icon: '⛷️' },
-  { key: 'snowboard', de: 'Snowboarden', en: 'Snowboarding', met: 5.3, icon: '🏂' },
-  { key: 'golf', de: 'Golf', en: 'Golf', met: 4.5, icon: '⛳' },
-  { key: 'riding', de: 'Reiten', en: 'Horse riding', met: 5.5, icon: '🏇' },
-  { key: 'stretching', de: 'Dehnen / Mobility', en: 'Stretching / mobility', met: 2.3, icon: '🤸' },
+  { key: 'football', de: 'Fußball', en: 'Football', met: 7 },
+  { key: 'poledance', de: 'Poledance', en: 'Pole dance', met: 5 },
+  { key: 'running', de: 'Laufen', en: 'Running', met: 8.5 },
+  { key: 'cycling', de: 'Radfahren', en: 'Cycling', met: 7 },
+  { key: 'mtb', de: 'Mountainbike', en: 'Mountain biking', met: 8.5 },
+  { key: 'spinning', de: 'Spinning', en: 'Indoor cycling', met: 8.5 },
+  { key: 'swimming', de: 'Schwimmen', en: 'Swimming', met: 7 },
+  { key: 'dancing', de: 'Tanzen', en: 'Dancing', met: 5 },
+  { key: 'zumba', de: 'Zumba / Aerobic', en: 'Zumba / aerobics', met: 6.5 },
+  { key: 'yoga', de: 'Yoga', en: 'Yoga', met: 3 },
+  { key: 'pilates', de: 'Pilates', en: 'Pilates', met: 3 },
+  { key: 'hiit', de: 'HIIT / CrossFit', en: 'HIIT / CrossFit', met: 8 },
+  { key: 'tennis', de: 'Tennis', en: 'Tennis', met: 7.3 },
+  { key: 'padel', de: 'Padel', en: 'Padel', met: 6 },
+  { key: 'squash', de: 'Squash', en: 'Squash', met: 7.3 },
+  { key: 'badminton', de: 'Badminton', en: 'Badminton', met: 5.5 },
+  { key: 'tabletennis', de: 'Tischtennis', en: 'Table tennis', met: 4 },
+  { key: 'basketball', de: 'Basketball', en: 'Basketball', met: 6.5 },
+  { key: 'volleyball', de: 'Volleyball', en: 'Volleyball', met: 4 },
+  { key: 'handball', de: 'Handball', en: 'Handball', met: 8 },
+  { key: 'icehockey', de: 'Eishockey', en: 'Ice hockey', met: 8 },
+  { key: 'boxing', de: 'Boxen', en: 'Boxing', met: 7.8 },
+  { key: 'martialarts', de: 'Kampfsport', en: 'Martial arts', met: 7.5 },
+  { key: 'climbing', de: 'Klettern / Bouldern', en: 'Climbing / bouldering', met: 6.5 },
+  { key: 'hiking', de: 'Wandern', en: 'Hiking', met: 6 },
+  { key: 'walking', de: 'Spazieren', en: 'Walking', met: 3.5 },
+  { key: 'rowing', de: 'Rudern', en: 'Rowing', met: 7 },
+  { key: 'jumprope', de: 'Seilspringen', en: 'Jump rope', met: 10 },
+  { key: 'inline', de: 'Inlineskaten', en: 'Inline skating', met: 7.5 },
+  { key: 'skiing', de: 'Skifahren', en: 'Skiing', met: 5.3 },
+  { key: 'xcski', de: 'Langlaufen', en: 'Cross-country skiing', met: 9 },
+  { key: 'snowboard', de: 'Snowboarden', en: 'Snowboarding', met: 5.3 },
+  { key: 'golf', de: 'Golf', en: 'Golf', met: 4.5 },
+  { key: 'riding', de: 'Reiten', en: 'Horse riding', met: 5.5 },
+  { key: 'stretching', de: 'Dehnen / Mobility', en: 'Stretching / mobility', met: 2.3 },
 ]
 /** an own sport (typed in): counted like moderate exercise */
 export const CUSTOM_MET = 5
-export const CUSTOM_ICON = '🏅'
 
 export const sportByKey = new Map(SPORTS.map((s) => [s.key, s]))
 export const INTENSITY = { 1: 0.75, 2: 1, 3: 1.25 } as const
@@ -63,8 +62,6 @@ export function estimateKcal(sport: string, minutes: number, intensity: 1 | 2 | 
   const active = Math.max(0, met * INTENSITY[intensity] - 1) * kg * (minutes / 60)
   return Math.round(active / 5) * 5
 }
-
-export const sportIcon = (a: Pick<Activity, 'sport'>) => sportByKey.get(a.sport)?.icon ?? CUSTOM_ICON
 
 /** logged sport kcal per day */
 export function activityKcalByDay(activities: Activity[]): Map<string, number> {

@@ -1701,13 +1701,11 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .repscreen-dev button:disabled { opacity: .5; }
 .repscreen-dev small { color: var(--danger); flex-basis: 100%; text-align: center; }
 
-/* activities (football, pole dance …) */
+/* activities (football, pole dance …): secondary to food and workouts, so one thin line */
 .act-list { max-height: 52vh; overflow-y: auto; margin: 10px -4px 0; padding: 0 4px; }
-.act-cap { margin: 12px 2px 4px; }
-.act-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 9px 2px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 550; }
+.act-cap { margin: 12px 2px 2px; }
+.act-row { display: flex; align-items: center; width: 100%; text-align: left; padding: 11px 2px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 500; color: var(--text); }
 .act-row:first-child, .act-cap + .act-row { border-top: 0; }
-.act-ico { flex-shrink: 0; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); font-size: 19px; line-height: 1; }
-.act-ico.big { width: 46px; height: 46px; border-radius: 14px; font-size: 25px; }
 .act-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .act-body { display: flex; gap: 14px; align-items: stretch; }
 .act-side { flex: 0 0 38%; display: flex; flex-direction: column; gap: 8px; }
@@ -1719,8 +1717,12 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .act-days { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; }
 .act-date { min-width: 0; flex: 1; font-family: inherit; }
 .act-del { margin-top: 6px; color: var(--danger); }
-.act-entry .act-ico { width: 32px; height: 32px; border-radius: 10px; font-size: 17px; }
-.act-minus { font-weight: 650; color: var(--good); white-space: nowrap; }
-.act-minus::after { content: ' kcal'; font-size: 12px; font-weight: 500; color: var(--text-3); }
+.act-entry { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
+.act-mark { width: 14px; height: 14px; flex-shrink: 0; color: var(--text-3); }
+.act-name { font-weight: 550; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.act-meta { flex: 1; min-width: 0; color: var(--text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-minus { font-weight: 600; color: var(--good); white-space: nowrap; }
+.act-minus::after { content: ' kcal'; font-size: 11px; font-weight: 500; color: var(--text-3); }
 .act-head .grow, .act-row .grow, .act-kcal .grow { flex: 1; min-width: 0; }
 .act-start .btn { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.card > .act-entry:first-child { border-top: 0; }
