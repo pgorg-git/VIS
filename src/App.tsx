@@ -3,6 +3,7 @@ import { FriendsSync } from './components/Friends'
 import { AppIconSync } from './components/AppIconSync'
 import { refreshPlan } from './components/AiCredit'
 import { Celebration } from './components/Celebration'
+import { ConsentGate, LegalHost } from './components/Legal'
 import { Paywall } from './components/Paywall'
 import { loadOverrides } from './foodCorrections'
 import { Onboarding, onboarded, setOnboarded } from './components/Onboarding'
@@ -156,6 +157,8 @@ function Shell() {
         {toast && <Toast text={toast} onDone={clearToast} />}
         {celebrate && <Celebration id={celebrate} onClose={() => setCelebrate(null)} />}
         {paywall && <Paywall reason={paywall.reason} onClose={() => setPaywall(false)} />}
+        <ConsentGate />
+        <LegalHost />
         {intro && <Onboarding onClose={() => setIntro(false)} toast={setToast} />}
         <Welcome />
         <Notices hold={intro || !!paywall || !!celebrate} onSettings={() => nav.push({ kind: 'settings' })} />

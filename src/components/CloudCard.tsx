@@ -6,6 +6,7 @@ import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { dateLabel } from '../lib'
 import { locale, t } from '../i18n'
 import { useStore } from '../store'
+import { ConsentChecks, consentComplete, consentRecord, noConsent, openLegal } from './Legal'
 import { Sheet } from './ui'
 
 const when = (iso: string) => `${dateLabel(iso)} · ${new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`
@@ -22,6 +23,8 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
   const [versions, setVersions] = useState<cloud.BackupMeta[] | null>(null)
   const [ready, setReady] = useState(cloud.cloudReady())
   const [last, setLast] = useState(cloud.lastSync())
+  const [consent, setConsent] = useState(noConsent)
+  const [del, setDel] = useState(false)
 
   const snapshot = useCallback((): Snapshot => snapshotOf(store), [store])
 
@@ -77,11 +80,13 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
         <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="lbl">{t('Passwort', 'Password')}</label>
         <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <div className="eyebrow" style={{ marginTop: 16 }}>{t('Für ein neues Konto', 'For a new account')}</div>
+        <ConsentChecks value={consent} onChange={setConsent} />
         {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
         <div className="grid-2" style={{ marginTop: 14 }}>
           <button className="btn btn-chrome" disabled={busy || !email || !pw} onClick={() => run(async () => { await cloud.signIn(email.trim(), pw); refreshPlan() })}>{t('Anmelden', 'Sign in')}</button>
-          <button className="btn btn-ghost" disabled={busy || !email || !pw} onClick={() => run(async () => {
-            const r = await cloud.signUp(email.trim(), pw)
+          <button className="btn btn-ghost" disabled={busy || !email || !pw || !consentComplete(consent)} onClick={() => run(async () => {
+            const r = await cloud.signUp(email.trim(), pw, consentRecord())
             if (r.needsConfirm) setErr(t('Fast fertig: Öffne den Link in der Bestätigungs-Mail und melde dich dann hier an.', 'Almost done: open the link in the confirmation email, then sign in here.'))
           })}>{t('Registrieren', 'Sign up')}</button>
         </div>
@@ -127,7 +132,36 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
           <button className="btn btn-ghost" disabled={busy} onClick={() => run(async () => setVersions(await cloud.listBackups()))}>{t('Versionen', 'Versions')}</button>
         </div>
       )}
-      <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => run(async () => { await cloud.signOut(); setReady(false); setFound(null); refreshPlan() })}>{t('Abmelden', 'Sign out')}</button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
+        <button className="btn btn-ghost btn-sm" onClick={() => run(async () => { await cloud.signOut(); setReady(false); setFound(null); refreshPlan() })}>{t('Abmelden', 'Sign out')}</button>
+        <button className="btn btn-ghost btn-sm" style={{ color: 'var(--danger)' }} onClick={() => setDel(true)}>{t('Konto löschen', 'Delete account')}</button>
+      </div>
+
+      {del && (
+        <Sheet onClose={() => !busy && setDel(false)}>
+          <h3>{t('Konto löschen?', 'Delete account?')}</h3>
+          <p className="faint" style={{ fontSize: 13 }}>
+            {t(
+              'Dein Konto und alles, was in der Cloud gespeichert ist, wird sofort und endgültig gelöscht: Backups, Freunde, KI-Verlauf und Einstellungen. Die Daten auf diesem Gerät bleiben erhalten.',
+              'Your account and everything stored in the cloud is deleted immediately and for good: backups, friends, AI history and settings. The data on this device stays.',
+            )}
+          </p>
+          <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
+            {t('Ein laufendes Abo kündigst du bitte separat im App Store bzw. bei Google Play.', 'Please cancel a running subscription separately in the App Store or on Google Play.')}
+          </p>
+          {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
+          <button className="btn btn-block" style={{ marginTop: 16, background: 'var(--danger)', color: '#fff' }} disabled={busy} onClick={() => run(async () => {
+            await cloud.deleteAccount()
+            setDel(false); setReady(false); setFound(null); setLast(null); refreshPlan()
+            toast(t('Konto gelöscht', 'Account deleted'))
+          })}>{busy ? t('Wird gelöscht…', 'Deleting…') : t('Endgültig löschen', 'Delete for good')}</button>
+          <button className="btn btn-ghost btn-block" style={{ marginTop: 8 }} disabled={busy} onClick={() => setDel(false)}>{t('Abbrechen', 'Cancel')}</button>
+        </Sheet>
+      )}
+      <p className="faint" style={{ fontSize: 12, marginTop: 12 }}>
+        <a href="#" onClick={(e) => { e.preventDefault(); openLegal('privacy') }}>{t('Datenschutz', 'Privacy')}</a>
+        {' · '}<a href="#" onClick={(e) => { e.preventDefault(); openLegal('terms') }}>{t('Nutzungsbedingungen', 'Terms')}</a>
+      </p>
 
       {versions && (
         <Sheet onClose={() => setVersions(null)}>
