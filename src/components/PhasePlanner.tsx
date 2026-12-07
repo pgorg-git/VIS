@@ -153,7 +153,7 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
 
             {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
             <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={() => state === 'input' && run()}>
-              {state === 'loading' ? t('Wird berechnet…', 'Calculating…') : t('Berechnen', 'Calculate')}
+              {state === 'loading' ? <span className="text-shine on-chrome">{t('Wird berechnet…', 'Calculating…')}</span> : t('Berechnen', 'Calculate')}
             </Tap>
             {state === 'loading' && <AiWait text={t('Deine Daten werden ausgewertet…', 'Analysing your data…')} />}
           </>

@@ -1710,3 +1710,8 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .act-row { gap: 6px; padding: 0 0 0 2px; }
 .act-pick { flex: 1; min-width: 0; text-align: left; padding: 11px 0; font: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .act-own { padding: 11px 2px; }
+/* "something is happening": a light band runs over the text, left to right */
+.text-shine { --ts-a: var(--text-3); --ts-b: var(--text); background: linear-gradient(90deg, var(--ts-a) 0%, var(--ts-a) 38%, var(--ts-b) 50%, var(--ts-a) 62%, var(--ts-a) 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; animation: text-shine 1.7s linear infinite; }
+.text-shine.on-chrome { --ts-a: var(--on-chrome, #0a0a0a); --ts-b: rgba(128,128,128,.55); }
+@keyframes text-shine { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .text-shine { animation: none; color: inherit; -webkit-text-fill-color: currentColor; background: none; } }
