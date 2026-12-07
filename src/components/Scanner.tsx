@@ -10,6 +10,11 @@ import { openCamera, portraitStyle, releaseCamera as release, useDeviceTurn } fr
  * is loaded on demand so it doesn't weigh down the app start. Camera handling is
  * shared with the food photo page (../camera).
  */
+interface BarcodeDetectorCtor {
+  new (o: { formats: string[] }): { detect(src: HTMLVideoElement): Promise<{ rawValue: string }[]> }
+  getSupportedFormats(): Promise<string[]>
+}
+
 export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -57,6 +62,44 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
         const caps = (vt?.getCapabilities?.() ?? {}) as { torch?: boolean }
         const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
         setTorchAvail(!!caps.torch || ios)
+        // Android often reports the torch only once the camera is running
+        if (!caps.torch && !ios) {
+          setTimeout(() => {
+            if (cancelled || vt?.readyState !== 'live') return
+            if (((vt.getCapabilities?.() ?? {}) as { torch?: boolean }).torch) setTorchAvail(true)
+          }, 700)
+        }
+
+        // Chrome on Android has a built-in barcode reader: much faster and sharper than ZXing
+        const Native = (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector
+        const wanted = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
+        const formats = Native ? (await Native.getSupportedFormats().catch(() => [] as string[])).filter((f) => wanted.includes(f)) : []
+        if (Native && formats.length) {
+          const detector = new Native({ formats })
+          let stop = false
+          let timer = 0
+          stopDecoding = () => { stop = true; clearTimeout(timer) }
+          const scan = async () => {
+            if (stop || cancelled) return
+            try {
+              if (el.readyState >= 2) {
+                const found = await detector.detect(el)
+                const code = found.find((b) => /^\d{8,14}$/.test(b.rawValue))?.rawValue
+                if (code && !stop && !cancelled) {
+                  stop = true
+                  haptic(true)
+                  release(el)
+                  onCodeRef.current(code)
+                  return
+                }
+              }
+            } catch { /* frame not ready */ }
+            timer = window.setTimeout(scan, 90)
+          }
+          scan()
+          return
+        }
+
         const hints = new Map()
         hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E])
         const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 120 })
@@ -77,7 +120,7 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
         const name = (e as Error).name
         setErr(
           name === 'NotAllowedError'
-            ? t('Kein Kamerazugriff – in den iPhone-Einstellungen für diese App erlauben.', 'No camera access – allow it for this app in iPhone Settings.')
+            ? t('Kein Kamerazugriff – in den Einstellungen des Handys für VIS erlauben.', 'No camera access – allow it for VIS in your phone’s settings.')
             : t('Kamera bleibt schwarz – tippe auf „Neu starten“.', 'Camera stays black – tap “Restart”.'),
         )
       }
