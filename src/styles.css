@@ -1629,10 +1629,39 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 
 /* rep counter (phone on the weight stack) */
 .repsensor { height: 100%; min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px 8px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); text-align: center; }
-.repsensor.counting { border-color: rgba(143, 209, 158, .45); box-shadow: 0 0 22px rgba(143, 209, 158, .14) inset; }
+.repsensor.counted { border-color: rgba(143, 209, 158, .35); }
 .repsensor-ico { color: var(--text-2); }
 .repsensor-txt { font-size: 12.5px; line-height: 1.4; color: var(--text-2); }
-.repsensor-big { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em; animation: scan-check-pop .3s cubic-bezier(.2,1.4,.4,1); }
-.repsensor.counting .repsensor-big { color: var(--good); }
-.repsensor-dev { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--text-3); border-top: 1px dashed var(--line-strong); padding-top: 8px; margin-top: 2px; }
-.repsensor-dev .icon-btn { width: 28px; height: 28px; }
+.repsensor-big { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--good); animation: scan-check-pop .3s cubic-bezier(.2,1.4,.4,1); }
+
+/* the full-screen counting page */
+.repscreen { position: fixed; inset: 0; z-index: 80; color: #fff; overflow: hidden; background: radial-gradient(120% 70% at 50% 42%, #15201a 0%, #07090a 55%, #000 100%); animation: repscreen-in .22s ease-out; }
+.repscreen.counting { background: radial-gradient(120% 70% at 50% 42%, #18301f 0%, #07100a 55%, #000 100%); }
+@keyframes repscreen-in { from { opacity: 0; } to { opacity: 1; } }
+.repscreen-ex { position: absolute; top: calc(var(--safe-top) + 64px); left: 24px; right: 24px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.repscreen-ex b { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.repscreen-ex span { font-size: 14px; color: rgba(255,255,255,.62); }
+.repscreen-mid { position: absolute; left: 0; right: 0; top: 46%; transform: translateY(-50%); display: grid; place-items: center; }
+.repscreen-ring { position: relative; width: min(74vw, calc(var(--cam-h, 100vh) * .42), 340px); aspect-ratio: 1; display: grid; place-items: center; align-content: center; }
+.repscreen-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.repscreen-ring circle { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 3; }
+.repscreen.counting .repscreen-ring circle { stroke: rgba(143,209,158,.55); filter: drop-shadow(0 0 10px rgba(143,209,158,.35)); }
+.repscreen.done .repscreen-ring circle { stroke: rgba(255,255,255,.4); }
+.repscreen-num { font-size: clamp(96px, 34vw, 168px); font-weight: 800; line-height: 1; letter-spacing: -.04em; animation: scan-check-pop .32s cubic-bezier(.2,1.4,.4,1); }
+.repscreen.counting .repscreen-num { color: var(--good); text-shadow: 0 0 34px rgba(143,209,158,.35); }
+.repscreen-num.count { color: rgba(255,255,255,.9); }
+.repscreen-unit { margin-top: 6px; font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.repscreen-pulse { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--good); opacity: 0; animation: repscreen-pulse .7s ease-out; pointer-events: none; }
+@keyframes repscreen-pulse { from { transform: scale(1); opacity: .8; } to { transform: scale(1.22); opacity: 0; } }
+.repscreen-msg { margin: 0 36px; text-align: center; font-size: 16px; line-height: 1.5; color: rgba(255,255,255,.85); }
+.repscreen-hint { position: absolute; left: 28px; right: 28px; bottom: calc(var(--safe-bottom) + 172px); text-align: center; font-size: 13.5px; line-height: 1.45; color: rgba(255,255,255,.66); }
+.repscreen-bar { position: absolute; left: 22px; right: 22px; bottom: calc(var(--safe-bottom) + 28px); display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.repscreen-btn { align-self: center; min-width: 180px; height: 54px; border-radius: 27px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.1); color: #fff; font-size: 16px; font-weight: 700; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: opacity .2s; }
+.repscreen-btn:disabled { opacity: .35; }
+.repscreen-adjust { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.repscreen-adjust .foodcam-round { width: 52px; height: 52px; font-size: 24px; font-weight: 600; }
+.repscreen-again { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.22); background: transparent; color: rgba(255,255,255,.85); font-size: 14px; font-weight: 600; }
+.repscreen-dev { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.55); }
+.repscreen-dev button { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px dashed rgba(255,255,255,.35); background: transparent; color: #fff; font-size: 12px; }
+.repscreen-dev button:disabled { opacity: .5; }
+.repscreen-dev small { color: var(--danger); flex-basis: 100%; text-align: center; }
