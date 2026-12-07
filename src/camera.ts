@@ -22,14 +22,67 @@ export function releaseCamera(video?: HTMLVideoElement | null) {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+const android = () => /Android/i.test(navigator.userAgent)
+const PICK = 'vis.backCamera'
+type Caps = MediaTrackCapabilities & { torch?: boolean; focusMode?: string[] }
+
+/**
+ * Android phones (Samsung especially) have several back cameras, and "environment"
+ * often lands on the ultra-wide one: no autofocus up close (barcodes stay blurry) and
+ * no flashlight. Once the camera is allowed, the main one is picked – the back camera
+ * that has the torch, else the first one listed – and remembered on the device.
+ */
+async function mainBackCamera(current: MediaStreamTrack | undefined): Promise<string | null> {
+  try {
+    const saved = localStorage.getItem(PICK)
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId)
+    if (saved && devices.some((d) => d.deviceId === saved)) return saved
+    const back = devices.filter((d) => !/front|user|facing front/i.test(d.label))
+    if (back.length < 2) return null
+    // the current one already has a torch: that is the main camera
+    if ((current?.getCapabilities?.() as Caps | undefined)?.torch) {
+      const id = current?.getSettings().deviceId
+      if (id) localStorage.setItem(PICK, id)
+      return null
+    }
+    // "camera2 0, facing back" is the main camera on most Android phones
+    const byLabel = back.find((d) => /\b0\b.*back|back.*\b0\b/i.test(d.label))
+    const id = (byLabel ?? back[0]).deviceId
+    localStorage.setItem(PICK, id)
+    return id
+  } catch {
+    return null
+  }
+}
+
+async function getStream(hi: boolean, deviceId?: string) {
+  return navigator.mediaDevices.getUserMedia({
+    video: {
+      ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } }),
+      width: { ideal: hi ? 1920 : 1280 },
+      height: { ideal: hi ? 1080 : 720 },
+    },
+    audio: false,
+  })
+}
+
 export async function openCamera(video: HTMLVideoElement, hi = false): Promise<MediaStream> {
   for (let attempt = 0; attempt < 3; attempt++) {
     releaseCamera(video)
     if (attempt) await wait(350)
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: hi ? 1920 : 1280 }, height: { ideal: hi ? 1080 : 720 } },
-      audio: false,
-    })
+    let stream = await getStream(hi, attempt === 0 && android() ? localStorage.getItem(PICK) ?? undefined : undefined)
+      .catch(() => getStream(hi))
+    if (android()) {
+      const better = await mainBackCamera(stream.getVideoTracks()[0])
+      if (better && better !== stream.getVideoTracks()[0]?.getSettings().deviceId) {
+        stream.getTracks().forEach((t) => t.stop())
+        stream = await getStream(hi, better).catch(() => getStream(hi))
+      }
+      // sharp up close: continuous autofocus where the camera offers it
+      const tr = stream.getVideoTracks()[0]
+      const caps = (tr?.getCapabilities?.() ?? {}) as Caps
+      if (caps.focusMode?.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
+    }
     live = stream
     video.srcObject = stream
     await video.play().catch(() => {})
