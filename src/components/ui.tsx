@@ -254,7 +254,7 @@ export function AiWait({ text, rows = 3 }: { text: string; rows?: number }) {
           <i style={{ width: `${[62, 48, 70, 54][i % 4]}%` }} /><i className="sm" />
         </div>
       ))}
-      <div className="ai-sk-txt">{text}</div>
+      <div className="ai-sk-txt"><span className="text-shine">{text}</span></div>
     </div>
   )
 }
