@@ -1,10 +1,10 @@
 import { t as tr } from '../i18n'
 import { CheckinRow } from '../components/Checkin'
 import { weightTrend } from '../checkin'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LineChart, type Band } from '../components/charts'
 import { Icon, Sheet, Wheel } from '../components/ui'
-import { dateLabel, fmtInt, fmtKg, shortDate, today, uid } from '../lib'
+import { dateLabel, fmtInt, fmtKg, haptic, shortDate, today, uid } from '../lib'
 import { useNav } from '../nav'
 import { CurrentPhaseScore, usePhaseScores } from '../components/PhaseScores'
 import { FreeHint, requireAi } from '../components/AiCredit'
@@ -33,6 +33,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
   const { weights, phases } = store
   const [range, setRange] = useState(99999)
   const [addW, setAddW] = useState(false)
+  const [swipedW, setSwipedW] = useState<string | null>(null)
   const [editPhase, setEditPhase] = useState<Phase | null>(null)
   const [planning, setPlanning] = useState(false)
 
@@ -200,12 +201,19 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
       </button>
 
       <div className="section-title"><h2>{tr('Einträge', 'Entries')}</h2></div>
+      {/* swipe an entry to the right: "Löschen" appears on the left */}
       <div className="card" style={{ padding: '4px 14px' }}>
         {[...weights].reverse().slice(0, 15).map((w) => (
-          <div className="list-row" key={w.date}>
+          <SwipeDelete key={w.date} open={swipedW === w.date} onSwipe={(o) => setSwipedW(o ? w.date : null)}
+            onDelete={() => {
+              haptic(true)
+              setSwipedW(null)
+              store.deleteWeight(w.date)
+              window.dispatchEvent(new CustomEvent('vis-toast', { detail: tr(`Gewicht vom ${dateLabel(w.date)} gelöscht`, `Weight of ${dateLabel(w.date)} deleted`) }))
+            }}>
             <div className="grow">{dateLabel(w.date)}{w.source && w.source !== 'app' &&<span className="faint" style={{ fontSize: 12 }}> · {tr('importiert', 'imported')}</span>}</div>
             <span className="num" style={{ fontWeight: 600 }}>{fmtKg(w.kg)} kg</span>
-          </div>
+          </SwipeDelete>
         ))}
       </div>
 
@@ -286,5 +294,52 @@ function PhaseSheet({ phase, isNew, onClose }: { phase: Phase; isNew: boolean; o
       <button className="btn btn-chrome btn-block" style={{ marginTop: 18 }} onClick={save}>{tr('Speichern', 'Save')}</button>
       {!isNew && <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => { store.deletePhase(p.id); onClose() }}>{tr('Phase löschen', 'Delete phase')}</button>}
     </Sheet>
+  )
+}
+
+const DEL_W = 86
+/** A list row that slides to the right to show a red "Löschen" button on its left. */
+function SwipeDelete({ open, onSwipe, onDelete, children }: { open: boolean; onSwipe: (open: boolean) => void; onDelete: () => void; children: ReactNode }) {
+  const [dx, setDx] = useState<number | null>(null)
+  const drag = useRef<{ x: number; y: number; dir: 'h' | 'v' | null; moved: boolean } | null>(null)
+  const x = dx ?? (open ? DEL_W : 0)
+  return (
+    <div className="swipe-del">
+      <button className="swipe-del-btn" onClick={onDelete} tabIndex={open ? 0 : -1} style={{ opacity: Math.min(1, x / (DEL_W * 0.6)) }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>{tr('Löschen', 'Delete')}
+      </button>
+      <div
+        className="list-row swipe-del-row"
+        style={{ transform: x ? `translateX(${x}px)` : undefined, transition: dx == null ? 'transform .22s cubic-bezier(.2,.9,.3,1)' : 'none' }}
+        onPointerDown={(ev) => { drag.current = { x: ev.clientX, y: ev.clientY, dir: null, moved: false } }}
+        onPointerMove={(ev) => {
+          const d = drag.current
+          if (!d) return
+          const mx = ev.clientX - d.x, my = ev.clientY - d.y
+          if (!d.dir) {
+            if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) { d.dir = 'h'; ev.currentTarget.setPointerCapture(ev.pointerId) }
+            else if (Math.abs(my) > 8) d.dir = 'v'
+          }
+          if (d.dir === 'h') { d.moved = true; setDx(Math.max(0, Math.min(DEL_W + 24, (open ? DEL_W : 0) + mx))) }
+        }}
+        onPointerUp={() => {
+          const d = drag.current
+          if (d?.dir === 'h' && dx != null) {
+            const o = dx > DEL_W / 2
+            if (o !== open) haptic()
+            onSwipe(o)
+          }
+          setDx(null)
+        }}
+        onPointerCancel={() => { drag.current = null; setDx(null) }}
+        onClick={() => {
+          const moved = drag.current?.moved
+          drag.current = null
+          if (!moved && open) onSwipe(false)
+        }}
+      >
+        {children}
+      </div>
+    </div>
   )
 }

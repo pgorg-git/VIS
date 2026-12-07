@@ -1715,3 +1715,10 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .text-shine.on-chrome { --ts-a: var(--on-chrome, #0a0a0a); --ts-b: rgba(128,128,128,.55); }
 @keyframes text-shine { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) { .text-shine { animation: none; color: inherit; -webkit-text-fill-color: currentColor; background: none; } }
+
+/* swipe right to delete (weight entries) */
+.swipe-del { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.swipe-del:last-child { border-bottom: 0; }
+.swipe-del-row { position: relative; z-index: 1; border-bottom: 0; background: var(--surface); touch-action: pan-y; }
+.swipe-del-btn { position: absolute; left: 0; top: 6px; bottom: 6px; width: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; }
+.swipe-del-btn svg { width: 18px; height: 18px; }
