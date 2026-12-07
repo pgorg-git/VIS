@@ -193,7 +193,10 @@ export function Coach({ onClose }: { onClose: () => void }) {
         <div ref={end} />
       </div>
       <form className="coach-input" onSubmit={(e) => { e.preventDefault(); send() }}>
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Nachricht an den Coach', 'Message the coach')} />
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)}
+          // keyboard up: keep the latest messages in view above the box
+          onFocus={() => setTimeout(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 400)}
+          placeholder={t('Nachricht an den Coach', 'Message the coach')} />
         <button className="coach-send" type="submit" disabled={!text.trim() || busy} aria-label={t('Senden', 'Send')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
