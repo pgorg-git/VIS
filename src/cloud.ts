@@ -4,8 +4,12 @@ import type { Snapshot } from './db'
 
 /**
  * Cloud backup: every change uploads a full snapshot as a new row in `backups`
- * (the database keeps the 2 newest plus one per day – 1, 3 or 14 days by plan, migration 0016). Row level security limits every
+ * (the database keeps the 2 newest plus one per day – 1, 3 or 14 days by plan, migration 0016;
+ * after 30 days without an upload only the newest, migration 0017). Row level security limits every
  * user to their own rows, so the public publishable key is safe to ship.
+ *
+ * Snapshots are gzipped before upload (column `gz`, lossless, ~10× smaller than the JSON);
+ * older rows and devices without CompressionStream use the plain `data` column. Both are read.
  */
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined
@@ -64,6 +68,24 @@ export async function newerBackup(): Promise<{ id: number; created_at: string; d
   return { ...top, data: await fetchBackup(top.id) }
 }
 
+// gzip in the browser: CompressionStream (iOS 16.4+, Android Chrome 80+)
+const canGzip = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined'
+
+async function gzipHex(s: string): Promise<string> {
+  const buf = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+  let hex = '\\x'
+  for (let i = 0; i < buf.length; i++) hex += (buf[i] < 16 ? '0' : '') + buf[i].toString(16)
+  return hex
+}
+
+async function gunzipHex(hex: string): Promise<string> {
+  if (typeof DecompressionStream === 'undefined') throw new Error(t('Dieses Backup braucht eine neuere iOS-Version zum Laden.', 'This backup needs a newer iOS version to load.'))
+  const h = hex.startsWith('\\x') ? hex.slice(2) : hex
+  const buf = new Uint8Array(h.length / 2)
+  for (let i = 0; i < buf.length; i++) buf[i] = parseInt(h.substr(i * 2, 2), 16)
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+}
+
 function hash(s: string) {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
@@ -102,9 +124,12 @@ export async function listBackups(): Promise<BackupMeta[]> {
 }
 
 export async function fetchBackup(id: number): Promise<Snapshot> {
-  const { data, error } = await supabase!.from('backups').select('data').eq('id', id).single()
+  const { data, error } = await supabase!.from('backups').select('data, gz').eq('id', id).single()
   if (error) throw new Error(error.message)
-  return data.data as Snapshot
+  const row = data as { data: Snapshot | null; gz: string | null }
+  if (row.gz) return JSON.parse(await gunzipHex(row.gz)) as Snapshot
+  if (!row.data) throw new Error(t('Backup ist leer', 'Backup is empty'))
+  return row.data
 }
 
 /** Uploads unless identical to the last upload. Returns true if a row was written. */
@@ -116,7 +141,12 @@ export async function upload(snap: Snapshot, force = false): Promise<boolean> {
   const h = hash(json)
   if (!force && LS.get('vis.lastHash') === h) return false
   const workouts = snap.workouts.filter((w) => w.status === 'done').length
-  const { data, error } = await supabase.from('backups').insert({ data: snap, workouts }).select('id, created_at').single()
+  // packed when the device can (the original string, so restoring gives back exactly this snapshot)
+  let row: { data?: Snapshot; gz?: string; workouts: number } = { data: snap, workouts }
+  if (canGzip) {
+    try { row = { gz: await gzipHex(json), workouts } } catch { /* keep plain */ }
+  }
+  const { data, error } = await supabase.from('backups').insert(row).select('id, created_at').single()
   if (error) throw new Error(error.message)
   LS.set('vis.lastHash', h)
   LS.set('vis.lastSync', data?.created_at ?? new Date().toISOString())
