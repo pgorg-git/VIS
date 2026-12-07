@@ -11,7 +11,7 @@ import { FreeHint, requireAi } from '../components/AiCredit'
 import { MuscleMap } from '../components/MuscleMap'
 import { PhasePlanner } from '../components/PhasePlanner'
 import { useStore } from '../store'
-import { calorieSteps, type Phase, type PhaseType } from '../types'
+import { calorieSteps, type Phase, type PhaseType, type WeightEntry } from '../types'
 import { phaseName } from './Home'
 
 const KG = Array.from({ length: 1201 }, (_, i) => Math.round((40 + i / 10) * 10) / 10)
@@ -34,6 +34,8 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
   const [range, setRange] = useState(99999)
   const [addW, setAddW] = useState(false)
   const [swipedW, setSwipedW] = useState<string | null>(null)
+  // the last deleted weight, for "Rückgängig" (n restarts the timer for a second delete)
+  const [undoW, setUndoW] = useState<{ w: WeightEntry; n: number } | null>(null)
   const [editPhase, setEditPhase] = useState<Phase | null>(null)
   const [planning, setPlanning] = useState(false)
 
@@ -209,7 +211,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
               haptic(true)
               setSwipedW(null)
               store.deleteWeight(w.date)
-              window.dispatchEvent(new CustomEvent('vis-toast', { detail: tr(`Gewicht vom ${dateLabel(w.date)} gelöscht`, `Weight of ${dateLabel(w.date)} deleted`) }))
+              setUndoW({ w, n: (undoW?.n ?? 0) + 1 })
             }}>
             <div className="grow">{dateLabel(w.date)}{w.source && w.source !== 'app' &&<span className="faint" style={{ fontSize: 12 }}> · {tr('importiert', 'imported')}</span>}</div>
             <span className="num" style={{ fontWeight: 600 }}>{fmtKg(w.kg)} kg</span>
@@ -217,6 +219,10 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
         ))}
       </div>
 
+      {undoW && (
+        <UndoToast key={undoW.n} text={tr(`Gewicht vom ${shortDate(undoW.w.date)} gelöscht`, `Weight of ${shortDate(undoW.w.date)} deleted`)}
+          onUndo={() => { haptic(); store.saveWeight(undoW.w); setUndoW(null) }} onDone={() => setUndoW(null)} />
+      )}
       {addW && <WeightSheet initial={last?.kg ?? 80} onClose={() => setAddW(false)} onSave={(kg, date) => { store.saveWeight({ date, kg, source: 'app' }); setAddW(false) }} />}
       {planning && (
         <PhasePlanner
@@ -340,6 +346,22 @@ function SwipeDelete({ open, onSwipe, onDelete, children }: { open: boolean; onS
       >
         {children}
       </div>
+    </div>
+  )
+}
+
+/** "… gelöscht · Rückgängig" at the top for 5 s */
+function UndoToast({ text, onUndo, onDone }: { text: string; onUndo: () => void; onDone: () => void }) {
+  const done = useRef(onDone)
+  done.current = onDone
+  useEffect(() => {
+    const t = setTimeout(() => done.current(), 5000)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <div className="toast toast-undo" role="status">
+      <span>{text}</span>
+      <button onClick={onUndo}>{tr('Rückgängig', 'Undo')}</button>
     </div>
   )
 }
