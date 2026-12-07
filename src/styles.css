@@ -333,6 +333,8 @@ label.wheel-item { display: grid; }
   transition: bottom .22s cubic-bezier(.2,.9,.3,1), max-height .22s;
 }
 /* keyboard open: the sheet sits on top of it instead of underneath */
+/* …and the bottom safe area is under the keyboard, so no extra space for it */
+.kb-open { --safe-bottom: 0px; }
 .kb-open .sheet { bottom: var(--kb); max-height: calc(100% - var(--kb) - var(--safe-top) - 12px); padding-bottom: 14px; }
 .kb-open .screen { padding-bottom: calc(var(--kb) + 40px); }
 .sheet > * { max-width: 100%; }
@@ -1582,6 +1584,10 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .foodcam-golabel { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.9); }
 .foodcam-panel { position: absolute; left: 16px; right: 16px; bottom: max(calc(var(--safe-bottom) + 140px), calc(var(--kb, 0px) + 12px)); transition: bottom .25s cubic-bezier(.2,.9,.3,1); z-index: 3; padding: 4px 16px 16px; border-radius: 22px; background: rgba(12,14,13,.72); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: foodcam-up .28s cubic-bezier(.2,.9,.3,1); }
 .foodcam-panel .lbl { color: rgba(255,255,255,.75); }
+/* the camera page stays dark in light mode too: its fields keep dark glass and white text */
+.foodcam-panel .input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: #fff; caret-color: #fff; }
+.foodcam-panel .input::placeholder { color: rgba(255,255,255,.45); }
+.foodcam-panel .input:focus { border-color: rgba(255,255,255,.5); }
 /* keyboard open: the panel sits right on it, shutter + hint are hidden behind it anyway */
 .foodcam.kb .foodcam-bar, .foodcam.kb .foodcam-golabel { opacity: 0; pointer-events: none; }
 .foodcam-panel .muted { color: rgba(255,255,255,.7); }

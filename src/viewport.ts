@@ -8,6 +8,13 @@
  * Instead of letting iOS shove the page around, the keyboard height is exposed
  * as --kb: sheets sit on top of the keyboard, and a focused field is scrolled
  * into the visible part of its own scroll container.
+ *
+ * Android (the app, some browsers) shrinks the whole page above the keyboard
+ * instead: there is no overlap to measure, but the keyboard is open all the same –
+ * that's noticed by the page having become much shorter while a field is focused.
+ * Either way "kb-open" is set, which also drops the bottom safe area (the keyboard
+ * covers the navigation bar / home indicator) – otherwise its ~1 cm stayed as a gap
+ * between the keyboard and a sheet.
  */
 const isField = (el: Element | null): el is HTMLElement =>
   !!el &&
@@ -36,6 +43,7 @@ export function installViewportFix() {
   const vv = window.visualViewport
   const root = document.documentElement
   let kb = 0
+  let fullH = 0 // page height without a keyboard (for the "page shrank" check)
 
   const pin = () => {
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0)
@@ -56,8 +64,11 @@ export function installViewportFix() {
   const update = () => {
     const h = vv ? Math.round(window.innerHeight - vv.height) : 0
     kb = Math.max(h > 80 ? h : 0, nativeKb > 80 ? nativeKb : 0)
+    const typing = isField(document.activeElement)
+    if (!typing || window.innerHeight > fullH) fullH = window.innerHeight
+    const shrunk = typing && fullH - window.innerHeight > 120
     root.style.setProperty('--kb', kb + 'px')
-    root.classList.toggle('kb-open', kb > 0)
+    root.classList.toggle('kb-open', kb > 0 || shrunk)
     pin()
     if (kb) window.setTimeout(reveal, 60)
   }
@@ -80,6 +91,7 @@ export function installViewportFix() {
   // coming back from the lock screen / app switcher
   document.addEventListener('visibilitychange', () => { if (!document.hidden) update() })
   window.addEventListener('pageshow', update)
-  window.addEventListener('orientationchange', () => window.setTimeout(update, 300))
+  window.addEventListener('resize', update)
+  window.addEventListener('orientationchange', () => window.setTimeout(() => { fullH = 0; update() }, 300))
   update()
 }
