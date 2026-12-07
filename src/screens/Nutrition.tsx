@@ -1228,10 +1228,17 @@ function CustomFoodSheet({ initial, edit, onClose, onSave }: {
       <input className="input" value={v.brand} onChange={set('brand')} />
       <label className="lbl">{tr('Pro 100 g', 'Per 100 g')}</label>
       <div className="grid-2">
-        <input className="input num" inputMode="decimal" placeholder="kcal" value={v.kcal} onChange={set('kcal')} />
-        <input className="input num" inputMode="decimal" placeholder={tr('Eiweiß g', 'Protein g')} value={v.p} onChange={set('p')} />
-        <input className="input num" inputMode="decimal" placeholder={tr('Kohlenhydrate g', 'Carbs g')} value={v.c} onChange={set('c')} />
-        <input className="input num" inputMode="decimal" placeholder={tr('Fett g', 'Fat g')} value={v.f} onChange={set('f')} />
+        {([
+          ['kcal', tr('Kalorien', 'Calories'), 'kcal', '0'],
+          ['p', tr('Eiweiß', 'Protein'), 'g', '0'],
+          ['c', tr('Kohlenhydrate', 'Carbs'), 'g', '0'],
+          ['f', tr('Fett', 'Fat'), 'g', '0'],
+        ] as const).map(([k, name, unit, ph]) => (
+          <label key={k} className="nut-field">
+            <span className="nut-field-name">{name}<i> · {unit}</i></span>
+            <input className="input num" inputMode="decimal" placeholder={ph} value={v[k]} onChange={set(k)} />
+          </label>
+        ))}
       </div>
       <label className="lbl">{tr('Portion in g (optional)', 'Serving in g (optional)')}</label>
       <input className="input num" inputMode="decimal" value={v.serving} onChange={set('serving')} placeholder={tr('z. B. 45', 'e.g. 45')} />
