@@ -24,7 +24,7 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return
 export function MealSuggest({ left, onClose, onAdd }: {
   left: { kcal: number | null; p: number; c: number | null; f: number | null }
   onClose: () => void
-  onAdd: (items: PhotoItem[]) => void
+  onAdd: (items: PhotoItem[], dish?: string) => void
 }) {
   const { foodLog, recipes, foods } = useStore()
   const { credit } = useCredit()
@@ -151,7 +151,7 @@ export function MealSuggest({ left, onClose, onAdd }: {
                 {o.items.map((it) => `${it.food.name} ${fmtInt(it.grams)} g`).join(' · ')}
               </div>
               <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>{o.why}</div>
-              <Tap className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => onAdd(o.items)}>{t('Eintragen', 'Add')}</Tap>
+              <Tap className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => onAdd(o.items, o.title)}>{t('Eintragen', 'Add')}</Tap>
             </div>
           ))}
           <button className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={ask}>{t('Andere Vorschläge', 'Other suggestions')}</button>

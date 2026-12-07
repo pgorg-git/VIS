@@ -26,7 +26,7 @@ type Source = { kind: 'photo'; file: File; note?: string; grams?: number; auto?:
 
 interface AiItem { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; ref?: string }
 
-export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose: () => void; onAdd: (items: PhotoItem[]) => void }) {
+export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose: () => void; onAdd: (items: PhotoItem[], dish?: string) => void }) {
   const photo = source.kind === 'photo' ? source.file : null
   // the first URL is made right away, so the photo is there in the very first frame (no black flash
   // between the camera page and this one); the effect owns the one used from then on
@@ -43,6 +43,7 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
   const [err, setErr] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [comment, setComment] = useState('')
+  const [dish, setDish] = useState('')
   const { credit } = useCredit()
 
   const toRows = (items: AiItem[]): Row[] => {
@@ -78,6 +79,7 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
       if (!list.length) throw new Error(data?.comment || t('Kein Essen erkannt.', 'No food recognised.'))
       setRows(list)
       setComment(data?.comment ?? '')
+      setDish(typeof data?.dish === 'string' ? data.dish.trim().slice(0, 60) : '')
       setState('result')
       haptic(true)
     } catch (e) {
@@ -105,7 +107,7 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
         id: 'ai-' + uid(), name: r.name, source: 'custom',
         kcal: r.per.kcal * 100, p: r.per.p * 100, c: r.per.c * 100, f: r.per.f * 100,
       },
-    })))
+    })), dish || undefined)
   }
 
   // photo from the camera page: stays full-screen under a blur, everything happens on top of it

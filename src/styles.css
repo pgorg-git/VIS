@@ -1697,3 +1697,16 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .act-head .grow, .act-row .grow, .act-kcal .grow { flex: 1; min-width: 0; }
 .act-start .btn { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 .card > .act-entry:first-child { border-top: 0; }
+/* one dish logged with AI (several parts): a quiet header and a thin line on the left */
+.nut-group { border-top: 1px solid var(--line); padding: 2px 0 6px; }
+.card > .nut-group:first-child, .nut-meal-head + .nut-group { border-top: 0; }
+.nut-group-head { display: flex; align-items: center; gap: 8px; padding: 9px 0 1px; font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: .02em; }
+.nut-group-head .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nut-group { position: relative; }
+.nut-group::before { content: ''; position: absolute; left: 1px; top: 34px; bottom: 14px; width: 2px; border-radius: 1px; background: var(--line-strong); }
+.nut-group > :not(.nut-group-head) { margin-left: 12px; }
+.nut-group > .nut-group-head + * { border-top: 0; }
+/* favourite sports: heart on each row, favourites stay on top */
+.act-row { gap: 6px; padding: 0 0 0 2px; }
+.act-pick { flex: 1; min-width: 0; text-align: left; padding: 11px 0; font: inherit; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-own { padding: 11px 2px; }

@@ -57,9 +57,10 @@ const TEXT_SCHEMA = {
         additionalProperties: false,
       },
     },
+    dish: { type: 'string', description: 'Kurzer Name des ganzen Gerichts in der Sprache der App, z. B. "Spaghetti Bolognese" oder "Frühstück mit Ei"; bei nur einem Bestandteil dessen Name' },
     comment: { type: 'string', description: 'Ein kurzer Satz, was unsicher ist (oder leer)' },
   },
-  required: ['items', 'comment'],
+  required: ['items', 'dish', 'comment'],
   additionalProperties: false,
 }
 
@@ -305,9 +306,10 @@ const SCHEMA = {
         additionalProperties: false,
       },
     },
+    dish: { type: 'string', description: 'Kurzer Name des ganzen Gerichts in der Sprache der App, z. B. "Spaghetti Bolognese" oder "Frühstück mit Ei"; bei nur einem Bestandteil dessen Name' },
     comment: { type: 'string', description: 'Ein kurzer Satz, was unsicher ist (oder leer)' },
   },
-  required: ['items', 'comment'],
+  required: ['items', 'dish', 'comment'],
   additionalProperties: false,
 }
 
