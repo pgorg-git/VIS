@@ -14,6 +14,7 @@ import { Sheet, Tap, Wheel } from './ui'
 const MINUTES = Array.from({ length: 72 }, (_, i) => (i + 1) * 5) // 5 min – 6 h
 const dayBefore = (d: string) => localIso(new Date(new Date(d + 'T12:00:00').getTime() - 864e5)).slice(0, 10)
 const sportName = (s: Sport) => t(s.de, s.en)
+const favKey = (sport: string, name: string) => sport + '|' + name
 
 export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
   /** edit this one; without it a new one is logged */
@@ -34,24 +35,45 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
   const estimate = pick ? estimateKcal(pick.sport, minutes, intensity, kg) : 0
   const kcal = own != null ? Math.max(0, Math.round(Number(own.replace(',', '.')) || 0)) : estimate
 
-  // the last different sports first (own ones included), then the full list
+  // favourites (heart) always on top, then the last different sports (own ones included), then all
+  const favs = useMemo(() => store.settings.favSports ?? [], [store.settings.favSports])
+  const favSet = useMemo(() => new Set(favs), [favs])
+  const toggleFav = (sport: string, name: string) => {
+    haptic()
+    const k = favKey(sport, name)
+    store.saveSettings({ ...store.settings, favSports: favSet.has(k) ? favs.filter((x) => x !== k) : [...favs, k] })
+  }
   const recent = useMemo(() => {
-    const seen = new Set<string>()
+    const seen = new Set<string>(favs)
     const out: { sport: string; name: string }[] = []
     for (const a of [...store.activities].reverse()) {
-      const k = a.sport + '|' + a.name
+      const k = favKey(a.sport, a.name)
       if (seen.has(k)) continue
       seen.add(k)
       out.push({ sport: a.sport, name: a.name })
       if (out.length >= 5) break
     }
     return out
-  }, [store.activities])
+  }, [store.activities, favs])
   const qq = q.trim().toLowerCase()
   const list = SPORTS.filter((s) => !qq || s.de.toLowerCase().includes(qq) || s.en.toLowerCase().includes(qq))
     .sort((x, y) => sportName(x).localeCompare(sportName(y)))
 
   const choose = (sport: string, name: string) => { haptic(); setPick({ sport, name }); setQ('') }
+  const row = (pre: string, sport: string, name: string) => {
+    const on = favSet.has(favKey(sport, name))
+    return (
+      <div key={pre + sport + '|' + name} className="act-row">
+        <button className="act-pick" onClick={() => choose(sport, name)}>{name}</button>
+        <button className={'nut-heart' + (on ? ' on' : '')} onClick={() => toggleFav(sport, name)}
+          aria-label={on ? t('Aus Favoriten entfernen', 'Remove from favourites') : t('Zu Favoriten', 'Add to favourites')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z" />
+          </svg>
+        </button>
+      </div>
+    )
+  }
 
   const save = () => {
     if (!pick) return
@@ -81,24 +103,22 @@ export function ActivitySheet({ initial, date: forDate, onClose, onSaved }: {
         <h3>{t('Aktivität eintragen', 'Log an activity')}</h3>
         <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Sportart suchen oder eigene eingeben', 'Search a sport or type your own')} />
         <div className="act-list">
+          {!qq && favs.length > 0 && (
+            <>
+              <div className="eyebrow act-cap">{t('Favoriten', 'Favourites')}</div>
+              {favs.map((k) => { const [sport, ...n] = k.split('|'); return row('f', sport, n.join('|')) })}
+            </>
+          )}
           {!qq && recent.length > 0 && (
             <>
               <div className="eyebrow act-cap">{t('Zuletzt', 'Recent')}</div>
-              {recent.map((r) => (
-                <button key={'r' + r.sport + r.name} className="act-row" onClick={() => choose(r.sport, r.name)}>
-                  <span className="grow">{r.name}</span>
-                </button>
-              ))}
-              <div className="eyebrow act-cap">{t('Alle', 'All')}</div>
+              {recent.map((r) => row('r', r.sport, r.name))}
             </>
           )}
-          {list.map((s) => (
-            <button key={s.key} className="act-row" onClick={() => choose(s.key, sportName(s))}>
-              <span className="grow">{sportName(s)}</span>
-            </button>
-          ))}
+          {!qq && (favs.length > 0 || recent.length > 0) && <div className="eyebrow act-cap">{t('Alle', 'All')}</div>}
+          {list.map((s) => row('a', s.key, sportName(s)))}
           {qq && !SPORTS.some((s) => s.de.toLowerCase() === qq || s.en.toLowerCase() === qq) && (
-            <button className="act-row" onClick={() => choose('custom', q.trim())}>
+            <button className="act-row act-own" onClick={() => choose('custom', q.trim())}>
               <span className="grow">„{q.trim()}“ <span className="faint">{t('als eigene Sportart', 'as your own sport')}</span></span>
             </button>
           )}

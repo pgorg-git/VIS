@@ -117,6 +117,8 @@ export interface Settings {
   appIcon?: import('./appIcons').AppIconId
   /** favourite foods / recipes (food id or recipe id), marked with the heart in the food search */
   favFoods?: string[]
+  /** favourite sports ("sport|name"), always on top when logging an activity */
+  favSports?: string[]
   /** split the food diary into breakfast / lunch / dinner / snacks */
   mealSections?: boolean
   /** order of the workout templates (ids): the training page shows the next one in this rhythm */
@@ -209,4 +211,6 @@ export interface FoodEntry {
   at: string // ISO local, when it was logged
   /** several portions: n × g (grams = n · g); suggested again next time */
   portion?: { g: number; n: number }
+  /** logged together as one dish (AI photo / text, meal idea): shown grouped */
+  group?: { id: string; name: string }
 }

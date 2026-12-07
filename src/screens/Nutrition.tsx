@@ -3,7 +3,7 @@ import { CheckinNudge } from '../components/Checkin'
 import { ActivityRow, ActivitySheet } from '../components/ActivitySheet'
 import { sportBonus } from '../activities'
 import { overrideKcal, sendCorrection, withOverride } from '../foodCorrections'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Num, useTween } from '../anim'
 import { FreeHint, requireAi } from '../components/AiCredit'
@@ -84,6 +84,26 @@ export function Nutrition() {
     <EntryRow key={e.id} e={e} onOpen={() => setEditing(e)} open={swiped === e.id}
       onSwipe={(o) => setSwiped(o ? e.id : null)} onMore={() => { haptic(); setMenu(e) }} />
   )
+  /** entries of one dish (same group, next to each other) under a quiet header */
+  const rows = <T,>(list: T[], entry: (x: T) => FoodEntry | null, render: (x: T) => ReactNode): ReactNode[] => {
+    const out: ReactNode[] = []
+    for (let i = 0; i < list.length;) {
+      const g = entry(list[i])?.group
+      let j = i + 1
+      if (g) while (j < list.length && entry(list[j])?.group?.id === g.id) j++
+      if (!g || j - i < 2) { out.push(render(list[i])); i++; continue }
+      const part = list.slice(i, j).reverse() // the list runs newest first; a dish keeps its own order
+      const kcal = part.reduce((n, x) => n + (entry(x)?.kcal ?? 0), 0)
+      out.push(
+        <div key={'g' + g.id} className="nut-group">
+          <div className="nut-group-head"><span className="grow">{g.name}</span><span className="num">{fmtInt(kcal)} kcal</span></div>
+          {part.map(render)}
+        </div>,
+      )
+      i = j
+    }
+    return out
+  }
   const [photo, setPhoto] = useState<{ file: File; note: string; grams?: number } | null>(null)
   const [cam, setCam] = useState(false)
   const [suggest, setSuggest] = useState(false)
@@ -140,12 +160,15 @@ export function Nutrition() {
     }
   }, [])
 
-  const saveItems = (items: PhotoItem[]) => {
+  const saveItems = (items: PhotoItem[], dish?: string) => {
     const at = localIso()
+    // several parts of one dish stay together in the log
+    const group = items.length > 1 ? { id: uid(), name: dish?.trim() || items.slice(0, 2).map((i) => i.food.name).join(', ') + (items.length > 2 ? ` +${items.length - 2}` : '') } : undefined
     for (const it of items) {
       store.saveFoodEntry({
         id: uid(), date, meal: mealOf(), name: it.food.name, grams: it.grams, ...forGrams(it.food, it.grams), at,
         ref: it.recipeId ? { kind: 'recipe', id: it.recipeId } : { kind: 'food', food: it.food },
+        ...(group ? { group } : {}),
       })
     }
     setAdded((n) => n + 1)
@@ -214,7 +237,7 @@ export function Nutrition() {
                 <span className="faint num">{items.length ? `${fmtInt(kcal)} kcal` : ''}</span>
                 <button className="nut-meal-add" onClick={() => { haptic(); setAddMeal(m.id); setAdding('search') }} aria-label={tr(`${m.label} hinzufügen`, `Add to ${m.label}`)}><Icon.plus /></button>
               </div>
-              {items.map(row)}
+              {rows(items, (e) => e, row)}
             </div>
           )
         }).concat(acts.length ? [
@@ -228,7 +251,7 @@ export function Nutrition() {
         ] : [])
       ) : mixed.length > 0 && (
         <div className="card" style={{ padding: '2px 14px', marginTop: 12 }}>
-          {mixed.map(({ e, a }) => e ? row(e) : a && <ActivityRow key={a.id} a={a} onOpen={() => setActEdit(a)} />)}
+          {rows(mixed, (x) => x.e, ({ e, a }) => e ? row(e) : a && <ActivityRow key={a.id} a={a} onOpen={() => setActEdit(a)} />)}
         </div>
       )}
       {actEdit && <ActivitySheet initial={actEdit} onClose={() => setActEdit(null)} />}
@@ -238,7 +261,7 @@ export function Nutrition() {
           title={tr('Hinzufügen', 'Add')}
           startScan={adding === 'scan'}
           onClose={() => { setAdding(null); setAddMeal(null) }}
-          onPickMany={(items) => { saveItems(items); setAdding(null); setAddMeal(null) }}
+          onPickMany={(items, dish) => { saveItems(items, dish); setAdding(null); setAddMeal(null) }}
           onPick={(p, grams, portion) => {
             const m = forGrams(pickFood(p), grams)
             store.saveFoodEntry({
@@ -258,7 +281,7 @@ export function Nutrition() {
         <FoodPhoto
           source={{ kind: 'photo', file: photo.file, note: photo.note, grams: photo.grams, auto: true }}
           onClose={() => setPhoto(null)}
-          onAdd={(items) => { saveItems(items); setPhoto(null) }}
+          onAdd={(items, dish) => { saveItems(items, dish); setPhoto(null) }}
         />
       )}
       {suggest && (
@@ -270,7 +293,7 @@ export function Nutrition() {
             f: target.f == null ? null : target.f - total.f,
           }}
           onClose={() => setSuggest(false)}
-          onAdd={(items) => { saveItems(items); setSuggest(false) }}
+          onAdd={(items, dish) => { saveItems(items, dish); setSuggest(false) }}
         />
       )}
       {editing && <EntrySheet entry={editing} onClose={() => setEditing(null)} />}
@@ -512,7 +535,7 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
   title: string
   onPick: (p: Pick, grams: number, portion?: { g: number; n: number }) => void
   /** several foods at once (AI text entry); the AI row only shows when set */
-  onPickMany?: (items: PhotoItem[]) => void
+  onPickMany?: (items: PhotoItem[], dish?: string) => void
   onClose: () => void
   noRecipes?: boolean
   /** open straight into the camera (scan button) */
@@ -755,7 +778,7 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
         <FoodPhoto
           source={{ kind: 'text', text: aiText, known }}
           onClose={() => setAiText(null)}
-          onAdd={(items) => { setAiText(null); onPickMany(items) }}
+          onAdd={(items, dish) => { setAiText(null); onPickMany(items, dish) }}
         />
       )}
       {editRecipe && <RecipeEditor recipe={editRecipe === 'new' ? null : editRecipe} onClose={() => setEditRecipe(null)} />}
