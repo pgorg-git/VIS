@@ -68,17 +68,19 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
   const health = useActivity()
   const data = useMemo(() => buildPlanData({
     settings: store.settings, weights: store.weights, measurements: store.measurements, phases: store.phases,
-    workouts: store.workouts, foodLog: store.foodLog, scores, health, healthSource: healthName(),
-  }), [store.settings, store.weights, store.measurements, store.phases, store.workouts, store.foodLog, scores, health])
+    workouts: store.workouts, foodLog: store.foodLog, scores, health, healthSource: healthName(), activities: store.activities,
+  }), [store.settings, store.weights, store.measurements, store.phases, store.workouts, store.foodLog, scores, health, store.activities])
 
   const missing = !data.heightCm || !data.age || !data.sex
 
   const run = async () => {
     setErr(null)
     // measured activity from the health app is enough on its own
-    const text = activity.trim() || (data.activity
-      ? t(`Laut ${data.activity.source}: im Schnitt ${data.activity.avgSteps} Schritte und ${data.activity.avgActiveKcal} aktive kcal pro Tag (letzte 4 Wochen).`, `According to ${data.activity.source}: on average ${data.activity.avgSteps} steps and ${data.activity.avgActiveKcal} active kcal per day (last 4 weeks).`)
-      : '')
+    const auto = [
+      data.activity ? t(`Laut ${data.activity.source}: im Schnitt ${data.activity.avgSteps} Schritte und ${data.activity.avgActiveKcal} aktive kcal pro Tag (letzte 4 Wochen).`, `According to ${data.activity.source}: on average ${data.activity.avgSteps} steps and ${data.activity.avgActiveKcal} active kcal per day (last 4 weeks).`) : '',
+      data.sport ? t(`Eingetragener Sport: ${dec(data.sport.perWeek)}× pro Woche (${data.sport.kinds.join(', ')}), ${data.sport.minutesPerWeek} min pro Woche, Ø ${data.sport.kcalPerDay} aktive kcal pro Tag (letzte 4 Wochen).`, `Logged sport: ${dec(data.sport.perWeek)}× per week (${data.sport.kinds.join(', ')}), ${data.sport.minutesPerWeek} min per week, avg ${data.sport.kcalPerDay} active kcal per day (last 4 weeks).`) : '',
+    ].filter(Boolean).join(' ')
+    const text = activity.trim() ? `${activity.trim()}${data.sport ? ' ' + auto : ''}`.trim() : auto
     if (!text) { setErr(t('Beschreib kurz, wie aktiv du gerade bist.', 'Briefly describe how active you are right now.')); return }
     setState('loading')
     try {
@@ -120,6 +122,11 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
             {data.activity && (
               <div className="faint" style={{ fontSize: 12, margin: '-4px 2px 8px' }}>
                 {t(`Aus ${data.activity.source}: Ø ${fmtInt(data.activity.avgSteps)} Schritte · ${fmtInt(data.activity.avgActiveKcal)} aktive kcal pro Tag – fließt automatisch ein, Text ist optional.`, `From ${data.activity.source}: avg ${fmtInt(data.activity.avgSteps)} steps · ${fmtInt(data.activity.avgActiveKcal)} active kcal per day – used automatically, the text is optional.`)}
+              </div>
+            )}
+            {data.sport && (
+              <div className="faint" style={{ fontSize: 12, margin: '-4px 2px 8px' }}>
+                {t(`Eingetragener Sport: ${dec(data.sport.perWeek)}× pro Woche · Ø ${fmtInt(data.sport.kcalPerDay)} aktive kcal pro Tag – fließt automatisch ein.`, `Logged sport: ${dec(data.sport.perWeek)}× per week · avg ${fmtInt(data.sport.kcalPerDay)} active kcal per day – used automatically.`)}
               </div>
             )}
             <label className="lbl">{t('Wunsch (optional)', 'Wish (optional)')}</label>

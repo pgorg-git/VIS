@@ -12,6 +12,8 @@ import { Icon, Sheet } from './ui'
 const phaseLabel = (p: string) => (p === 'bulk' ? 'Bulk' : p === 'cut' ? 'Cut' : t('Erhalt', 'Maintain'))
 
 /** paid plans (incl. fam and dev) get the check-in */
+const adjustLabel = (a: number) => (a === 0 ? t('wie im Schnitt', 'as usual') : `${a > 0 ? '+' : '−'}${fmtInt(Math.abs(a))} kcal`)
+
 export function usePaid() {
   const s = usePlan()
   return !!s?.plan && !!s.active
@@ -27,7 +29,7 @@ export function CheckinNudge() {
   const [open, setOpen] = useState(false)
   const d = today()
   const act = useActivity()
-  const res = useMemo(() => computeCheckin(store.foodLog, store.weights, store.phases, d, act), [store.foodLog, store.weights, store.phases, d, act])
+  const res = useMemo(() => computeCheckin(store.foodLog, store.weights, store.phases, d, act, store.activities), [store.foodLog, store.weights, store.phases, d, act, store.activities])
   if (!paid || store.settings.checkin === false || !res.ok || !checkinDue(store.settings.checkinAt, d)) return null
   return (
     <>
@@ -66,7 +68,7 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
   const store = useStore()
   const d = today()
   const act = useActivity()
-  const res = useMemo(() => computeCheckin(store.foodLog, store.weights, store.phases, d, act), [store.foodLog, store.weights, store.phases, d, act])
+  const res = useMemo(() => computeCheckin(store.foodLog, store.weights, store.phases, d, act, store.activities), [store.foodLog, store.weights, store.phases, d, act, store.activities])
   const done = () => { store.saveSettings({ ...store.settings, checkinAt: d }); onClose() }
   /** own calorie target typed in by the user (null = field closed) */
   const [own, setOwn] = useState<string | null>(null)
@@ -115,10 +117,15 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
       <div className="menu checkin-rows">
         <div className="list-row"><div className="grow muted">{t('Gegessen im Schnitt', 'Eaten on average')}</div><b className="num">{fmtInt(res.intake)} kcal</b><span className="faint" style={{ fontSize: 12, marginLeft: 6 }}>{res.days} {t('Tage', 'days')}</span></div>
         <div className="list-row"><div className="grow muted">{t('Trendgewicht', 'Trend weight')}</div><b className="num">{fmtKg(Math.round(res.trendNow * 10) / 10)} kg</b><span className="faint num" style={{ fontSize: 12, marginLeft: 6 }}>{res.perWeek >= 0 ? '+' : ''}{dec(res.perWeek, 2)} kg/{t('Wo', 'wk')}</span></div>
-        {res.activity && (
+        {res.activity && res.activity.source !== 'log' && (
           <div className="list-row"><div className="grow muted">{t('Aktivität', 'Activity')} <span className="faint" style={{ fontSize: 12 }}>{healthName()}</span></div>
             <b className="num">{fmtInt(res.activity.recentSteps)} {t('Schritte', 'steps')}</b>
-            <span className="faint num" style={{ fontSize: 12, marginLeft: 6 }}>{res.activity.adjust === 0 ? t('wie im Schnitt', 'as usual') : `${res.activity.adjust > 0 ? '+' : '−'}${fmtInt(Math.abs(res.activity.adjust))} kcal`}</span></div>
+            {res.activity.source === 'health' && <span className="faint num" style={{ fontSize: 12, marginLeft: 6 }}>{adjustLabel(res.activity.adjust)}</span>}</div>
+        )}
+        {res.activity && res.activity.source !== 'health' && (
+          <div className="list-row"><div className="grow muted">{t('Sport', 'Sport')} <span className="faint" style={{ fontSize: 12 }}>{t('letzte 7 Tage', 'last 7 days')}</span></div>
+            <b className="num">{res.activity.sessions}× · {fmtInt(res.activity.sportKcal)} kcal</b>
+            <span className="faint num" style={{ fontSize: 12, marginLeft: 6 }}>{adjustLabel(res.activity.adjust)}</span></div>
         )}
         <div className="list-row"><div className="grow muted">{t('Ziel', 'Goal')}: {phaseLabel(res.phase.type)}</div><b className="num">{pacePct}</b><span className="faint" style={{ fontSize: 12, marginLeft: 6 }}>{t('pro Woche', 'per week')}</span></div>
       </div>

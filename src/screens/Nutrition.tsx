@@ -1,5 +1,7 @@
 import { decStr, t as tr } from '../i18n'
 import { CheckinNudge } from '../components/Checkin'
+import { ActivityRow, ActivitySheet } from '../components/ActivitySheet'
+import { sportBonus } from '../activities'
 import { overrideKcal, sendCorrection, withOverride } from '../foodCorrections'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -20,7 +22,7 @@ import {
   type Macros, type OffHit,
 } from '../nutrition'
 import { useStore } from '../store'
-import { MEALS, type Food, type FoodEntry, type Meal, type Phase, type Recipe } from '../types'
+import { MEALS, type Activity, type Food, type FoodEntry, type Meal, type Phase, type Recipe } from '../types'
 import { RecipeEditor } from './RecipeEditor'
 
 const addDays = (iso: string, d: number) => {
@@ -92,7 +94,17 @@ export function Nutrition() {
   // newest first
   const day = useMemo(() => foodLog.filter((e) => e.date === date).reverse(), [foodLog, date])
   const total = useMemo(() => dayTotals(foodLog, date), [foodLog, date])
-  const target = macroTargets(kcalTarget(phases, date), weights)
+  // sport of the day: listed with −kcal; with Settings › "Sport-kcal" half of it goes on top of the target
+  const acts = useMemo(() => store.activities.filter((a) => a.date === date).reverse(), [store.activities, date])
+  const [actEdit, setActEdit] = useState<Activity | null>(null)
+  const bonus = sportBonus(store.activities, date, store.settings.sportKcal)
+  const baseKcal = kcalTarget(phases, date)
+  const target = macroTargets(baseKcal == null ? null : baseKcal + bonus, weights)
+  // food and sport in one list, newest first
+  const mixed = useMemo(() => [
+    ...day.map((e) => ({ at: e.at, e, a: null as Activity | null })),
+    ...acts.map((a) => ({ at: a.at, e: null as FoodEntry | null, a })),
+  ].sort((x, y) => y.at.localeCompare(x.at)), [day, acts])
 
   // one movement while scrolling down: the header and the ring card fade and shrink
   // away while the thin bar slides in (--np 0 → 1 on <html>, the bar lives in <body>)
@@ -179,6 +191,7 @@ export function Nutrition() {
         if (sc && sc.scrollHeight > sc.clientHeight) sc.scrollTo({ top: 0, behavior: 'smooth' })
         else window.scrollTo({ top: 0, behavior: 'smooth' })
       }} />
+      {bonus > 0 && <div className="hint"><span>{tr(`Inkl. +${fmtInt(bonus)} kcal für deinen Sport heute (die Hälfte der verbrannten kcal).`, `Incl. +${fmtInt(bonus)} kcal for your sport today (half of the burned kcal).`)}</span></div>}
       {target.kcal == null && <div className="hint"><span>{tr('Kein Kalorienziel – leg unter Körper eine Phase mit Kalorien an.', 'No calorie target – create a phase with calories under Body.')}</span></div>}
       {target.kcal != null && date === today() && new Date().getHours() >= 18 && total.kcal > 0 && total.p < target.p * 0.75 && (
         <div className="hint"><span>{tr('Noch ', 'Still ')}<b>{Math.round(target.p - total.p)} g {tr('Eiweiß', 'protein')}</b>{tr(' bis zu deinem Ziel – z. B. Skyr, Topfen oder ein Shake.', ' to your goal – e.g. skyr, quark or a shake.')}</span></div>
@@ -204,12 +217,21 @@ export function Nutrition() {
               {items.map(row)}
             </div>
           )
-        })
-      ) : day.length > 0 && (
+        }).concat(acts.length ? [
+          <div key="sport" className="card nut-meal" style={{ padding: '2px 14px', marginTop: 12 }}>
+            <div className="nut-meal-head">
+              <b>{tr('Aktivität', 'Activity')}</b>
+              <span className="faint num">−{fmtInt(acts.reduce((n, a) => n + a.kcal, 0))} kcal</span>
+            </div>
+            {acts.map((a) => <ActivityRow key={a.id} a={a} onOpen={() => setActEdit(a)} />)}
+          </div>,
+        ] : [])
+      ) : mixed.length > 0 && (
         <div className="card" style={{ padding: '2px 14px', marginTop: 12 }}>
-          {day.map(row)}
+          {mixed.map(({ e, a }) => e ? row(e) : a && <ActivityRow key={a.id} a={a} onOpen={() => setActEdit(a)} />)}
         </div>
       )}
+      {actEdit && <ActivitySheet initial={actEdit} onClose={() => setActEdit(null)} />}
 
       {adding && (
         <FoodPicker

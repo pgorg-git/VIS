@@ -194,6 +194,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
           </div>
           <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (ab Solo)', 'Real expenditure + new target, every week (from Solo)')}
             on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
+          <Toggle label={t('Sport-kcal zum Tagesziel', 'Add sport kcal to the daily target')} sub={t('Eingetragene Aktivität erhöht das Ziel um die Hälfte der verbrannten kcal', 'Logged activity raises the target by half of the burned kcal')}
+            on={!!store.settings.sportKcal} set={(v) => store.saveSettings({ ...store.settings, sportKcal: v })} />
 
           <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
           <Toggle label={t('Gewichts-Trendlinie', 'Weight trend line')} sub={t('Geglättetes Gewicht ohne Tagesschwankungen', 'Smoothed weight without daily swings')}
