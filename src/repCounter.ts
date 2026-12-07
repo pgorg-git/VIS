@@ -4,12 +4,16 @@
  * The motion sensor reports acceleration including gravity. A slow low-pass gives the
  * direction of gravity; the rest, projected onto it, is the stack's vertical
  * acceleration – whichever way the phone lies. Integrated (with a slow leak so it
- * can't drift) that becomes the stack's vertical speed: every rep is one clear "up"
- * followed by one clear "down", fast or slow, and pauses at the top or bottom are
- * simply zero. A rep counts when the stack starts going down after having gone up.
- * The threshold adapts to how fast the reps are (a share of the recent peaks) with a
- * floor, so wobbles never count. Clanking plates are short, ringing bumps that
- * integrate to almost nothing.
+ * can't drift) that becomes the stack's vertical speed: every rep is an "up" followed
+ * by a "down", fast or slow, and pauses at the top or bottom are simply zero.
+ *
+ * A rep counts when the stack LANDS: the down movement comes to a stop. The descent
+ * stays about equally fast even when the last reps go up slowly (tired), and the
+ * landing is a sharp stop, so this is the most reliable moment. The "up" before it
+ * only has to clear a small floor – a grinding last rep still counts. The threshold
+ * for the down movement adapts to how fast the descents are (a share of the recent
+ * ones) with a floor, so wobbles never count. Clanking plates are short, ringing
+ * bumps that integrate to almost nothing.
  *
  * The set ends by itself when the stack has been still for a few seconds after a rep.
  */
@@ -18,11 +22,12 @@ export interface DetectorState {
   g: [number, number, number] | null // gravity estimate
   vel: number // vertical speed (leaky integral of the vertical acceleration)
   sv: number // smoothed speed
-  phase: 'idle' | 'up' | 'down' // last direction seen
+  rose: boolean // the stack went up since the last rep
+  falling: boolean // the stack is on its way down
+  fall: number // fastest down speed of the current descent
   reps: number
   lastRepAt: number
-  peaks: number[] // recent peak speeds, for the adaptive threshold
-  swing: number // biggest |speed| of the current movement
+  peaks: number[] // recent descent speeds, for the adaptive threshold
   stillSince: number // since when the stack stays still
   lastT: number
   t0: number
@@ -33,15 +38,17 @@ export const DETECT = {
   gravityTc: 4, // s – time constant of the gravity estimate after settling
   leak: 2.5, // s – leak of the speed integral
   smoothHz: 3, // cut-off of the smoothing
-  floor: 0.07, // m/s – smallest threshold
-  share: 0.35, // threshold = share × typical peak speed
+  floor: 0.07, // m/s – smallest threshold (also all the "up" needs)
+  share: 0.35, // down threshold = share × typical descent speed
+  landed: 0.12, // descent counts as landed when it slowed below this share of its peak
   minRepGap: 0.8, // s – faster than this is one rep with a wobble
   still: 0.04, // m/s – below this the stack counts as still
+  stillShare: 0.4, // … or below this share of the down threshold
   stopAfter: 3.5, // s still after the last rep → set done
 }
 
 export function newDetector(): DetectorState {
-  return { g: null, vel: 0, sv: 0, phase: 'idle', reps: 0, lastRepAt: -1e9, peaks: [], swing: 0, stillSince: -1, lastT: -1, t0: -1 }
+  return { g: null, vel: 0, sv: 0, rose: false, falling: false, fall: 0, reps: 0, lastRepAt: -1e9, peaks: [], stillSince: -1, lastT: -1, t0: -1 }
 }
 
 const median = (xs: number[]) => {
@@ -70,28 +77,29 @@ export function step(d: DetectorState, t: number, ax: number, ay: number, az: nu
   const v = d.sv
 
   const T = Math.max(DETECT.floor, DETECT.share * (d.peaks.length ? median(d.peaks) : 0))
-  d.swing = Math.max(d.swing, Math.abs(v))
   let out: 'rep' | 'done' | null = null
-  if (v > T && d.phase !== 'up') {
-    if (d.phase === 'down') d.peaks = [...d.peaks.slice(-5), d.swing]
-    d.phase = 'up'
-    d.swing = Math.abs(v)
-  } else if (v < -T && d.phase !== 'down') {
-    if (d.phase === 'up') {
-      d.peaks = [...d.peaks.slice(-5), d.swing]
+  if (v > DETECT.floor) d.rose = true
+  if (!d.falling) {
+    // a descent starts – only after the stack went up, otherwise it's a wobble
+    if (d.rose && v < -T) { d.falling = true; d.fall = -v }
+  } else {
+    d.fall = Math.max(d.fall, -v)
+    // landed: the descent has (almost) stopped
+    if (v > -DETECT.landed * d.fall) {
+      d.falling = false
+      d.rose = false
+      d.peaks = [...d.peaks.slice(-5), d.fall]
       if (t - d.lastRepAt >= DETECT.minRepGap) {
         d.reps += 1
         d.lastRepAt = t
         out = 'rep'
       }
     }
-    d.phase = 'down'
-    d.swing = Math.abs(v)
   }
 
   // end of the set: still for a while after at least one rep
   // "still" relative to how fast the reps were (sensor noise wanders a little)
-  if (Math.abs(v) < Math.max(DETECT.still, 0.25 * T)) {
+  if (Math.abs(v) < Math.max(DETECT.still, DETECT.stillShare * T)) {
     if (d.stillSince < 0) d.stillSince = t
     if (d.reps > 0 && t - d.stillSince >= DETECT.stopAfter && t - d.lastRepAt >= DETECT.stopAfter) return 'done'
   } else d.stillSince = -1
