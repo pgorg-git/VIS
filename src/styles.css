@@ -1625,3 +1625,4 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .consent-row.on .consent-box svg { animation: check-draw .25s ease-out both; }
 .consent-text a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .consent-gate { z-index: 92; }
+.consent-note { color: var(--text-3); font-size: 11.5px; }

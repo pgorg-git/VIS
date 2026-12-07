@@ -123,7 +123,8 @@ export function ConsentChecks({ value, onChange }: { value: ConsentState; onChan
         )}
       </Box>
       <Box on={value.age} onToggle={() => flip('age')}>
-        {t(`Ich bin mindestens ${MIN_AGE} Jahre alt – wenn ich in Österreich wohne, mindestens ${MIN_AGE_AT}.`, `I am at least ${MIN_AGE} years old – or at least ${MIN_AGE_AT} if I live in Austria.`)}
+        {t(`Ich bin mindestens ${MIN_AGE} Jahre alt`, `I am at least ${MIN_AGE} years old`)}
+        <span className="consent-note">{t(` (in Österreich ${MIN_AGE_AT})`, ` (in Austria ${MIN_AGE_AT})`)}</span>
       </Box>
     </div>
   )
