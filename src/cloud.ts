@@ -102,12 +102,30 @@ export async function signIn(email: string, password: string) {
   if (error) throw new Error(translate(error.message))
 }
 
-export async function signUp(email: string, password: string) {
+/** `consent` goes into the account's metadata; the database logs it (migration 0019). */
+export async function signUp(email: string, password: string, consent: Record<string, unknown>) {
   const { data, error } = await supabase!.auth.signUp({
-    email, password, options: { emailRedirectTo: location.origin + location.pathname },
+    email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { consent } },
   })
   if (error) throw new Error(translate(error.message))
   return { needsConfirm: !data.session }
+}
+
+/** Accept the current legal texts for a signed-in account (logged by the database). */
+export async function saveConsent(consent: Record<string, unknown>) {
+  const { error } = await supabase!.auth.updateUser({ data: { consent } })
+  if (error) throw new Error(error.message)
+}
+
+/** Deletes the account and everything stored with it in the cloud (data on the device stays). */
+export async function deleteAccount() {
+  const { error } = await supabase!.rpc('delete_my_account')
+  if (error) throw new Error(error.message)
+  try { await supabase!.auth.signOut({ scope: 'local' }) } catch { /* account is gone already */ }
+  setCloudReady(false)
+  LS.set('vis.lastHash', null)
+  LS.set('vis.cloudId', null)
+  LS.set('vis.lastSync', null)
 }
 
 export async function signOut() {

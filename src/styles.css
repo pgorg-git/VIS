@@ -1605,3 +1605,23 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .notice-later { margin-top: 6px; background: rgba(var(--fg-rgb),.08); border-color: rgba(var(--fg-rgb),.12); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .notice-card .aurora { opacity: calc(var(--aurora, 1) * .7); }
 .notice-more { margin-top: 10px; font-size: 12px; color: var(--text-3); }
+
+/* legal pages: on top of everything (also above the consent prompt) */
+.legal-sheet { z-index: 96; }
+.legal-sheet.standalone { position: static; min-height: 100%; animation: none; }
+.legal-body section { margin-top: 18px; }
+.legal-body h4 { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
+.legal-body p { font-size: 14px; line-height: 1.55; color: var(--text-2); margin: 0 0 8px; }
+.legal-body a { color: var(--good); }
+.legal-who { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; margin-top: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
+.legal-who a { color: var(--good); }
+
+/* consent boxes at sign-up and in the consent prompt */
+.consent { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.consent-row { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 13px; line-height: 1.45; color: var(--text-2); -webkit-tap-highlight-color: transparent; }
+.consent-row:focus-visible { outline: 2px solid var(--good); outline-offset: 3px; border-radius: 8px; }
+.consent-box { flex-shrink: 0; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line-strong); color: #0b1a0f; transition: background .15s, border-color .15s; }
+.consent-row.on .consent-box { background: linear-gradient(180deg, #b4e6bf, #7cc48c); border-color: transparent; box-shadow: 0 0 12px rgba(143, 209, 158, 0.25); }
+.consent-row.on .consent-box svg { animation: check-draw .25s ease-out both; }
+.consent-text a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+.consent-gate { z-index: 92; }
