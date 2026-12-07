@@ -1,6 +1,7 @@
 import { t as tr } from '../i18n'
 import { PushupCounter } from '../components/PushupCounter'
 import { pushupCounter } from '../native'
+import { RepSensor } from '../components/RepSensor'
 import { muscleLabel, musclesFor } from '../muscles'
 import { MuscleIcon } from '../components/MuscleMap'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -765,7 +766,8 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
   onApply: (v: { weight: number; reps: number; rir?: number }) => void
   onComplete: (v: { weight: number; reps: number; rir?: number }) => void
 }) {
-  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates'>(() => {
+  // 'sensor': the phone on the weight stack counts the reps (machines and cables, not barbells)
+  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates' | 'sensor'>(() => {
     try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
   })
   // push-ups in the iOS app on an iPhone with Face ID: a third way, counted by the camera
@@ -782,7 +784,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
   const [wText, setWText] = useState(fmtKg(weight))
   const [rText, setRText] = useState(String(reps))
 
-  const switchMode = (m: 'wheel' | 'keys' | 'face' | 'plates') => {
+  const switchMode = (m: 'wheel' | 'keys' | 'face' | 'plates' | 'sensor') => {
     // the plates view works on the current numbers, whichever way they were entered
     if (mode === 'keys' && m !== 'keys') {
       setWeight(Math.max(0, Number(wText.replace(',', '.')) || 0))
@@ -793,7 +795,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
     }
     setMode(m)
     // the camera and the plates are chosen per set, the keyboard / wheel choice is remembered
-    if (m !== 'plates' && m !== 'face') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
+    if (m !== 'plates' && m !== 'face' && m !== 'sensor') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
   }
   const values = () => ({
     ...(mode !== 'keys'
@@ -811,6 +813,7 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
         <button className={mode === 'keys' ? 'on' : ''} onClick={() => switchMode('keys')}>{tr('Tastatur', 'Keyboard')}</button>
         {isPushup && faceOk && <button className={mode === 'face' ? 'on' : ''} onClick={() => switchMode('face')}>Face ID</button>}
         {barbell && <button className={mode === 'plates' ? 'on' : ''} onClick={() => switchMode('plates')}>{tr('Scheiben', 'Plates')}</button>}
+        {!barbell && <button className={mode === 'sensor' ? 'on' : ''} onClick={() => switchMode('sensor')}>Sensor</button>}
       </div>
       {mode === 'face' ? (
         <div className="pc-inline">
@@ -821,6 +824,11 @@ function SetEditor({ initial, fallback, title, dumbbell, rir: withRir, onClose, 
         </div>
       ) : mode === 'plates' ? (
         <PlateView kg={weight} onChange={setWeight} />
+      ) : mode === 'sensor' ? (
+        <div className="wheels">
+          <div className="wheel-col"><div className="cap">kg</div><Wheel values={kgValues} value={weight} onChange={setWeight} format={fmtKg} /></div>
+          <div className="wheel-col"><div className="cap">{tr('Wdh', 'Reps')}</div><RepSensor exercise={title} onReps={setReps} /></div>
+        </div>
       ) : mode === 'wheel' ? (
         <div className="wheels">
           <div className="wheel-col"><div className="cap">kg</div><Wheel values={kgValues} value={weight} onChange={setWeight} format={fmtKg} /></div>
