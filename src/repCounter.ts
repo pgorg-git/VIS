@@ -56,7 +56,7 @@ export const DETECT = {
   minRepGap: 0.8, // s – faster than this is one rep with a wobble
   still: 0.04, // m/s – below this the stack counts as still
   stillShare: 0.4, // … or below this share of the down threshold
-  stopAfter: 3.5, // s still after the last rep → set done
+  stopAfter: 6, // s still after the last rep → set done (a long pause before the last rep must not end it)
   window: 0.3, // s – window for gravity before the start
   anchorSd: 0.35, // m/s² – a window this calm counts as "phone at rest"
   anchorAge: 2.5, // s – only windows this close to the start
