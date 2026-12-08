@@ -6,7 +6,7 @@ import { muscleLabel, musclesFor } from '../muscles'
 import { MuscleIcon } from '../components/MuscleMap'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Aurora, Icon, ProgressBadges, SetMark, Sheet, Tap, Wheel } from '../components/ui'
-import { clock, fmtKg, haptic, isRealSet, localIso, uid, workoutVolume, fmtInt } from '../lib'
+import { clock, fmtKg, haptic, isAssisted, isRealSet, localIso, uid, workoutVolume, fmtInt } from '../lib'
 import { rateWorkout } from '../progress'
 import { cancelRestPush, moveRestPush, scheduleRestPush } from '../push'
 import { nativeRestEnd, nativeRestStart, nativeRestUpdate } from '../native'
@@ -287,7 +287,8 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
     haptic()
     save({ ...w, exercises: w.exercises.map((x, i) => (i === ex ? { ...x, sets: x.sets.map((s) => (s.done || s.warmup ? s : { ...s, weight: kg, suggested: true })) } : x)) })
   }
-  const deloadWeight = (ex: number) => roundTo((workWeight(ex) ?? 0) * 0.9, stepOf(ex))
+  // assisted: a deload means more help, not less
+  const deloadWeight = (ex: number) => roundTo((workWeight(ex) ?? 0) * (isAssisted(w.exercises[ex]?.exerciseId ?? '') ? 1.1 : 0.9), stepOf(ex))
   const hints = useMemo(() => {
     const out = new Map<string, { up?: number; plateau?: boolean }>()
     if (settings.progressHints === false) return out
@@ -298,7 +299,8 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
       // every working set last time at 10+ reps with the same weight: time for the next step
       const kg = p[0].weight ?? 0
       if (kg > 0 && p.every((s) => (s.reps ?? 0) >= 10 && s.weight === kg)) {
-        h.up = kg + (isDumbbell(exerciseById.get(e.exerciseId)?.name) ? 2 : 5)
+        // assisted (machine pull-ups / dips): the weight is help – stronger means 5 kg less
+        h.up = isAssisted(e.exerciseId) ? Math.max(0, kg - 5) : kg + (isDumbbell(exerciseById.get(e.exerciseId)?.name) ? 2 : 5)
       }
       // the last 3 sessions without progress or a record: plateau
       let flat = 0
@@ -322,7 +324,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
     if (!h || e.sets.some((s) => s.done && !s.warmup)) return null
     if (h.up != null) {
       if (e.sets.filter((s) => !s.warmup).every((s) => s.weight === h.up)) return null
-      return <button className="ex-hint" onClick={() => fillWeight(ex, h.up!)}>↑ {fmtKg(h.up)} kg</button>
+      return <button className="ex-hint" onClick={() => fillWeight(ex, h.up!)}>{isAssisted(e.exerciseId) ? '↓' : '↑'} {fmtKg(h.up)} kg</button>
     }
     return <button className="ex-hint flat" onClick={() => setPlateau(ex)}>{tr('Plateau', 'Plateau')}</button>
   }
@@ -640,8 +642,11 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
         <Sheet onClose={() => setPlateau(null)}>
           <h3>{tr('Plateau', 'Plateau')}</h3>
           <p className="muted" style={{ fontSize: 14, lineHeight: 1.5, margin: '6px 0 14px' }}>
-            {tr('Bei dieser Übung gab es seit 3 Einheiten keinen Fortschritt. Ein leichter Deload hilft oft: diesmal etwa 10 % weniger Gewicht, sauber und schnell bewegen – danach wieder steigern.',
-              'No progress on this exercise for 3 sessions. A light deload often helps: about 10 % less weight this time, clean and fast reps – then build up again.')}
+            {isAssisted(w.exercises[plateau].exerciseId)
+              ? tr('Bei dieser Übung gab es seit 3 Einheiten keinen Fortschritt. Ein leichter Deload hilft oft: diesmal etwa 10 % mehr Unterstützung, sauber und schnell bewegen – danach die Hilfe wieder verringern.',
+                'No progress on this exercise for 3 sessions. A light deload often helps: about 10 % more assistance this time, clean and fast reps – then reduce the help again.')
+              : tr('Bei dieser Übung gab es seit 3 Einheiten keinen Fortschritt. Ein leichter Deload hilft oft: diesmal etwa 10 % weniger Gewicht, sauber und schnell bewegen – danach wieder steigern.',
+                'No progress on this exercise for 3 sessions. A light deload often helps: about 10 % less weight this time, clean and fast reps – then build up again.')}
           </p>
           <button className="btn btn-chrome btn-block" onClick={() => { fillWeight(plateau, deloadWeight(plateau)); setPlateau(null) }}>
             {tr(`Diesmal ${fmtKg(deloadWeight(plateau))} kg`, `${fmtKg(deloadWeight(plateau))} kg this time`)}
