@@ -771,7 +771,8 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
   const barbell = isBarbell(title)
   // 'sensor': the phone on the weight stack counts the reps – machines and cables only,
   // not bars or dumbbells; an exercise it was used for opens with it again
-  const stack = !dumbbell && !isFreeWeight(title)
+  // push-ups are no machine: no weight-stack sensor
+  const stack = !dumbbell && !/push[\s-]?ups?\b|liegest/i.test(title) && !isFreeWeight(title)
   const [mode, setMode] = useState<'wheel' | 'keys' | 'plates' | 'sensor'>(() => {
     if (stack && sensorRemembered(exerciseId)) return 'sensor'
     try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
