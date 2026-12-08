@@ -1,5 +1,7 @@
 import { t as tr } from '../i18n'
 import { RepSensor, rememberSensor, sensorRemembered } from '../components/RepSensor'
+import { PushupCounter } from '../components/PushupCounter'
+import { webPushup } from '../pushupWeb'
 import { muscleLabel, musclesFor } from '../muscles'
 import { MuscleIcon } from '../components/MuscleMap'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -772,9 +774,14 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
   // 'sensor': the phone on the weight stack counts the reps – machines and cables only,
   // not bars or dumbbells; an exercise it was used for opens with it again
   // push-ups are no machine: no weight-stack sensor
-  const stack = !dumbbell && !/push[\s-]?ups?\b|liegest/i.test(title) && !isFreeWeight(title)
-  const [mode, setMode] = useState<'wheel' | 'keys' | 'plates' | 'sensor'>(() => {
+  // push-ups: counted with the front camera instead (the phone under the face)
+  const isPushup = /push[\s-]?ups?\b|liegest/i.test(title)
+  const camOk = isPushup && webPushup.available()
+  const [counting, setCounting] = useState(false)
+  const stack = !dumbbell && !isPushup && !isFreeWeight(title)
+  const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates' | 'sensor'>(() => {
     if (stack && sensorRemembered(exerciseId)) return 'sensor'
+    if (camOk && sensorRemembered(exerciseId)) return 'face'
     try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
   })
   const [rir, setRir] = useState<number | undefined>(initial.rir)
@@ -784,7 +791,7 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
   const [wText, setWText] = useState(fmtKg(weight))
   const [rText, setRText] = useState(String(reps))
 
-  const switchMode = (m: 'wheel' | 'keys' | 'plates' | 'sensor') => {
+  const switchMode = (m: 'wheel' | 'keys' | 'face' | 'plates' | 'sensor') => {
     // the plates view works on the current numbers, whichever way they were entered
     if (mode === 'keys' && m !== 'keys') {
       setWeight(Math.max(0, Number(wText.replace(',', '.')) || 0))
@@ -795,7 +802,8 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
     }
     setMode(m)
     if (stack) rememberSensor(exerciseId, m === 'sensor')
-    if (m !== 'plates' && m !== 'sensor') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
+    if (camOk) rememberSensor(exerciseId, m === 'face')
+    if (m !== 'plates' && m !== 'face' && m !== 'sensor') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
   }
   const values = () => ({
     ...(mode !== 'keys'
@@ -811,10 +819,18 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
       <div className="segmented" style={{ marginTop: 14 }}>
         <button className={mode === 'wheel' ? 'on' : ''} onClick={() => switchMode('wheel')}>{tr('Drehrad', 'Wheel')}</button>
         <button className={mode === 'keys' ? 'on' : ''} onClick={() => switchMode('keys')}>{tr('Tastatur', 'Keyboard')}</button>
+        {camOk && <button className={mode === 'face' ? 'on' : ''} onClick={() => switchMode('face')}>{tr('Kamera', 'Camera')}</button>}
         {barbell && <button className={mode === 'plates' ? 'on' : ''} onClick={() => switchMode('plates')}>{tr('Scheiben', 'Plates')}</button>}
         {stack && <button className={mode === 'sensor' ? 'on' : ''} onClick={() => switchMode('sensor')}>Sensor</button>}
       </div>
-      {mode === 'plates' ? (
+      {mode === 'face' ? (
+        <div className="pc-inline">
+          <div className="pc-inline-reps num">{reps}<span>{tr('Wdh', 'reps')}</span></div>
+          <p className="faint">{tr('Handy unter das Gesicht legen – die Frontkamera zählt jede Wiederholung.', 'Put the phone under your face – the front camera counts every rep.')}</p>
+          <button className="btn btn-ghost btn-block" onClick={() => setCounting(true)}>{tr('Zählen starten', 'Start counting')}</button>
+          {counting && <PushupCounter onClose={() => setCounting(false)} onDone={(n) => { setReps(n); setRText(String(n)); setCounting(false) }} />}
+        </div>
+      ) : mode === 'plates' ? (
         <PlateView kg={weight} onChange={setWeight} />
       ) : mode === 'sensor' ? (
         <div className="wheels">
