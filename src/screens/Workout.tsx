@@ -781,14 +781,20 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
   const isPushup = /push[\s-]?ups?\b|liegest/i.test(title)
   const [faceOk, setFaceOk] = useState(false)
   const [counting, setCounting] = useState(false)
-  useEffect(() => { if (isPushup) pushupCounter.available().then(setFaceOk) }, [isPushup])
+  // push-ups: the Face ID counter instead of the weight-stack sensor; it opens with it again
+  // when it was used last time – on phones without Face ID that falls back to the wheel
+  useEffect(() => {
+    if (!isPushup) return
+    pushupCounter.available().then((ok) => { setFaceOk(ok); if (!ok) setMode((m) => (m === 'face' ? 'wheel' : m)) })
+  }, [isPushup])
   // barbell exercises: a third view that shows which plates go on each side
   const barbell = isBarbell(title)
   // 'sensor': the phone on the weight stack counts the reps – machines and cables only,
   // not bars or dumbbells; an exercise it was used for opens with it again
-  const stack = !dumbbell && !isFreeWeight(title)
+  const stack = !dumbbell && !isPushup && !isFreeWeight(title)
   const [mode, setMode] = useState<'wheel' | 'keys' | 'face' | 'plates' | 'sensor'>(() => {
     if (stack && sensorRemembered(exerciseId)) return 'sensor'
+    if (isPushup && sensorRemembered(exerciseId)) return 'face'
     try { return (localStorage.getItem('vis.inputMode') as 'wheel' | 'keys') || 'wheel' } catch { return 'wheel' }
   })
   const [rir, setRir] = useState<number | undefined>(initial.rir)
@@ -809,6 +815,7 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
     }
     setMode(m)
     if (stack) rememberSensor(exerciseId, m === 'sensor')
+    if (isPushup) rememberSensor(exerciseId, m === 'face')
     // the camera and the plates are chosen per set, the keyboard / wheel choice is remembered
     if (m !== 'plates' && m !== 'face' && m !== 'sensor') try { localStorage.setItem('vis.inputMode', m) } catch { /* ignore */ }
   }
@@ -830,7 +837,7 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
         {barbell && <button className={mode === 'plates' ? 'on' : ''} onClick={() => switchMode('plates')}>{tr('Scheiben', 'Plates')}</button>}
         {stack && <button className={mode === 'sensor' ? 'on' : ''} onClick={() => switchMode('sensor')}>Sensor</button>}
       </div>
-      {mode === 'face' ? (
+      {mode === 'face' && faceOk ? (
         <div className="pc-inline">
           <div className="pc-inline-reps num">{reps}<span>{tr('Wdh', 'reps')}</span></div>
           <p className="faint">{tr('Handy unter das Gesicht legen – die Face-ID-Kamera zählt jede Wiederholung.', 'Put the phone under your face – the Face ID camera counts every rep.')}</p>
@@ -849,7 +856,7 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
             onSave={(n) => { setReps(n); if (!withRir) onComplete({ weight, reps: n }) }}
           /></div>
         </div>
-      ) : mode === 'wheel' ? (
+      ) : mode === 'wheel' || mode === 'face' ? (
         <div className="wheels">
           <div className="wheel-col"><div className="cap">kg</div><Wheel values={kgValues} value={weight} onChange={setWeight} format={fmtKg} /></div>
           <div className="wheel-col"><div className="cap">{tr('Wdh', 'Reps')}</div><Wheel values={REPS} value={reps} onChange={setReps} /></div>
