@@ -25,14 +25,20 @@ export interface BodyCompForecast {
   kgPerWeek: number
   basis: 'trend' | 'phase'
   trainingPerWeek: number
+  /** for charts: the estimate from the measurement to today (along the weight trend), then week by week for 12 weeks */
+  path: { since: PathPt[]; ahead: PathPt[] }
   /** trend of the measurements themselves, per 4 weeks; null with fewer than 2 far enough apart */
   measured: { fatPer4w: number; musclePer4w: number | null; weeks: number } | null
 }
+
+export interface PathPt { date: string; fat: number; muscle: number | null; kg: number }
 
 const DAY = 864e5
 const t = (iso: string) => new Date(iso + 'T12:00:00').getTime()
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const r1 = (x: number) => Math.round(x * 10) / 10
+const r2 = (x: number) => Math.round(x * 100) / 100
+const round1 = <T extends { fat: number; muscle: number | null; kg: number }>(p: T): T => ({ ...p, fat: r1(p.fat), muscle: p.muscle != null ? r1(p.muscle) : null, kg: r1(p.kg) })
 
 function slope(pts: { x: number; y: number }[]) {
   const n = pts.length
@@ -92,12 +98,20 @@ export function bodyCompForecast(input: {
 
   const state = (kg: number, fatKg: number) => {
     const lean = kg - fatKg
-    return { kg: r1(kg), fat: r1((fatKg / kg) * 100), muscle: muscleRatio != null ? r1(lean * muscleRatio) : null }
+    // two decimals: the chart path stays smooth; the numbers shown are rounded to one below
+    return { kg: r2(kg), fat: r2((fatKg / kg) * 100), muscle: muscleRatio != null ? r2(lean * muscleRatio) : null }
   }
 
-  // base → today along the weight trend
+  // base → today along the weight trend (one point per weigh-in)
   const nowKg = trend[trend.length - 1].kg
-  const cur = step(baseKg, baseKg * fatPct / 100, nowKg - baseKg, trainingPerWeek)
+  const since: PathPt[] = [{ date: last.date, ...state(baseKg, baseKg * fatPct / 100) }]
+  let cur = { kg: baseKg, fatKg: baseKg * fatPct / 100 }
+  for (const p of trend) {
+    if (p.date <= last.date) continue
+    cur = step(cur.kg, cur.fatKg, p.kg - cur.kg, trainingPerWeek)
+    since.push({ date: p.date, ...state(cur.kg, cur.fatKg) })
+  }
+  if (Math.abs(cur.kg - nowKg) > 0.001) cur = step(cur.kg, cur.fatKg, nowKg - cur.kg, trainingPerWeek)
 
   // pace: weight trend of the last 4 weeks, else the phase goal
   const recent = trend.filter((p) => p.date >= since28)
@@ -114,10 +128,13 @@ export function bodyCompForecast(input: {
   // a few noisy weigh-ins must not project a crash diet
   kgPerWeek = Math.max(-1.2, Math.min(0.8, kgPerWeek))
 
-  const ahead = [4, 12].map((weeks) => {
-    const s = step(cur.kg, cur.fatKg, kgPerWeek * weeks, trainingPerWeek)
-    return { weeks, ...state(s.kg, s.fatKg) }
-  })
+  const weekly: PathPt[] = [{ date: today, ...state(cur.kg, cur.fatKg) }]
+  let w = cur
+  for (let i = 1; i <= 12; i++) {
+    w = step(w.kg, w.fatKg, kgPerWeek, trainingPerWeek)
+    weekly.push({ date: iso(t(today) + i * 7 * DAY), ...state(w.kg, w.fatKg) })
+  }
+  const ahead = [4, 12].map((weeks) => round1({ weeks, fat: weekly[weeks].fat, muscle: weekly[weeks].muscle, kg: weekly[weeks].kg }))
 
   // the measurements' own trend (needs 3+ weeks between first and last of the last 3 months)
   let measured: BodyCompForecast['measured'] = null
@@ -133,11 +150,12 @@ export function bodyCompForecast(input: {
 
   return {
     base: { date: last.date, fat: fatPct, muscle: muscle0, kg: r1(baseKg) },
-    now: state(cur.kg, cur.fatKg),
+    now: round1(state(cur.kg, cur.fatKg)),
     ahead,
     kgPerWeek: Math.round(kgPerWeek * 100) / 100,
     basis,
     trainingPerWeek,
+    path: { since, ahead: weekly },
     measured,
   }
 }
