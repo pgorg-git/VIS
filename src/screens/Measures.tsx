@@ -1,5 +1,6 @@
 import { t } from '../i18n'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { bodyCompForecast, type BodyCompForecast } from '../bodyComp'
 import { Icon, Sheet } from '../components/ui'
 import { dateLabel, fmtKg, haptic, shortDate, today } from '../lib'
 import { useNav } from '../nav'
@@ -23,7 +24,8 @@ function Spark({ values }: { values: number[] }) {
 }
 
 export function Measures() {
-  const { measurements, saveMeasurement, deleteMeasurement } = useStore()
+  const { measurements, saveMeasurement, deleteMeasurement, weights, phases, workouts } = useStore()
+  const forecast = useMemo(() => bodyCompForecast({ measurements, weights, phases, workouts, today: today() }), [measurements, weights, phases, workouts])
   const nav = useNav()
   const [editing, setEditing] = useState<Measurement | null>(null)
   const latest = measurements[measurements.length - 1]
@@ -61,6 +63,10 @@ export function Measures() {
         })}
       </div>
       <p className="faint" style={{ fontSize: 12, margin: '8px 4px 0' }}>{t('Veränderung jeweils seit der ersten Messung. Am besten morgens, entspannt, immer an derselben Stelle messen.', 'Change since the first measurement. Best measured in the morning, relaxed, always at the same spot.')}</p>
+
+      {forecast ? <Forecast f={forecast} /> : measurements.length > 0 && (
+        <p className="faint" style={{ fontSize: 12, margin: '10px 4px 0' }}>{t('Trag einmal deinen Körperfettanteil (KFA) ein – dann rechnet VIS aus Gewicht und Training eine Prognose für KFA und Muskelmasse.', 'Enter your body fat once – then VIS forecasts body fat and muscle mass from your weight and training.')}</p>
+      )}
 
       {measurements.length > 0 && (
         <>
@@ -138,5 +144,53 @@ function MeasureSheet({ initial, exists, onClose, onSave, onDelete }: {
       <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={save}>{t('Speichern', 'Save')}</button>
       {exists && <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => onDelete(initial.date)}>{t('Messung löschen', 'Delete measurement')}</button>}
     </Sheet>
+  )
+}
+
+const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${fmtKg(Math.abs(x))}`
+
+/** KFA / muscle now and ahead, with how it was worked out */
+function Forecast({ f }: { f: BodyCompForecast }) {
+  const cols = [
+    { head: t('Heute', 'Today'), v: f.now },
+    ...f.ahead.map((a) => ({ head: t(`in ${a.weeks} Wo.`, `in ${a.weeks} wk`), v: a })),
+  ]
+  const rows: { label: string; unit: string; get: (v: (typeof cols)[number]['v']) => number | null }[] = [
+    { label: t('KFA', 'Body fat'), unit: '%', get: (v) => v.fat },
+    ...(f.now.muscle != null ? [{ label: t('Muskelmasse', 'Muscle'), unit: 'kg', get: (v: (typeof cols)[number]['v']) => v.muscle }] : []),
+    { label: t('Gewicht', 'Weight'), unit: 'kg', get: (v) => v.kg },
+  ]
+  const pace = f.basis === 'trend'
+    ? t(`deinem Gewichtstrend (${signed(f.kgPerWeek)} kg/Woche)`, `your weight trend (${signed(f.kgPerWeek)} kg/week)`)
+    : t(`dem Ziel deiner Phase (${signed(f.kgPerWeek)} kg/Woche)`, `your phase's goal (${signed(f.kgPerWeek)} kg/week)`)
+  return (
+    <>
+      <div className="section-title"><h2>{t('Prognose', 'Forecast')}</h2></div>
+      <div className="card bc-card">
+        <div className="bc-grid">
+          <span />
+          {cols.map((c, i) => <span key={i} className={'bc-head' + (i === 0 ? ' now' : '')}>{c.head}</span>)}
+          {rows.map((r) => (
+            <div key={r.label} style={{ display: 'contents' }}>
+              <span className="bc-label">{r.label}</span>
+              {cols.map((c, i) => {
+                const v = r.get(c.v)
+                return <span key={i} className={'num bc-val' + (i === 0 ? ' now' : '')}>{v != null ? fmtKg(v) : '–'}<small> {r.unit}</small></span>
+              })}
+            </div>
+          ))}
+        </div>
+        {f.measured && (
+          <div className="bc-measured">
+            {t('Deine Messungen selbst', 'Your measurements themselves')}: <b className="num">{signed(f.measured.fatPer4w)} %-{t('Pkt.', 'pts')}</b>
+            {f.measured.musclePer4w != null && <> · <b className="num">{signed(f.measured.musclePer4w)} kg</b> {t('Muskeln', 'muscle')}</>} {t('pro 4 Wochen', 'per 4 weeks')}
+          </div>
+        )}
+        <p className="faint bc-note">
+          {t(`Ab deiner Messung vom ${shortDate(f.base.date)} (${fmtKg(f.base.fat)} %${f.base.muscle != null ? `, ${fmtKg(f.base.muscle)} kg Muskeln` : ''}) gerechnet – mit ${pace} und ${fmtKg(f.trainingPerWeek)} Workouts pro Woche. Eine Schätzung: je öfter du misst (am besten alle 2–4 Wochen, gleiche Waage, gleiche Uhrzeit), desto genauer.`,
+            `Worked out from your measurement of ${shortDate(f.base.date)} (${fmtKg(f.base.fat)} %${f.base.muscle != null ? `, ${fmtKg(f.base.muscle)} kg muscle` : ''}) – with ${pace} and ${fmtKg(f.trainingPerWeek)} workouts a week. An estimate: the more often you measure (ideally every 2–4 weeks, same scale, same time), the better it gets.`)}
+        </p>
+      </div>
+    </>
   )
 }

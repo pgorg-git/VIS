@@ -28,6 +28,8 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
   const [torch, setTorch] = useState(false)
   const [torchMsg, setTorchMsg] = useState<string | null>(null)
   const turn = useDeviceTurn()
+  // a focused search field would keep its keyboard (and the space it takes) behind the camera
+  useEffect(() => { (document.activeElement as HTMLElement | null)?.blur?.() }, [])
 
   const toggleTorch = async () => {
     const tr = track.current

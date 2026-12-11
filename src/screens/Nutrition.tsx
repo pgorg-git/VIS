@@ -700,7 +700,7 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
         <button className="btn btn-ghost btn-sm" onClick={() => setCustom({})}>{tr('Eigenes', 'Custom')}</button>
       </div>
       <div className="nut-search">
-        <input className="input" placeholder={tr('Lebensmittel, Marke oder Rezept', 'Food, brand or recipe')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <input className="input" placeholder={tr('Lebensmittel, Marke oder Rezept', 'Food, brand or recipe')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus={!startScan} />
         <Tap className="nut-scan" onClick={() => setScan(true)} aria-label={tr('Barcode scannen', 'Scan barcode')}><ScanIcon /></Tap>
       </div>
 

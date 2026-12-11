@@ -71,8 +71,11 @@ export function installViewportFix() {
   const update = () => {
     const h = vv ? Math.round(window.innerHeight - vv.height) : 0
     const covered = vv ? Math.round(probe.getBoundingClientRect().bottom - (vv.offsetTop + vv.height)) : 0
-    kb = Math.max(h > 80 ? h : 0, covered > 80 ? covered : 0, nativeKb > 80 ? nativeKb : 0)
     const typing = isField(document.activeElement)
+    // without a focused field there is no keyboard in the browser: a measurement taken
+    // while it was hiding (e.g. the scanner opened from the search field) must not stay
+    // behind and cut the next sheet off at the old keyboard height
+    kb = Math.max(typing && h > 80 ? h : 0, typing && covered > 80 ? covered : 0, nativeKb > 80 ? nativeKb : 0)
     if (!typing || window.innerHeight > fullH) fullH = window.innerHeight
     const shrunk = typing && fullH - window.innerHeight > 120
     const changed = root.style.getPropertyValue('--kb') !== kb + 'px'
