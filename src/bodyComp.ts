@@ -113,15 +113,18 @@ export function bodyCompForecast(input: {
   }
   if (Math.abs(cur.kg - nowKg) > 0.001) cur = step(cur.kg, cur.fatKg, nowKg - cur.kg, trainingPerWeek)
 
-  // pace: weight trend of the last 4 weeks, else the phase goal
-  const recent = trend.filter((p) => p.date >= since28)
+  // pace: the weigh-ins of the last 4 weeks – but only since the current phase began,
+  // so right after switching (bulk → cut) the old phase's direction isn't carried on.
+  // Not enough of them yet: the new phase's goal pace.
+  const phase = [...phases].sort((a, b) => a.start.localeCompare(b.start)).pop()
+  const paceFrom = phase && phase.start > since28 ? phase.start : since28
+  const recent = weights.filter((w) => w.date >= paceFrom && w.date <= today).sort((a, b) => a.date.localeCompare(b.date))
   let kgPerWeek: number
   let basis: BodyCompForecast['basis']
   if (recent.length >= 4 && t(recent[recent.length - 1].date) - t(recent[0].date) >= 10 * DAY) {
     kgPerWeek = slope(recent.map((p) => ({ x: t(p.date) / DAY, y: p.kg }))) * 7
     basis = 'trend'
   } else {
-    const phase = [...phases].sort((a, b) => a.start.localeCompare(b.start)).pop()
     kgPerWeek = phase ? PACE[phase.type] * nowKg : 0
     basis = 'phase'
   }
