@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { bodyCompForecast } from '../bodyComp'
 import { createPortal } from 'react-dom'
 import { describe, knownFoods, runActions, sanitize, type Action } from '../coachActions'
 import { STARTER_SPLIT } from '../data/starterSplit'
@@ -68,6 +69,18 @@ export function Coach({ onClose }: { onClose: () => void }) {
       body: { heightCm: store.settings.heightCm, birthYear: store.settings.birthYear, sex: store.settings.sex },
       phase: phase ? { type: phase.type, since: phase.start, kcal: phase.calories } : null,
       weights: store.weights.slice(-10).map((w) => `${w.date}: ${w.kg} kg`),
+      measurements: store.measurements.slice(-3).map((m) => Object.entries(m).map(([k, v]) => `${k}: ${v}`).join(', ')),
+      // KFA / muscle mass estimated from the last measurement + weight trend (src/bodyComp.ts)
+      bodyCompForecast: (() => {
+        const f = bodyCompForecast({ measurements: store.measurements, weights: store.weights, phases: store.phases, workouts: store.workouts, today: d })
+        if (!f) return null
+        const s = (v: { fat: number; muscle: number | null; kg: number }) => `KFA ${v.fat} %${v.muscle != null ? `, Muskelmasse ${v.muscle} kg` : ''}, ${v.kg} kg`
+        return {
+          basis: `Messung ${f.base.date}, Tempo ${f.kgPerWeek} kg/Woche (${f.basis === 'trend' ? 'Gewichtstrend' : 'Phasenziel'}), ${f.trainingPerWeek} Workouts/Woche – Schätzung`,
+          heute: s(f.now), ...Object.fromEntries(f.ahead.map((a) => [`in${a.weeks}Wochen`, s(a)])),
+          gemessenerTrendPro4Wochen: f.measured ? `KFA ${f.measured.fatPer4w} %-Pkt.${f.measured.musclePer4w != null ? `, Muskeln ${f.measured.musclePer4w} kg` : ''}` : null,
+        }
+      })(),
       nutrition: { today: { kcal: Math.round(eaten.kcal), protein: Math.round(eaten.p), target: kcalTarget(store.phases, d) }, avgKcalLast7Logged: logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : null },
       weekScore: { score: week.score, workouts: week.workouts, parts: week.parts.map((p) => `${p.label} ${p.pts}/${p.max} (${p.detail})`) },
       recentWorkouts: done.slice(-8).map((w) => ({
@@ -97,7 +110,7 @@ export function Coach({ onClose }: { onClose: () => void }) {
       topLifts90d: [...lifts].sort((a, b) => b[1].sets - a[1].sets).slice(0, 10).map(([id, l]) => `${name(id)}: ${l.sets} Sätze, bestes e1RM ${Math.round(l.best)} kg`),
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.workouts, store.phases, store.weights, store.foodLog, store.templates, store.recipes, store.settings, week.score, ach])
+  }, [store.workouts, store.phases, store.weights, store.measurements, store.foodLog, store.templates, store.recipes, store.settings, week.score, ach])
   const known = useMemo(() => knownFoods(store), [store])
   const knownMap = useMemo(() => new Map(known.map((k) => [k.id, k])), [known])
 
