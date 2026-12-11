@@ -3,6 +3,7 @@ import { CheckinRow } from '../components/Checkin'
 import { weightTrend } from '../checkin'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LineChart, type Band } from '../components/charts'
+import { bodyCompForecast, type BodyCompForecast } from '../bodyComp'
 import { Icon, Sheet, Wheel } from '../components/ui'
 import { dateLabel, fmtInt, fmtKg, haptic, shortDate, today, uid } from '../lib'
 import { useNav } from '../nav'
@@ -135,6 +136,8 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
           </div>
         )}
       </div>
+
+      <BodyCompCard onOpen={() => nav.push({ kind: 'measures' })} />
 
       <div className="section-title" ref={phaseRef} style={{ scrollMarginTop: 'calc(var(--safe-top) + 24px)' }}>
         <h2>Phase</h2>
@@ -363,5 +366,74 @@ function UndoToast({ text, onUndo, onDone }: { text: string; onUndo: () => void;
       <span>{text}</span>
       <button onClick={onUndo}>{tr('Rückgängig', 'Undo')}</button>
     </div>
+  )
+}
+
+const ms = (d: string) => new Date(d + 'T12:00:00').getTime()
+
+/**
+ * Body fat (KFA) and muscle mass as a path like the weight: the measurements, the
+ * estimate since the last one (green, along the weight trend) and 12 weeks ahead
+ * (dashed). Only with at least one body-fat measurement.
+ */
+function BodyCompCard({ onOpen }: { onOpen: () => void }) {
+  const { measurements, weights, phases, workouts } = useStore()
+  const f: BodyCompForecast | null = useMemo(() => bodyCompForecast({ measurements, weights, phases, workouts, today: today() }), [measurements, weights, phases, workouts])
+  const [kind, setKind] = useState<'fat' | 'muscle'>(() => { try { return localStorage.getItem('vis.bodyCompKind') === 'muscle' ? 'muscle' : 'fat' } catch { return 'fat' } })
+  if (!f) return null
+  const hasMuscle = f.now.muscle != null
+  const k = kind === 'muscle' && hasMuscle ? 'muscle' : 'fat'
+  const pick = (next: 'fat' | 'muscle') => { haptic(); setKind(next); try { localStorage.setItem('vis.bodyCompKind', next) } catch { /* private mode */ } }
+
+  const measured = measurements
+    .filter((m) => (k === 'fat' ? m.bodyFat : m.muscle) != null)
+    .map((m) => ({ x: ms(m.date), y: (k === 'fat' ? m.bodyFat : m.muscle)!, note: tr('gemessen', 'measured') }))
+  const val = (p: { fat: number; muscle: number | null }) => (k === 'fat' ? p.fat : p.muscle ?? 0)
+  const since = f.path.since.map((p) => ({ x: ms(p.date), y: val(p) }))
+  const ahead = f.path.ahead.map((p, i) => ({ x: ms(p.date), y: val(p), note: i ? tr('Prognose', 'forecast') : tr('geschätzt', 'estimated') }))
+  const unit = k === 'fat' ? '%' : 'kg'
+  const now = val(f.now)
+  const end = Math.round(val(f.path.ahead[12]) * 10) / 10
+  const diff = Math.round((end - now) * 10) / 10
+
+  return (
+    <>
+      <div className="section-title">
+        <h2>{hasMuscle ? tr('KFA & Muskelmasse', 'Body fat & muscle') : tr('Körperfett', 'Body fat')}</h2>
+        <button className="link" onClick={onOpen}>{tr('Messen', 'Measure')}</button>
+      </div>
+      <div className="card bodycomp">
+        {hasMuscle && (
+          <div className="segmented" style={{ marginBottom: 12 }}>
+            <button className={k === 'fat' ? 'on' : ''} onClick={() => pick('fat')}>{tr('KFA', 'Body fat')}</button>
+            <button className={k === 'muscle' ? 'on' : ''} onClick={() => pick('muscle')}>{tr('Muskelmasse', 'Muscle')}</button>
+          </div>
+        )}
+        <div className="bodycomp-now">
+          <div>
+            <div className="faint" style={{ fontSize: 12 }}>{tr('Heute geschätzt', 'Estimated today')}</div>
+            <div className="num bodycomp-big">{fmtKg(now)}<small> {unit}</small></div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div className="faint" style={{ fontSize: 12 }}>{tr('in 12 Wochen', 'in 12 weeks')}</div>
+            <div className="num bodycomp-end">{fmtKg(end)} {unit} <span className={'bodycomp-diff' + ((k === 'fat' ? diff < 0 : diff > 0) ? ' good' : diff === 0 ? '' : ' bad')}>{diff > 0 ? '+' : diff < 0 ? '−' : '±'}{fmtKg(Math.abs(diff))}</span></div>
+          </div>
+        </div>
+        <LineChart points={measured.length ? measured : since.slice(0, 1)} dots height={180} unit={unit}
+          yFmt={(v) => fmtKg(Math.round(v * 10) / 10)} trend={since.length > 1 ? since : undefined} forecast={ahead} />
+        <div className="legend bodycomp-legend">
+          <span><i style={{ background: 'var(--chart-line, #e5e5ea)' }} />{tr('gemessen', 'measured')}</span>
+          {since.length > 1 && <span><i style={{ background: '#3fd69a' }} />{tr('geschätzt seit Messung', 'estimated since')}</span>}
+          <span><i className="dash" />{tr('Prognose', 'Forecast')}</span>
+        </div>
+        <p className="faint" style={{ fontSize: 12, lineHeight: 1.45, margin: '8px 0 0' }}>
+          {f.basis === 'trend'
+            ? tr(`Aus deinem Gewichtstrend (${f.kgPerWeek > 0 ? '+' : ''}${fmtKg(f.kgPerWeek)} kg/Woche) und ${fmtKg(f.trainingPerWeek)} Workouts pro Woche – eine Schätzung, jede neue Messung macht sie genauer.`,
+              `From your weight trend (${f.kgPerWeek > 0 ? '+' : ''}${fmtKg(f.kgPerWeek)} kg/week) and ${fmtKg(f.trainingPerWeek)} workouts a week – an estimate, every new measurement makes it better.`)
+            : tr(`Aus dem Ziel deiner Phase (${f.kgPerWeek > 0 ? '+' : ''}${fmtKg(f.kgPerWeek)} kg/Woche), bis genug Wiegungen für einen Trend da sind – eine Schätzung.`,
+              `From your phase's goal (${f.kgPerWeek > 0 ? '+' : ''}${fmtKg(f.kgPerWeek)} kg/week) until there are enough weigh-ins for a trend – an estimate.`)}
+        </p>
+      </div>
+    </>
   )
 }

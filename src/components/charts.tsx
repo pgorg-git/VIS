@@ -31,39 +31,49 @@ function niceTicks(min: number, max: number, count = 4) {
 export interface Pt { x: number; y: number; note?: string }
 export interface Band { from: number; to: number; color: string }
 
-export function LineChart({ points, height = 200, yFmt = (v) => String(Math.round(v)), unit = '', bands = [], dots = false, trend }: {
+export function LineChart({ points, height = 200, yFmt = (v) => String(Math.round(v)), unit = '', bands = [], dots = false, trend, forecast }: {
   points: Pt[]; height?: number; yFmt?: (v: number) => string; unit?: string; bands?: Band[]; dots?: boolean
   /** optional smoothed line drawn on top (e.g. the weight trend) */
   trend?: Pt[]
+  /** optional path into the future, dashed; the chart widens to fit it */
+  forecast?: Pt[]
 }) {
   const [ref, width] = useWidth()
   const [hover, setHover] = useState<number | null>(null)
   const gid = useId().replace(/:/g, '')
-  if (points.length < 2) return <div ref={ref} className="faint" style={{ padding: 20, textAlign: 'center' }}>{t('Noch zu wenig Daten', 'Not enough data yet')}</div>
+  const fc = forecast ?? []
+  if (points.length + fc.length < 2 || !points.length) return <div ref={ref} className="faint" style={{ padding: 20, textAlign: 'center' }}>{t('Noch zu wenig Daten', 'Not enough data yet')}</div>
 
   const L = 36, R = 8, T = 12, B = 24
-  const xs = points.map((p) => p.x), ys = points.map((p) => p.y)
+  // the trend only widens the scale when the chart also looks ahead (its own range otherwise)
+  const extra = fc.length ? [...fc, ...(trend ?? [])] : []
+  const xs = [...points, ...extra].map((p) => p.x), ys = [...points, ...extra].map((p) => p.y)
   const x0 = Math.min(...xs), x1 = Math.max(...xs)
   const ticks = niceTicks(Math.min(...ys), Math.max(...ys))
   const y0 = ticks[0], y1 = ticks[ticks.length - 1]
   const sx = (x: number) => L + ((x - x0) / (x1 - x0 || 1)) * (width - L - R)
   const sy = (y: number) => T + (1 - (y - y0) / (y1 - y0 || 1)) * (height - T - B)
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')
-  const area = `${d}L${sx(x1)},${height - B}L${sx(x0)},${height - B}Z`
+  const lastX = points[points.length - 1].x
+  const area = `${d}L${sx(lastX)},${height - B}L${sx(points[0].x)},${height - B}Z`
 
   // ~4 month ticks
   const xt: number[] = []
   const span = x1 - x0
   for (let i = 0; i <= 3; i++) xt.push(x0 + (span * i) / 3)
 
+  // the forecast can be touched like the measured points
+  const touch = fc.length ? [...points, ...fc] : points
   const onMove = (e: PointerEvent) => {
     const r = (e.currentTarget as SVGElement).getBoundingClientRect()
     const x = x0 + ((e.clientX - r.left - L) / (width - L - R)) * (x1 - x0)
     let best = 0
-    for (let i = 1; i < points.length; i++) if (Math.abs(points[i].x - x) < Math.abs(points[best].x - x)) best = i
+    for (let i = 1; i < touch.length; i++) if (Math.abs(touch[i].x - x) < Math.abs(touch[best].x - x)) best = i
     setHover(best)
   }
-  const hp = hover != null ? points[hover] : null
+  const hp = hover != null ? touch[hover] : null
+  const fd = fc.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')
+  const fEnd = fc[fc.length - 1]
 
   return (
     <div className="chart" ref={ref}>
@@ -88,6 +98,13 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
           <path d={trend.filter((p) => p.x >= x0 && p.x <= x1).map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')}
             fill="none" stroke="#3fd69a" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 4px rgba(63,214,154,.5))' }} />
         )}
+        {fc.length > 1 && (
+          <g>
+            <rect x={sx(fc[0].x)} y={T} width={Math.max(0, sx(fEnd.x) - sx(fc[0].x))} height={height - T - B} style={{ fill: 'rgba(var(--fg-rgb),.035)' }} />
+            <path d={fd} fill="none" stroke="#3fd69a" strokeWidth={2.2} strokeDasharray="5 5" strokeLinecap="round" strokeOpacity={0.85} />
+            <circle cx={sx(fEnd.x)} cy={sy(fEnd.y)} r={4} fill="#3fd69a" style={{ filter: 'drop-shadow(0 0 5px rgba(63,214,154,.7))' }} />
+          </g>
+        )}
         {dots && points.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.5} style={{ fill: 'var(--chart-line, #e5e5ea)' }} />)}
         {hp && (
           <g>
@@ -97,7 +114,7 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
         )}
       </svg>
       {hp && (
-        <div className="tooltip" style={{ left: Math.min(Math.max(sx(hp.x), 60), width - 60), top: sy(hp.y) - 6 }}>
+        <div className="tooltip" style={{ left: Math.min(Math.max(sx(hp.x), 70), width - 70), top: sy(hp.y) - 6 }}>
           <b>{yFmt(hp.y)}{unit && ' ' + unit}</b>
           <div className="faint">{shortDate(new Date(hp.x).toISOString())} {new Date(hp.x).getFullYear()}{hp.note ? ' · ' + hp.note : ''}</div>
         </div>
