@@ -5,6 +5,8 @@
 //   text    - turn "2 Semmeln mit Schinken" into foods with grams (FAST_MODEL, Haiku)
 //   plan    - next bulk/cut/maintain phase from body data + activity text (FAST_MODEL)
 //   suggest - what to eat for the rest of the day, from the user's own foods (FAST_MODEL)
+//   recipe  - a recipe from a screenshot (another app, website, note): ingredients with grams
+//             and nutrition per ingredient (FOOD_MODEL – needs good nutrition knowledge)
 //   import-cols / import-ex / import-text - training history from another app (FAST_MODEL):
 //             which CSV column is what, which exercise is which, or free text into workouts
 // Only signed-in accounts on the ai_access list may call it (plans dev / friend /
@@ -108,6 +110,38 @@ const TEXT_SYSTEM = `Du wandelst eine kurze Beschreibung, was jemand gegessen ha
 - Nährwerte aus üblichen Nährwerttabellen, für genau diese Menge.
 - Wenn ein Lebensmittel eindeutig einem Eintrag der Liste bekannter Lebensmittel entspricht, setze ref auf dessen id und nimm dessen Namen; sonst ref = "".
 - Rezepte des Nutzers (id beginnt mit r-) haben ein Gewicht für das ganze Gericht; "eine Portion" ohne Angabe = ein Viertel davon.
+Antworte auf Deutsch.`
+
+const RECIPE_SCHEMA = {
+  type: 'object',
+  properties: {
+    found: { type: 'boolean', description: 'false, wenn auf dem Bild kein Rezept / keine Zutatenliste zu sehen ist' },
+    name: { type: 'string', description: 'Name des Rezepts wie auf dem Bild (Tippfehler korrigiert), sonst ""' },
+    servings: { type: 'number', description: 'Anzahl Portionen laut Bild, sonst 0' },
+    cookedWeight: { type: 'number', description: 'Gewicht des fertigen Gerichts in g, nur wenn es auf dem Bild steht, sonst 0' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { ...ITEM_PROPS, ref: { type: 'string', description: 'id aus der Liste bekannter Lebensmittel, wenn es eindeutig dasselbe Produkt ist, sonst ""' } },
+        required: ['name', 'grams', 'kcal', 'protein', 'carbs', 'fat', 'ref'],
+        additionalProperties: false,
+      },
+    },
+    comment: { type: 'string', description: 'Ein kurzer Satz, was unsicher war (oder leer)' },
+  },
+  required: ['found', 'name', 'servings', 'cookedWeight', 'items', 'comment'],
+  additionalProperties: false,
+}
+
+const RECIPE_SYSTEM = `Du liest ein Rezept von einem Screenshot ab (andere Ernährungs-App, Webseite, Notiz, Foto eines Kochbuchs) für eine Fitness-App (Österreich).
+- Übernimm jede Zutat mit ihrer Menge in Gramm. Steht die Menge schon in g da (z. B. "2 oz - 56.7g"), nimm genau diese Gramm. Sonst umrechnen: oz × 28,35, lb × 453,6, cup / EL / TL / Stück mit üblichen Gewichten der Zutat; ml bei Flüssigkeiten ≈ g.
+- Nährwerte für genau diese Menge, aus üblichen Nährwerttabellen; bei Markenprodukten (z. B. "Santa Maria Tortilla Wrap") die Werte dieses Produkts. Roh vs. gekocht so, wie die Zutat dasteht.
+- name: kurzer, klarer Name in der Sprache der App, Marke darf bleiben (z. B. "Tortilla Wrap Original (Santa Maria)", "Rinderhack 80/20"). Abgeschnittene Namen ("…") sinnvoll ergänzen.
+- Wenn eine Zutat eindeutig einem Eintrag der Liste bekannter Lebensmittel entspricht (gleiches Produkt), setze ref auf dessen id; sonst ref = "".
+- Quellenkürzel wie USDA, CRDB, NCCDB und Buttons/Icons ignorieren. Erfinde keine Zutaten, die nicht dastehen.
+- Kontrolle je Zutat: kcal ≈ 4 × Eiweiß + 4 × Kohlenhydrate + 9 × Fett (± 15 %).
+- Kein Rezept zu sehen: found = false und leere Liste.
 Antworte auf Deutsch.`
 
 const PLAN_SCHEMA = {
@@ -353,7 +387,7 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: 'nokey' }, 503)
 
   let body: {
-    mode?: 'photo' | 'label' | 'front' | 'text' | 'plan' | 'suggest' | 'import-cols' | 'import-ex' | 'import-text'; image?: string; mediaType?: string; note?: string; grams?: number
+    mode?: 'photo' | 'label' | 'front' | 'recipe' | 'text' | 'plan' | 'suggest' | 'import-cols' | 'import-ex' | 'import-text'; image?: string; mediaType?: string; note?: string; grams?: number
     text?: string; foods?: { id: string; name: string; g?: number }[]
     goal?: string; activity?: string; wish?: string; data?: unknown
     left?: { kcal: number; p: number; c: number; f: number }; time?: string
@@ -370,7 +404,7 @@ Deno.serve(async (req) => {
   const mode = body.mode ?? 'photo'
   const { image, note, grams } = body
   const mediaType = body.mediaType === 'image/png' ? 'image/png' : 'image/jpeg'
-  const withImage = mode === 'photo' || mode === 'label' || mode === 'front'
+  const withImage = mode === 'photo' || mode === 'label' || mode === 'front' || mode === 'recipe'
   if (withImage && (!image || image.length > 4_000_000)) return json({ error: 'image' }, 400)
   if (mode === 'text' && !body.text?.trim()) return json({ error: 'text' }, 400)
   if (mode === 'plan' && !body.activity?.trim()) return json({ error: 'text' }, 400)
@@ -427,6 +461,12 @@ Deno.serve(async (req) => {
       model: FAST_MODEL, system: FRONT_SYSTEM, schema: FRONT_SCHEMA,
       content: [img, { type: 'text', text: 'Wie heißt das Produkt und welche Marke ist es?' }],
     }
+  } else if (mode === 'recipe') {
+    const known = (body.foods ?? []).slice(0, 250).map((f) => `${f.id} | ${String(f.name).slice(0, 60)}`).join('\n')
+    call = {
+      model: MODEL, system: RECIPE_SYSTEM, schema: RECIPE_SCHEMA, maxTokens: 8000,
+      content: [img, { type: 'text', text: `Bekannte Lebensmittel (id | Name):\n${known || '(keine)'}\n\nLies das Rezept mit allen Zutaten, Mengen und Nährwerten ab.` }],
+    }
   } else if (mode === 'label') {
     call = {
       model: FAST_MODEL, system: LABEL_SYSTEM, schema: LABEL_SCHEMA,
@@ -477,7 +517,7 @@ Deno.serve(async (req) => {
     const u = res.usage ?? {}
     const usd = ((u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) * 1.25 + (u.cache_read_input_tokens ?? 0) * 0.1) * pin / 1e6
       + (u.output_tokens ?? 0) * pout / 1e6
-    const label = mode.startsWith('import') ? 'Import' : mode === 'label' ? 'Etikett' : mode === 'front' ? 'Vorderseite' : mode === 'text' ? 'Text' : mode === 'plan' ? 'Phase' : mode === 'suggest' ? 'Vorschlag' : 'Foto'
+    const label = mode.startsWith('import') ? 'Import' : mode === 'label' ? 'Etikett' : mode === 'recipe' ? 'Rezept' : mode === 'front' ? 'Vorderseite' : mode === 'text' ? 'Text' : mode === 'plan' ? 'Phase' : mode === 'suggest' ? 'Vorschlag' : 'Foto'
     await sb.from('ai_ledger').insert({ user_id: user.id, kind: 'use', usd, note: `${label} · ${res.model}` })
     // free taste: how many are left this month
     if (free) {
