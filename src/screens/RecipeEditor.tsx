@@ -1,12 +1,15 @@
 import { decStr, t as tr } from '../i18n'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { requireAi } from '../components/AiCredit'
+import { knownFoods } from '../coachActions'
+import { foodAi, shrink } from '../foodAi'
 import { createPortal } from 'react-dom'
 import { Icon, Sheet } from '../components/ui'
-import { fmtInt, uid } from '../lib'
+import { fmtInt, haptic, uid } from '../lib'
 import { fmtG, forGrams, recipeRawWeight, recipeTotal, recipeWeight, scale } from '../nutrition'
 import { useStore } from '../store'
-import type { Recipe, RecipeItem } from '../types'
-import { FoodPicker } from './Nutrition'
+import type { Food, Recipe, RecipeItem } from '../types'
+import { CameraIcon, FoodPicker } from './Nutrition'
 
 /** Create / edit a recipe: ingredients with grams, optional cooked weight. */
 export function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () => void }) {
@@ -16,6 +19,39 @@ export function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClo
   const [edit, setEdit] = useState<number | null>(null)
   const [cooked, setCooked] = useState(r.cookedWeight ? String(r.cookedWeight) : '')
   const [confirmDel, setConfirmDel] = useState(false)
+
+  // recipe from a screenshot (another app, a website …): the AI reads ingredients, grams and nutrition
+  const shot = useRef<HTMLInputElement>(null)
+  const [reading, setReading] = useState(false)
+  const [shotMsg, setShotMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+  const readShot = async (file: File) => {
+    setReading(true)
+    setShotMsg(null)
+    try {
+      // the user's own foods (not the recipes): a known product keeps its exact values
+      const known = knownFoods(store).filter((k) => !k.recipeId)
+      const byId = new Map(known.map((k) => [k.id, k.food]))
+      const d = await foodAi({ mode: 'recipe', image: await shrink(file, 1600), mediaType: 'image/jpeg', foods: known.map((k) => ({ id: k.id, name: k.food.name })) })
+      const list = Array.isArray(d?.items) ? d.items as { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; ref: string }[] : []
+      const items: RecipeItem[] = list.filter((i) => Number(i.grams) > 0).map((i) => {
+        const g = Math.round(Number(i.grams) * 10) / 10
+        const same = i.ref ? byId.get(i.ref) : undefined
+        if (same) return { food: same, grams: g }
+        const per = (x: number) => Math.round((Math.max(0, Number(x) || 0) / g) * 1000) / 10
+        const food: Food = { id: 'c-' + uid(), name: String(i.name).trim().slice(0, 80) || tr('Zutat', 'Ingredient'), kcal: per(i.kcal), p: per(i.protein), c: per(i.carbs), f: per(i.fat), source: 'custom' }
+        return { food, grams: g }
+      })
+      if (!d?.found || !items.length) throw new Error(d?.comment || tr('Kein Rezept erkannt – den Screenshot mit der Zutatenliste nehmen.', 'No recipe recognised – use the screenshot with the ingredient list.'))
+      setR((x) => ({ ...x, name: x.name.trim() ? x.name : String(d.name ?? '').trim().slice(0, 60), items: [...x.items, ...items] }))
+      if (Number(d.cookedWeight) > 0 && !cooked) setCooked(String(Math.round(Number(d.cookedWeight))))
+      setShotMsg({ text: tr(`${items.length} Zutaten übernommen – kurz prüfen, Mengen kannst du antippen und ändern.`, `${items.length} ingredients added – check them quickly, tap one to change its amount.`) + (d.comment ? ' ' + String(d.comment) : '') })
+      haptic(true)
+    } catch (e) {
+      setShotMsg({ text: (e as Error).message, bad: true })
+    } finally {
+      setReading(false)
+    }
+  }
 
   const raw = recipeRawWeight(r)
   const cookedW = Number(cooked.replace(',', '.')) || 0
@@ -40,6 +76,12 @@ export function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClo
         <button className="btn btn-chrome btn-sm" disabled={!r.name.trim() || !r.items.length} onClick={save}>{tr('Speichern', 'Save')}</button>
       </div>
       <div className="fullsheet-body">
+        <button className="btn btn-ghost btn-block nut-photo-btn" style={{ marginBottom: 6 }} disabled={reading} onClick={() => !reading && requireAi() && shot.current?.click()}>
+          <CameraIcon /> {reading ? tr('Rezept wird gelesen…', 'Reading recipe…') : tr('Aus Screenshot übernehmen', 'Import from screenshot')}
+        </button>
+        <input ref={shot} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void readShot(f); e.target.value = '' }} />
+        {shotMsg ? <div className="hint" style={shotMsg.bad ? { color: 'var(--danger)' } : undefined}><span>{shotMsg.text}</span></div>
+          : !r.items.length && <div className="faint" style={{ fontSize: 12, textAlign: 'center' }}>{tr('Screenshot aus einer anderen App oder Webseite – die KI liest Zutaten, Mengen und Nährwerte.', 'Screenshot from another app or website – the AI reads ingredients, amounts and nutrition.')}</div>}
         <label className="lbl">Name</label>
         <input className="input" value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} placeholder={tr('z. B. Chili con Carne', 'e.g. chili con carne')} />
 
