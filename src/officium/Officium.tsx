@@ -36,6 +36,8 @@ interface Business {
   aiByPlan: Record<string, { users: number; usd: number }>
   aiLastMonth: number; callsMonth: number; mau: number; withBackup: number
   latestAvg: number; latestP90: number; latestMax: number; storedAvg: number; storedP90: number; backupsAvg: number; userBytes: number
+  /** only what users take up (their rows, averaged over all users); the fixed base apart */
+  perUser?: number; base?: number
 }
 
 // the Supabase free tier: 500 MB database
@@ -109,17 +111,17 @@ function Board({ email }: { email: string }) {
   const load = useCallback(async () => {
     if (!supabase) return
     setLoading(true)
-    const [a, b, c, d, e5] = await Promise.all([
+    const [a, b, c, d, e5, e6] = await Promise.all([
       supabase.rpc('officium_overview'), supabase.rpc('officium_users'),
       supabase.rpc('officium_feedback'), supabase.rpc('officium_corrections'),
-      supabase.rpc('officium_business'),
+      supabase.rpc('officium_business'), supabase.rpc('officium_user_bytes'),
     ])
     const e = a.error ?? b.error ?? c.error ?? d.error
     if (e) setErr(e.message.includes('not allowed') ? 'denied' : e.message)
     else {
       setErr('')
       setOv(a.data as Overview); setUsers(b.data as User[]); setFeedback(c.data as Feedback[]); setCorr(d.data as Correction[])
-      if (!e5.error) setBiz(e5.data as Business)
+      if (!e5.error) setBiz({ ...(e5.data as Business), ...(e6.error ? {} : { perUser: Number(e6.data?.perUser ?? 0), base: Number(e6.data?.base ?? 0) }) })
     }
     setLoading(false)
   }, [])
@@ -304,7 +306,8 @@ function BusinessTab({ ov, biz }: { ov: Overview; biz: Business }) {
   const famAi = proj(Number(biz.aiByPlan.fam?.usd ?? 0) + Number(biz.aiByPlan.dev?.usd ?? 0))
 
   // --- capacity
-  const perUserBytes = ov.users ? biz.userBytes / ov.users : 0
+  // only what a user takes up (avg over all users); empty tables, indexes etc. don't grow per user
+  const perUserBytes = biz.perUser != null ? biz.perUser : ov.users ? biz.userBytes / ov.users : 0
   const heavy = biz.storedAvg > 0 ? perUserBytes * Math.max(1, biz.storedP90 / biz.storedAvg) : perUserBytes
   const left = (limit: number, per: number) => (per > 0 ? Math.max(0, Math.floor((limit - ov.dbBytes) / per)) : Infinity)
   const usersLeft = left(FREE_TIER.db, perUserBytes)
@@ -364,7 +367,8 @@ function BusinessTab({ ov, biz }: { ov: Overview; biz: Business }) {
         <div className="of-row"><b>Platz für Nutzer</b><span className="num">{fmtN(usersLeft)} frei</span></div>
         <Meter value={ov.dbBytes} max={FREE_TIER.db} />
         <div className="of-facts" style={{ marginTop: 10 }}>
-          <span><i>Pro Nutzer</i>{mb(perUserBytes)}</span>
+          <span><i>Pro Nutzer (Schnitt)</i>{mb(perUserBytes)}</span>
+          {biz.base != null && <span><i>Grundlast (fix)</i>{mb(biz.base)}</span>}
           <span><i>Vielnutzer (P90)</i>{mb(heavy)}</span>
           <span><i>Noch frei, Schnitt</i>{fmtN(usersLeft)} Nutzer</span>
           <span><i>Nur Vielnutzer</i>{fmtN(usersLeftHeavy)} Nutzer</span>
