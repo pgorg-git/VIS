@@ -85,10 +85,10 @@ export function PhaseList() {
                 {phaseName(p.phase.type)}
                 {p.current && <span className="pill" style={{ fontSize: 11, padding: '1px 7px' }}>{t('läuft', 'running')}</span>}
               </div>
-              <div className="faint" style={{ fontSize: 12 }}>{endLabel(p)} · {fmtWeeks(p.weeks)}</div>
+              <div className="faint" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{endLabel(p)} · {fmtWeeks(p.weeks)}</div>
             </div>
             <div className="hist-meta num">
-              <div>{calorieSteps(p.phase).map((x) => fmtInt(x.kcal)).join(' → ')} kcal</div>
+              <div style={{ whiteSpace: 'nowrap' }}>{stepsShort(p.phase)} kcal</div>
               {p.startKg != null && p.endKg != null && <div>{p.endKg - p.startKg > 0 ? '+' : ''}{dec(p.endKg - p.startKg)} kg</div>}
               {p.strength != null && <div className="faint">1RM {p.strength >= 1 ? '+' : ''}{((p.strength - 1) * 100).toFixed(0)} %</div>}
             </div>
@@ -99,6 +99,12 @@ export function PhaseList() {
       {open && <PhaseScoreSheet p={open} onClose={() => setOpen(null)} />}
     </>
   )
+}
+
+/** Kcal steps for the list row: long chains shrink to first → last. */
+function stepsShort(ph: Parameters<typeof calorieSteps>[0]): string {
+  const k = calorieSteps(ph).map((x) => fmtInt(x.kcal))
+  return k.length > 2 ? `${k[0]} → … → ${k[k.length - 1]}` : k.join(' → ')
 }
 
 export function PhaseScoreSheet({ p, onClose }: { p: PhaseScore; onClose: () => void }) {
