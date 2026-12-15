@@ -13,9 +13,9 @@ export interface ShareData {
   months: { label: string; value: number }[]
 }
 
-const W = 1080
-const H = 1350
-const FONT = '-apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif'
+export const W = 1080
+export const H = 1350
+export const FONT = '-apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif'
 
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -25,7 +25,7 @@ const loadImage = (src: string) =>
     i.src = src
   })
 
-function chrome(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
+export function chrome(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
   const g = ctx.createLinearGradient(x0, y0, x1, y1)
   g.addColorStop(0, '#ffffff')
   g.addColorStop(0.3, '#c7c7cc')
@@ -35,7 +35,7 @@ function chrome(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: numbe
   return g
 }
 
-function glassPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 36) {
+export function glassPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 36) {
   ctx.save()
   ctx.beginPath()
   ctx.roundRect(x, y, w, h, r)
@@ -51,7 +51,7 @@ function glassPanel(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.restore()
 }
 
-function background(ctx: CanvasRenderingContext2D) {
+export function background(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, W, H)
   // soft light blobs as radial gradients (canvas `filter` is unreliable in iOS Safari)

@@ -2,6 +2,7 @@ import { t } from '../i18n'
 import { useMemo, useState } from 'react'
 import { isRealSet } from '../lib'
 import { muscleLabel, musclesFor } from '../muscles'
+import { recoveryState } from '../recovery'
 import { useStore } from '../store'
 import anatomyUrl from '../assets/anatomy.webp'
 import anatomyFemaleUrl from '../assets/anatomy-f.webp'
@@ -120,7 +121,11 @@ export function MuscleMap() {
   const { workouts, exerciseById } = useStore()
   const [p, setP] = useState(0)
   const [sel, setSel] = useState<string | null>(null)
-  const period = PERIODS[p]
+  // the last chip switches the chart to recovery: which muscles still need rest
+  const rec = p === PERIODS.length
+  const period = PERIODS[Math.min(p, PERIODS.length - 1)]
+  const recovery = useMemo(() => (rec ? recoveryState(workouts, exerciseById) : new Map()), [rec, workouts, exerciseById])
+  const resting = [...recovery.entries()].filter(([, r]) => r.readyIn > 0).sort((a, b) => b[1].readyIn - a[1].readyIn)
 
   const sets = useMemo(() => {
     const since = new Date(Date.now() - period.days * 864e5).toISOString().slice(0, 10)
@@ -136,6 +141,12 @@ export function MuscleMap() {
   }, [workouts, exerciseById, period.days])
 
   const fill = (g: string) => {
+    if (rec) {
+      const r = recovery.get(g)
+      if (!r || r.readyIn <= 0) return 'transparent'
+      // amber while it is wearing off, red while still very tired
+      return r.load < 0.5 ? `rgba(255,176,32,${(0.35 + r.load).toFixed(2)})` : `rgba(255,96,72,${(0.45 + 0.5 * r.load).toFixed(2)})`
+    }
     const v = Math.min(1, (sets.get(g) ?? 0) / period.full)
     // trained muscles turn emerald, the more sets the deeper; the rest stays the white drawing
     return v > 0 ? `rgba(34,199,132,${(0.3 + 0.7 * v).toFixed(2)})` : 'transparent'
@@ -167,10 +178,19 @@ export function MuscleMap() {
     <div className="card mm">
       <div className="chips" style={{ margin: 0, padding: 0 }}>
         {PERIODS.map((x, i) => <button key={x.days} className={'chip' + (i === p ? ' on' : '')} onClick={() => setP(i)}>{x.label}</button>)}
+        <button className={'chip' + (rec ? ' on' : '')} onClick={() => setP(PERIODS.length)}>{t('Erholung', 'Recovery')}</button>
       </div>
       <MuscleFigures fill={fill} sel={sel} onSel={setSel} />
       <div className="mm-info">
-        {sel ? (
+        {rec ? (
+          sel ? (
+            <span><b>{muscleLabel(sel)}</b> · {(recovery.get(sel)?.readyIn ?? 0) > 0 ? t(`noch ca. ${recovery.get(sel)!.readyIn} h Pause`, `about ${recovery.get(sel)!.readyIn} h more rest`) : t('bereit', 'ready')}</span>
+          ) : resting.length ? (
+            <span className="muted">{t('Braucht noch Pause', 'Still needs rest')}: {resting.slice(0, 3).map(([g, r], i) => <span key={g}>{i ? ' · ' : ''}<b>{muscleLabel(g)}</b> ~{r.readyIn} h</span>)}</span>
+          ) : (
+            <span className="faint">{t('Alles erholt – freie Wahl', 'All recovered – train anything')}</span>
+          )
+        ) : sel ? (
           <span><b>{muscleLabel(sel)}</b> · {sets.get(sel) ?? 0} {t('Sätze', 'sets')}</span>
         ) : ranked.length ? (
           <span className="muted">{t('Am meisten', 'Most')}: <b>{muscleLabel(ranked[0][0])}</b> ({ranked[0][1]} {t('Sätze', 'sets')})</span>
@@ -178,12 +198,15 @@ export function MuscleMap() {
           <span className="faint">{t('Keine Sätze in diesem Zeitraum', 'No sets in this period')}</span>
         )}
       </div>
-      {neglected.length > 0 && (
+      {!rec && neglected.length > 0 && (
         <div className="hint" style={{ justifyContent: 'center' }}>
           <span>{neglected.map((x, i) => <span key={x.g}>{i ? ' · ' : ''}<b>{muscleLabel(x.g)}</b> {t(`seit ${x.days} Tagen`, `for ${x.days} days`)}</span>)} {t('nicht trainiert', 'not trained')}</span>
         </div>
       )}
-      <div className="mm-legend"><span>0</span><div className="mm-scale" /><span>{period.full}+ {t('Sätze', 'sets')}</span></div>
+      {rec
+        ? <div className="mm-legend"><span>{t('erholt', 'recovered')}</span><div className="mm-scale rec" /><span>{t('braucht Pause', 'needs rest')}</span></div>
+        : <div className="mm-legend"><span>0</span><div className="mm-scale" /><span>{period.full}+ {t('Sätze', 'sets')}</span></div>}
     </div>
   )
 }
+

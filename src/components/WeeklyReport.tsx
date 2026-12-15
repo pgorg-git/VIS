@@ -1,4 +1,5 @@
-import { t } from '../i18n'
+import { dec, t } from '../i18n'
+import { SHORT_SLEEP, sleepAverage, useSleep } from '../health'
 import { useMemo, useState } from 'react'
 import { fmtInt, shortDate } from '../lib'
 import { useStore } from '../store'
@@ -15,6 +16,10 @@ export function WeeklyReport() {
   const s = useWeekScore(ago)
   const prev = useWeekScore(ago + 1)
   const delta = s.score - prev.score
+  // sleep of that week (Sunday or today as the last night), from Apple Health / Health Connect
+  const nights = useSleep()
+  const endDay = new Date(Math.min(Date.now(), new Date(s.start + 'T12:00:00').getTime() + 6 * 864e5))
+  const sleep = sleepAverage(nights, 7, `${endDay.getFullYear()}-${String(endDay.getMonth() + 1).padStart(2, '0')}-${String(endDay.getDate()).padStart(2, '0')}`)
   return (
     <div className="card chrome-edge score-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -48,6 +53,7 @@ export function WeeklyReport() {
       </div>
       <div className="faint num" style={{ fontSize: 12, marginTop: 12, textAlign: 'center' }}>
         {s.workouts} Workouts · {fmtInt(s.sets)} {t('Sätze', 'sets')} · {fmtInt(s.volume / 1000)} t {t('Volumen', 'volume')}
+        {sleep && <> · {t('Schlaf', 'sleep')} Ø {dec(sleep.hours, 1)} h{sleep.hours < SHORT_SLEEP ? t(' (wenig)', ' (short)') : ''}</>}
       </div>
     </div>
   )

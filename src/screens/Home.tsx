@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react'
 import { FREE_TEMPLATES, openPaywall, requireAi, requireTemplateSlot, templateLimit, usePlan } from '../components/AiCredit'
 import { ActivityRow, ActivitySheet } from '../components/ActivitySheet'
 import { Coach } from '../components/Coach'
+import { WrappedCard } from '../components/Wrapped'
+import { deloadSignal } from '../deload'
 import { ScoreGauge } from '../components/ScoreGauge'
 import { TemplateOrder } from '../components/TemplateOrder'
 import { TrainingImport } from '../components/TrainingImport'
@@ -167,6 +169,9 @@ export function Home({ onOpenWorkout, onOpenStats, onOpenBody, onOpenFood, toast
       </button>
       </div>
 
+      <DeloadHint />
+      <WrappedCard />
+
       <div className="section-title">
         <h2>{tr('Training starten', 'Start training')}</h2>
         <button className="link" onClick={() => setManage(true)}>{tr('Verwalten', 'Manage')}</button>
@@ -291,5 +296,33 @@ function KcalStrip({ onOpen }: { onOpen: () => void }) {
       </div>
       <div className="kcal-strip-track"><div style={{ width: `${Math.min(100, frac * 100)}%`, background: `linear-gradient(90deg, ${col.from}, ${col.to})` }} /></div>
     </button>
+  )
+}
+
+/**
+ * Quiet one-liner under the overview when most exercises have stalled for three
+ * weeks. × hides it for two weeks.
+ */
+const DELOAD_KEY = 'vis.deloadHidden'
+function DeloadHint() {
+  const { workouts } = useStore()
+  const [hiddenUntil, setHiddenUntil] = useState(() => { try { return Number(localStorage.getItem(DELOAD_KEY)) || 0 } catch { return 0 } })
+  const signal = useMemo(() => deloadSignal(workouts), [workouts])
+  if (!signal || Date.now() < hiddenUntil) return null
+  const hide = () => {
+    const until = Date.now() + 14 * 864e5
+    try { localStorage.setItem(DELOAD_KEY, String(until)) } catch { /* ignore */ }
+    setHiddenUntil(until)
+  }
+  return (
+    <div className="hint deload-hint">
+      <span>
+        {tr(`${signal.stalled} von ${signal.total} Übungen stagnieren seit 3 Wochen. Eine leichtere Woche (Deload, ca. halbes Volumen) bringt oft neuen Schwung.`,
+          `${signal.stalled} of ${signal.total} exercises have stalled for 3 weeks. A lighter week (deload, about half the volume) often gets things moving again.`)}
+      </span>
+      <button className="deload-x" onClick={hide} aria-label={tr('Ausblenden', 'Hide')}>
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </div>
   )
 }
