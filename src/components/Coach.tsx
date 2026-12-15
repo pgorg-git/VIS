@@ -97,8 +97,8 @@ export function Coach({ onClose }: { onClose: () => void }) {
         // rank, stars and every achievement with its next tier, so the coach can say which ones are closest
         const total = ach.reduce((n, a) => n + a.stars, 0)
         const nr = nextRank(total)
-        const group = (d: (typeof ach)[number]['def']) => (d.fun ? 'Just for fun' : d.body ? 'Kraft & Körper' : d.prog ? 'Rekorde & Fortschritt' : d.score ? 'Scores & Features' : 'Achievements (zählt für Shōgun)')
-        const core = ach.filter((a) => !a.def.fun && !a.def.body && !a.def.prog && !a.def.score)
+        const group = (d: (typeof ach)[number]['def']) => (d.fun ? 'Just for fun' : d.body ? 'Kraft & Körper' : d.prog ? 'Rekorde & Fortschritt' : d.score ? 'Scores & Features' : d.muscle ? 'Muskeln' : 'Achievements (zählt für Shōgun)')
+        const core = ach.filter((a) => !a.def.fun && !a.def.body && !a.def.prog && !a.def.score && !a.def.muscle)
         return {
           rank: rankFor(total).name, stars: total, maxStars: MAX_STARS,
           nextRank: nr ? `${nr.name} – noch ${nr.min - total} Sterne` : 'höchster Rang erreicht',

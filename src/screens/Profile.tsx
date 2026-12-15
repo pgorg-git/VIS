@@ -9,6 +9,7 @@ import { computeMetrics, evaluate, fmtMetric, MAX_STARS, nextRank, rankFor, ULTI
 import { Avatar, ProfileEditor } from '../components/Avatar'
 import { PlanBadge } from '../components/Paywall'
 import { Aurora, Icon, Sheet } from '../components/ui'
+import { MuscleGlyph } from '../components/MuscleMap'
 import { useNav } from '../nav'
 import { shareOrDownload } from '../files'
 import { renderShareCard } from '../shareCard'
@@ -96,7 +97,7 @@ const GLYPHS: Record<Glyph, React.JSX.Element> = {
   couch: <g {...P}><path d="M7 16v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4" /><path d="M4 18a2 2 0 0 1 4 0v2h16v-2a2 2 0 0 1 4 0v6H4Z" /><path d="M7 24v3M25 24v3" /></g>,
 }
 
-export function Medal({ glyph, stars, size = 64, ultimate = false }: { glyph: Glyph; stars: number; size?: number; ultimate?: boolean }) {
+export function Medal({ glyph, stars, size = 64, ultimate = false, muscle }: { glyph: Glyph; stars: number; size?: number; ultimate?: boolean; muscle?: string }) {
   const id = useId().replace(/:/g, '')
   const t = TIER[stars]
   const locked = stars === 0
@@ -116,7 +117,9 @@ export function Medal({ glyph, stars, size = 64, ultimate = false }: { glyph: Gl
       </defs>
       <path d={hex} fill={`url(#f${id})`} stroke={`url(#g${id})`} strokeWidth={stars === 5 ? 3.2 : 2.2} />
       {stars >= 4 && <path d="M32 9 52 20.5v23L32 55 12 43.5v-23Z" fill="none" stroke={`url(#g${id})`} strokeWidth={0.8} opacity={0.6} />}
-      <g transform="translate(16 16)" style={{ color: locked ? '#48484a' : t.a }}>{GLYPHS[glyph]}</g>
+      {muscle
+        ? <g style={{ color: locked ? '#48484a' : t.a }}><MuscleGlyph group={muscle} locked={locked} /></g>
+        : <g transform="translate(16 16)" style={{ color: locked ? '#48484a' : t.a }}>{GLYPHS[glyph]}</g>}
     </svg>
   )
 }
@@ -228,7 +231,8 @@ export function Profile({ toast }: { toast: (t: string) => void }) {
   const rank = rankFor(total)
   const nr = nextRank(total)
   const byRank = (a: AchievementState, b: AchievementState) => b.stars - a.stars || b.progress - a.progress
-  const core = list.filter((a) => !a.def.fun && !a.def.body && !a.def.prog && !a.def.score)
+  const core = list.filter((a) => !a.def.fun && !a.def.body && !a.def.prog && !a.def.score && !a.def.muscle)
+  const muscles = list.filter((a) => a.def.muscle)
   const body = list.filter((a) => a.def.body).sort(byRank)
   const prog = list.filter((a) => a.def.prog).sort(byRank)
   const scoreAch = list.filter((a) => a.def.score).sort(byRank)
@@ -240,7 +244,7 @@ export function Profile({ toast }: { toast: (t: string) => void }) {
   const rankW = useTween((total / max) * 100, { from: 0, ms: 1000, intro: 'rank' })
   const renderAch = (a: AchievementState) => (
     <button key={a.def.id} className={'ach' + (a.stars === 0 ? ' locked' : '')} onClick={() => setOpen(a)}>
-      <Medal glyph={a.def.glyph} stars={a.stars} />
+      <Medal glyph={a.def.glyph} stars={a.stars} muscle={a.def.muscle} />
       <div className="ach-name">{a.def.name}</div>
       <Stars n={a.stars} fresh={Math.max(0, a.stars - (seen[a.def.id] ?? a.stars))} />
       <div className="ach-bar"><div style={{ width: `${a.progress * 100}%` }} /></div>
@@ -301,6 +305,9 @@ export function Profile({ toast }: { toast: (t: string) => void }) {
       <div className="section-title"><h2>{tr('Scores & Features', 'Scores & features')}</h2><span className="faint" style={{ fontSize: 13 }}>{scoreAch.filter((a) => a.stars > 0).length} / {scoreAch.length} {tr('freigeschaltet', 'unlocked')}</span></div>
       <div className="ach-grid">{scoreAch.map(renderAch)}</div>
 
+      <div className="section-title"><h2>{tr('Muskeln', 'Muscles')}</h2><span className="faint" style={{ fontSize: 13 }}>{muscles.filter((a) => a.stars > 0).length} / {muscles.length} {tr('freigeschaltet', 'unlocked')}</span></div>
+      <div className="ach-grid">{muscles.map(renderAch)}</div>
+
       <div className="section-title"><h2>{tr('Kraft & Körper', 'Strength & body')}</h2><span className="faint" style={{ fontSize: 13 }}>{body.filter((a) => a.stars > 0).length} / {body.length} {tr('freigeschaltet', 'unlocked')}</span></div>
       <div className="ach-grid">{body.map(renderAch)}</div>
 
@@ -310,7 +317,7 @@ export function Profile({ toast }: { toast: (t: string) => void }) {
       {open && (
         <Sheet onClose={() => setOpen(null)}>
           <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <Medal glyph={open.def.glyph} stars={open.stars} size={84} />
+            <Medal glyph={open.def.glyph} stars={open.stars} size={84} muscle={open.def.muscle} />
             <div>
               <h3 style={{ fontSize: 24 }}>{open.def.name}</h3>
               <Stars n={open.stars} size={16} />
