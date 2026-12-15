@@ -120,8 +120,9 @@ const COVERS = '.overlay, .scrim, .sheet, .fullsheet, .foodcam, .notice, .scanne
 /**
  * Hands the tab bar to iOS when the app runs on iOS 26+. Returns true while the native
  * bar is in charge; the web `.tabbar` is then hidden via `html.native-tabs`.
+ * `enabled` false (Settings › Darstellung › Tab-Leiste: VIS) keeps the app's own bar.
  */
-export function useNativeTabs(tabs: NativeTab[], selected: string, onSelect: (id: string) => void, hidden: boolean) {
+export function useNativeTabs(tabs: NativeTab[], selected: string, onSelect: (id: string) => void, hidden: boolean, enabled = true) {
   const [active, setActive] = useState(false)
   const [covered, setCovered] = useState(false)
   const pick = useRef(onSelect)
@@ -131,7 +132,7 @@ export function useNativeTabs(tabs: NativeTab[], selected: string, onSelect: (id
   const key = tabs.map((x) => x.id + x.label + x.icon).join('|')
 
   useEffect(() => {
-    if (!isNativeIOS()) return
+    if (!isNativeIOS() || !enabled) return
     let gone = false
     const root = document.documentElement
     const setBottom = (b?: number) => { if (b) root.style.setProperty('--native-bottom', `${Math.round(b)}px`) }
@@ -150,7 +151,15 @@ export function useNativeTabs(tabs: NativeTab[], selected: string, onSelect: (id
       subs.forEach((s) => s.then((h) => h.remove()).catch(quiet))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` covers tabs
-  }, [key])
+  }, [key, enabled])
+
+  // switched to the app's own bar: hide the native one and give the web bar back
+  useEffect(() => {
+    if (!isNativeIOS() || enabled) return
+    document.documentElement.classList.remove('native-tabs')
+    NativeTabs.setVisible({ visible: false }).catch(quiet)
+    setActive(false)
+  }, [enabled])
 
   useEffect(() => {
     if (active) NativeTabs.select({ id: selected }).catch(quiet)

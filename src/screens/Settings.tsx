@@ -13,6 +13,7 @@ import { openPaywall, usePlan } from '../components/AiCredit'
 import { Icon } from '../components/ui'
 import { useNav } from '../nav'
 import { useStore } from '../store'
+import { isNativeIOS } from '../native'
 import { applyTheme } from '../theme'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
@@ -95,7 +96,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
 
   const SECTIONS: { key: Section; title: string; sub: string; icon: React.JSX.Element }[] = [
     { key: 'general', title: t('Allgemein', 'General'), sub: t('Sprache, Einführung', 'Language, intro'), icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.5 12h17M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3Z" /> },
-    { key: 'look', title: t('Darstellung', 'Appearance'), sub: t('Hell oder dunkel, App-Icon', 'Light or dark, app icon'), icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" /> },
+    { key: 'look', title: t('Darstellung', 'Appearance'), sub: isNativeIOS() ? t('Hell oder dunkel, Tab-Leiste, App-Icon', 'Light or dark, tab bar, app icon') : t('Hell oder dunkel, App-Icon', 'Light or dark, app icon'), icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" /> },
     { key: 'training', title: 'Training', sub: t('Pause, Push, Tipps, Volumen, RIR', 'Rest, push, hints, volume, RIR'), icon: <><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11" /><path d="M3.5 9v6M20.5 9v6" /></> },
     { key: 'health', title: t('Gesundheits-Apps', 'Health apps'), sub: t('Apple Health, Health Connect', 'Apple Health, Health Connect'), icon: <path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" /> },
     { key: 'nutrition', title: t('Ernährung & Körper', 'Nutrition & body'), sub: t('Mahlzeiten, Check-in, Gewichtstrend', 'Meals, check-in, weight trend'), icon: <path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 21V3c-2 1.5-3 4-3 7s1 4 3 4" /> },
@@ -175,6 +176,18 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
               <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>{t('Hell', 'Light')}</button>
             </div>
           </div>
+          {isNativeIOS() && (
+            <>
+              <div className="section-title"><h2>{t('Tab-Leiste', 'Tab bar')}</h2></div>
+              <div className="card">
+                <div className="segmented">
+                  <button className={store.settings.tabBar !== 'web' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, tabBar: 'native' })}>{t('iOS (Liquid Glass)', 'iOS (Liquid Glass)')}</button>
+                  <button className={store.settings.tabBar === 'web' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, tabBar: 'web' })}>VIS</button>
+                </div>
+                <div className="faint" style={{ fontSize: 13, marginTop: 8 }}>{t('Die iOS-Leiste gibt es ab iOS 26, davor ist immer die VIS-Leiste aktiv.', 'The iOS bar needs iOS 26; before that the VIS bar is always used.')}</div>
+              </div>
+            </>
+          )}
           <div className="section-title"><h2>{t('App-Icon', 'App icon')}</h2>{!paid && <span className="set-pro">Solo</span>}</div>
           <IconPicker toast={toast} />
         </>

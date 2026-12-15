@@ -143,6 +143,8 @@ export interface Settings {
   weightTrend?: boolean
   /** half of the logged sport kcal goes on top of the day's calorie target (default off) */
   sportKcal?: boolean
+  /** iOS app: 'web' = the app's own tab bar instead of the native Liquid Glass one (default native) */
+  tabBar?: 'native' | 'web'
 }
 
 /** A sport session outside the gym log (football, pole dance, running …). */

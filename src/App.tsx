@@ -130,6 +130,7 @@ function Shell() {
     tab,
     (id) => { setBodyFocus(null); setTab(id as Tab) },
     covered,
+    store.settings.tabBar !== 'web',
   )
 
   return (
