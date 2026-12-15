@@ -39,6 +39,10 @@ export interface Wrapped {
   /** first and last weigh-in of the year */
   weight: { from: number; to: number } | null
   foodDays: number
+  /** longest run of days in a row with food logged */
+  foodStreak: number
+  /** workout scores (0–99) of the year: average, best, and how many reached 90+ */
+  scores: { avg: number; best: number; top: number } | null
   activities: number
   activityMinutes: number
   /** weekday with the most workouts (0 = Sunday) */
@@ -52,6 +56,7 @@ export function buildWrapped(
   weights: WeightEntry[],
   foodLog: FoodEntry[],
   activities: Activity[],
+  workoutScores?: Map<string, number>,
 ): Wrapped {
   const y = String(year)
   const done = workouts.filter((w) => w.status === 'done' && w.startedAt.startsWith(y)).sort((a, b) => a.startedAt.localeCompare(b.startedAt))
@@ -117,6 +122,18 @@ export function buildWrapped(
     prev = t
   }
 
+  // food: the longest run of consecutive logged days
+  const foodDates = [...new Set(foodLog.filter((f) => f.date.startsWith(y)).map((f) => f.date))].sort()
+  let foodStreak = 0, frun = 0, fprev: number | null = null
+  for (const d of foodDates) {
+    const t = new Date(d + 'T12:00:00').getTime()
+    frun = fprev != null && Math.round((t - fprev) / 864e5) === 1 ? frun + 1 : 1
+    foodStreak = Math.max(foodStreak, frun)
+    fprev = t
+  }
+  const sc = done.map((w) => workoutScores?.get(w.id)).filter((x): x is number => typeof x === 'number')
+  const scores = sc.length ? { avg: Math.round(sc.reduce((a, b) => a + b, 0) / sc.length), best: Math.max(...sc), top: sc.filter((x) => x >= 90).length } : null
+
   const wy = weights.filter((w) => w.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date))
   const top = months.reduce((best, n, i) => (n > months[best] ? i : best), 0)
   const act = activities.filter((a) => a.date.startsWith(y))
@@ -138,7 +155,9 @@ export function buildWrapped(
     muscle: mus ? { group: mus[0], sets: mus[1] } : null,
     streak,
     weight: wy.length > 1 ? { from: wy[0].kg, to: wy[wy.length - 1].kg } : null,
-    foodDays: new Set(foodLog.filter((f) => f.date.startsWith(y)).map((f) => f.date)).size,
+    foodDays: foodDates.length,
+    foodStreak,
+    scores,
     activities: act.length,
     activityMinutes: act.reduce((s, a) => s + (a.minutes ?? 0), 0),
     weekday: done.length ? wd : null,

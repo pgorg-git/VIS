@@ -33,8 +33,8 @@ export function WrappedCard() {
   const now = new Date()
   const year = wrappedYear(now) ?? (dev && now.getMonth() === 11 ? now.getFullYear() : null)
   const data = useMemo(
-    () => (year ? buildWrapped(year, store.workouts, store.exercises, store.weights, store.foodLog, store.activities) : null),
-    [year, store.workouts, store.exercises, store.weights, store.foodLog, store.activities],
+    () => (year ? buildWrapped(year, store.workouts, store.exercises, store.weights, store.foodLog, store.activities, store.workoutScores) : null),
+    [year, store.workouts, store.exercises, store.weights, store.foodLog, store.activities, store.workoutScores],
   )
   if (!year || !data || data.workouts < 1 || (hidden === year && !open)) return null
   const dismiss = () => {
@@ -147,6 +147,20 @@ function slides(d: Wrapped): Slide[] {
       </>
     ),
   })
+  if (d.scores) {
+    const sc = d.scores
+    out.push({
+      key: 'scores',
+      body: (
+        <>
+          <div className="wr-eyebrow">{t('Workout-Score', 'Workout score')}</div>
+          <div className="wr-big num">Ø {sc.avg}</div>
+          <p className="wr-lead">{t(`So gut waren deine Workouts im Schnitt – dein bestes hatte ${sc.best}.`, `That's how good your workouts were on average – your best scored ${sc.best}.`)}</p>
+          {sc.top > 0 && <p className="wr-note">{t(`${fmtInt(sc.top)} × 90 oder mehr`, `${fmtInt(sc.top)} × 90 or more`)}</p>}
+        </>
+      ),
+    })
+  }
   if (d.weight || d.foodDays || d.activities) {
     const diff = d.weight ? Math.round((d.weight.to - d.weight.from) * 10) / 10 : 0
     out.push({
@@ -162,6 +176,7 @@ function slides(d: Wrapped): Slide[] {
           )}
           <div className="wr-chips">
             {d.foodDays > 0 && <span><b className="num">{fmtInt(d.foodDays)}</b> {t('Tage Ernährung geloggt', 'days of food logged')}</span>}
+            {d.foodStreak > 1 && <span><b className="num">{fmtInt(d.foodStreak)}</b> {t('Tage am Stück getrackt – deine längste Serie', 'days in a row tracked – your longest streak')}</span>}
             {d.activities > 0 && <span><b className="num">{fmtInt(d.activities)}</b> {t(`Aktivitäten · ${fmtInt(Math.round(d.activityMinutes / 60))} h`, `activities · ${fmtInt(Math.round(d.activityMinutes / 60))} h`)}</span>}
           </div>
         </>
@@ -216,6 +231,8 @@ function WrappedStory({ data, onClose }: { data: Wrapped; onClose: () => void })
               <div><b className="num">{fmtInt(data.tonnes)} t</b><span>{t('bewegt', 'moved')}</span></div>
               <div><b className="num">{fmtInt(data.hours)} h</b><span>{t('im Gym', 'in the gym')}</span></div>
               <div><b className="num">{data.streak}</b><span>{t('Wochen-Serie', 'week streak')}</span></div>
+              {data.foodStreak > 1 && <div><b className="num">{fmtInt(data.foodStreak)}</b><span>{t('Tage Food-Serie', 'day food streak')}</span></div>}
+              {data.scores && <div><b className="num">Ø {data.scores.avg}</b><span>{t(`Score · bester ${data.scores.best}`, `score · best ${data.scores.best}`)}</span></div>}
             </div>
             {data.favorite && <p className="wr-note">{t(`Lieblingsübung: ${data.favorite.name}`, `Favourite: ${data.favorite.name}`)}</p>}
             <div className="wr-actions">
@@ -231,7 +248,7 @@ function WrappedStory({ data, onClose }: { data: Wrapped; onClose: () => void })
   )
 }
 
-/** 1080 × 1350 share image in the style of the profile card. */
+/** 1080 × 1350 share image in the style of the profile card – with the VIS icon and name at the bottom (it gets shared). */
 export async function renderWrappedCard(d: Wrapped, name?: string): Promise<Blob> {
   const c = document.createElement('canvas')
   c.width = W
@@ -244,15 +261,15 @@ export async function renderWrappedCard(d: Wrapped, name?: string): Promise<Blob
   ctx.fillStyle = '#8e8e93'
   ctx.font = `600 28px ${FONT}`
   ctx.letterSpacing = '6px'
-  ctx.fillText(t('RÜCKBLICK', 'YEAR IN REVIEW'), PAD, 140)
+  ctx.fillText(t('RÜCKBLICK', 'YEAR IN REVIEW'), PAD, 124)
   ctx.letterSpacing = '0px'
-  ctx.font = `800 220px ${FONT}`
-  ctx.fillStyle = chrome(ctx, PAD, 160, PAD + 640, 360)
-  ctx.fillText(String(d.year), PAD - 8, 340)
+  ctx.font = `800 200px ${FONT}`
+  ctx.fillStyle = chrome(ctx, PAD, 150, PAD + 600, 330)
+  ctx.fillText(String(d.year), PAD - 8, 308)
   if (name) {
     ctx.font = `650 40px ${FONT}`
     ctx.fillStyle = '#f5f5f7'
-    ctx.fillText(name, PAD, 410)
+    ctx.fillText(name, PAD, 374)
   }
 
   const cells: [string, string][] = [
@@ -261,44 +278,94 @@ export async function renderWrappedCard(d: Wrapped, name?: string): Promise<Blob
     [`${fmtInt(d.hours)} h`, t('im Gym', 'in the gym')],
     [String(d.streak), t('Wochen-Serie', 'week streak')],
   ]
-  const gw = (W - PAD * 2 - 24) / 2, gh = 200
+  if (d.foodStreak > 1) cells.push([String(d.foodStreak), t('Tage Food-Serie', 'day food streak')])
+  if (d.scores) cells.push([`Ø ${d.scores.avg}`, t(`Workout-Score · bester ${d.scores.best}`, `workout score · best ${d.scores.best}`)])
+  const gap = 20
+  const gw = (W - PAD * 2 - gap) / 2, gh = cells.length > 4 ? 148 : 180
+  const gy = 420
   cells.forEach(([v, l], k) => {
-    const x = PAD + (k % 2) * (gw + 24), y = 470 + Math.floor(k / 2) * (gh + 24)
-    glassPanel(ctx, x, y, gw, gh, 32)
-    ctx.font = `800 84px ${FONT}`
+    const x = PAD + (k % 2) * (gw + gap), y = gy + Math.floor(k / 2) * (gh + gap)
+    glassPanel(ctx, x, y, gw, gh, 30)
+    ctx.font = `800 ${gh > 160 ? 80 : 70}px ${FONT}`
     ctx.fillStyle = chrome(ctx, x, y, x + gw, y + gh)
-    ctx.fillText(v, x + 36, y + 118)
-    ctx.font = `500 30px ${FONT}`
+    ctx.fillText(v, x + 34, y + gh * 0.56)
+    ctx.font = `500 28px ${FONT}`
     ctx.fillStyle = '#a1a1a6'
-    ctx.fillText(l, x + 38, y + 164)
+    let label = l
+    while (ctx.measureText(label).width > gw - 60 && label.length > 4) label = label.slice(0, -2)
+    ctx.fillText(label === l ? l : label + '…', x + 36, y + gh * 0.82)
   })
+  const rows = Math.ceil(cells.length / 2)
 
   const lines: [string, string][] = []
   if (d.favorite) lines.push([t('Lieblingsübung', 'Favourite exercise'), d.favorite.name])
   if (d.leap) lines.push([t('Größter Sprung', 'Biggest leap'), `${d.leap.name} +${d.leap.pct} %`])
   else if (d.heaviest) lines.push([t('Schwerster Satz', 'Heaviest set'), `${fmtKg(d.heaviest.kg)} kg · ${d.heaviest.name}`])
   if (d.topMonth) lines.push([t('Stärkster Monat', 'Strongest month'), monthLong(d.topMonth.month)])
-  const ly = 470 + 2 * (gh + 24) + 10
-  glassPanel(ctx, PAD, ly, W - PAD * 2, 70 + lines.length * 78, 32)
-  lines.forEach(([k, v], n) => {
-    const y = ly + 82 + n * 78
-    ctx.font = `500 30px ${FONT}`
-    ctx.fillStyle = '#8e8e93'
-    ctx.fillText(k, PAD + 36, y)
-    ctx.font = `650 32px ${FONT}`
-    ctx.fillStyle = '#f5f5f7'
-    ctx.textAlign = 'right'
-    let text = v
-    while (ctx.measureText(text).width > 560 && text.length > 4) text = text.slice(0, -2)
-    ctx.fillText(text === v ? v : text + '…', W - PAD - 36, y)
-    ctx.textAlign = 'left'
-  })
+  const ly = gy + rows * (gh + gap)
+  const FOOT = H - 150 // the VIS footer starts here
+  const rowH = 66
+  const fit = Math.max(0, Math.min(lines.length, Math.floor((FOOT - 24 - ly - 50) / rowH)))
+  if (fit) {
+    glassPanel(ctx, PAD, ly, W - PAD * 2, 50 + fit * rowH, 30)
+    lines.slice(0, fit).forEach(([k, v], n) => {
+      const y = ly + 70 + n * rowH
+      ctx.font = `500 29px ${FONT}`
+      ctx.fillStyle = '#8e8e93'
+      ctx.fillText(k, PAD + 34, y)
+      ctx.font = `650 31px ${FONT}`
+      ctx.fillStyle = '#f5f5f7'
+      ctx.textAlign = 'right'
+      let text = v
+      while (ctx.measureText(text).width > 540 && text.length > 4) text = text.slice(0, -2)
+      ctx.fillText(text === v ? v : text + '…', W - PAD - 34, y)
+      ctx.textAlign = 'left'
+    })
+  }
 
-  ctx.font = `800 34px ${FONT}`
-  ctx.fillStyle = chrome(ctx, PAD, H - 110, PAD + 200, H - 60)
-  ctx.letterSpacing = '8px'
-  ctx.fillText('VIS', PAD, H - 72)
+  // footer: app icon + VIS wordmark – what someone seeing the picture should remember
+  const IC = 96, iy = H - 128
+  ctx.save()
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'
+  ctx.beginPath()
+  ctx.moveTo(PAD, FOOT)
+  ctx.lineTo(W - PAD, FOOT)
+  ctx.stroke()
+  ctx.restore()
+  try {
+    const icon = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image()
+      i.onload = () => resolve(i)
+      i.onerror = reject
+      i.src = import.meta.env.BASE_URL + 'icon-512-v5.png'
+    })
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(PAD, iy, IC, IC, IC * 0.23)
+    ctx.clip()
+    ctx.drawImage(icon, PAD, iy, IC, IC)
+    ctx.restore()
+    ctx.save()
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(PAD, iy, IC, IC, IC * 0.23)
+    ctx.stroke()
+    ctx.restore()
+  } catch { /* offline without the icon cached: the wordmark alone */ }
+  const tx = PAD + IC + 28
+  ctx.font = `800 54px ${FONT}`
+  ctx.letterSpacing = '10px'
+  ctx.fillStyle = chrome(ctx, tx, iy, tx + 220, iy + IC)
+  ctx.fillText('VIS', tx, iy + 56)
   ctx.letterSpacing = '0px'
+  ctx.font = `500 26px ${FONT}`
+  ctx.fillStyle = '#8e8e93'
+  ctx.fillText(t('Training · Ernährung · Fortschritt', 'Training · nutrition · progress'), tx, iy + 92)
+  ctx.textAlign = 'right'
+  ctx.font = `600 26px ${FONT}`
+  ctx.fillStyle = '#a1a1a6'
+  ctx.fillText(t(`Mein Jahr ${d.year} in VIS`, `My ${d.year} in VIS`), W - PAD, iy + 92)
+  ctx.textAlign = 'left'
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas'))), 'image/png'))
 }
-
