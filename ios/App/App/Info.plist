@@ -46,7 +46,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>VIS nutzt die Kamera zum Scannen von Barcodes, für Fotos von Lebensmitteln und die Face-ID-Kamera zum Zählen von Liegestützen.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>VIS liest dein Gewicht sowie Schritte und aktive Kalorien, um Check-in und Phasenplanung an deine echte Aktivität anzupassen.</string>
+	<string>VIS liest dein Gewicht, Schritte, aktive Kalorien und deinen Schlaf, um Check-in, Wochenbericht und Phasenplanung an deinen echten Alltag anzupassen.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>VIS speichert deine Workouts, dein Gewicht und deine täglichen Kalorien und Makros in Apple Health.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

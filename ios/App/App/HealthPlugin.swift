@@ -10,6 +10,7 @@ import HealthKit
 ///   saveWorkout { id, start, end }   strength training, once per VIS workout id
 ///   writeNutrition { days }          day totals: kcal, protein, carbs, fat
 ///   readActivity { days }            steps + active kcal per day
+///   readSleep { days }               hours asleep per night (wake-up day)
 /// Everything VIS writes can be told apart by its source (this app), so rewriting
 /// a day deletes only our own samples.
 @objc(HealthPlugin)
@@ -23,7 +24,8 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "writeWeights", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "writeNutrition", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "readActivity", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "readActivity", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readSleep", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -34,6 +36,7 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
     private let fat = HKQuantityType(.dietaryFatTotal)
     private let steps = HKQuantityType(.stepCount)
     private let active = HKQuantityType(.activeEnergyBurned)
+    private let sleep = HKCategoryType(.sleepAnalysis)
 
     private var calendar: Calendar { Calendar.current }
     private let dayFormat: DateFormatter = {
@@ -60,7 +63,7 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let share: Set<HKSampleType> = [mass, kcalIn, protein, carbs, fat, HKObjectType.workoutType()]
-        let read: Set<HKObjectType> = [mass, steps, active]
+        let read: Set<HKObjectType> = [mass, steps, active, sleep]
         store.requestAuthorization(toShare: share, read: read) { ok, _ in
             // HealthKit does not reveal read permissions; "ok" means the sheet was answered
             call.resolve(["granted": ok])
@@ -190,6 +193,48 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             call.resolve(["days": out])
         }
+    }
+
+    // MARK: - sleep
+
+    /// Hours asleep per night, dated by the wake-up day. Only asleep samples count (not
+    /// "in bed" / awake); overlapping samples from watch and phone are merged, not added.
+    @objc func readSleep(_ call: CAPPluginCall) {
+        let n = max(1, min(120, call.getInt("days") ?? 28))
+        let start = calendar.startOfDay(for: Date().addingTimeInterval(-Double(n) * 86400))
+        let asleep: Set<Int>
+        if #available(iOS 16.0, *) {
+            asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
+        } else {
+            asleep = [HKCategoryValueSleepAnalysis.asleep.rawValue]
+        }
+        let pred = HKQuery.predicateForSamples(withStart: start, end: nil)
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let q = HKSampleQuery(sampleType: sleep, predicate: pred, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+            var byDay: [String: [(Date, Date)]] = [:]
+            for case let s as HKCategorySample in samples ?? [] where asleep.contains(s.value) {
+                byDay[self.dayString(s.endDate), default: []].append((s.startDate, s.endDate))
+            }
+            var out: [[String: Any]] = []
+            for (day, parts) in byDay.sorted(by: { $0.key < $1.key }) {
+                let sorted = parts.sorted { $0.0 < $1.0 }
+                var total: TimeInterval = 0
+                var (from, to) = sorted[0]
+                for (a, b) in sorted.dropFirst() {
+                    if a > to {
+                        total += to.timeIntervalSince(from)
+                        from = a
+                        to = b
+                    } else if b > to {
+                        to = b
+                    }
+                }
+                total += to.timeIntervalSince(from)
+                out.append(["date": day, "hours": (total / 360).rounded() / 10])
+            }
+            call.resolve(["nights": out])
+        }
+        store.execute(q)
     }
 
     // MARK: - helpers
