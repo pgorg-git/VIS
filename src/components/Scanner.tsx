@@ -104,6 +104,9 @@ export function Scanner({ onCode, onClose }: { onCode: (code: string) => void; o
 
         const hints = new Map()
         hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E])
+        // also try the picture turned by 90°: in landscape (or with the pack held sideways) the
+        // bars run across the camera image, and without this ZXing never finds them
+        hints.set(DecodeHintType.TRY_HARDER, true)
         const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 120 })
         let done = false
         const controls = await reader.decodeFromStream(stream, el, (result) => {
