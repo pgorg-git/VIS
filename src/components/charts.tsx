@@ -31,10 +31,12 @@ function niceTicks(min: number, max: number, count = 4) {
 export interface Pt { x: number; y: number; note?: string }
 export interface Band { from: number; to: number; color: string }
 
-export function LineChart({ points, height = 200, yFmt = (v) => String(Math.round(v)), unit = '', bands = [], dots = false, trend, forecast }: {
+export function LineChart({ points, height = 200, yFmt = (v) => String(Math.round(v)), unit = '', bands = [], dots = false, trend, softTrend = false, forecast }: {
   points: Pt[]; height?: number; yFmt?: (v: number) => string; unit?: string; bands?: Band[]; dots?: boolean
   /** optional smoothed line drawn on top (e.g. the weight trend) */
   trend?: Pt[]
+  /** quiet trend (weight): thin and faint, the real line stays in front */
+  softTrend?: boolean
   /** optional path into the future, dashed; the chart widens to fit it */
   forecast?: Pt[]
 }) {
@@ -93,10 +95,11 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
           {xt.map((t, i) => <text key={i} x={sx(t)} y={height - 6} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}>{span > 200 * 864e5 ? monthLabel(new Date(t)) : shortDate(new Date(t).toISOString())}</text>)}
         </g>
         <path d={area} fill={`url(#${gid})`} />
-        <path d={d} fill="none" style={{ stroke: 'var(--chart-line, #e5e5ea)' }} strokeWidth={trend ? 1.4 : 2} strokeOpacity={trend ? 0.55 : 1} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={d} fill="none" style={{ stroke: 'var(--chart-line, #e5e5ea)' }} strokeWidth={trend && !softTrend ? 1.4 : 2} strokeOpacity={trend && !softTrend ? 0.55 : 1} strokeLinejoin="round" strokeLinecap="round" />
         {trend && trend.length > 1 && (
           <path d={trend.filter((p) => p.x >= x0 && p.x <= x1).map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')}
-            fill="none" stroke="#3fd69a" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 4px rgba(63,214,154,.5))' }} />
+            fill="none" stroke="#3fd69a" strokeLinejoin="round" strokeLinecap="round"
+            {...(softTrend ? { strokeWidth: 1.4, strokeOpacity: 0.5 } : { strokeWidth: 2.4, style: { filter: 'drop-shadow(0 0 4px rgba(63,214,154,.5))' } })} />
         )}
         {fc.length > 1 && (
           <g>

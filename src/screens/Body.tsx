@@ -121,7 +121,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
       </div>
       <div className="card" style={{ marginTop: 12 }}>
         <LineChart points={pts} height={220} yFmt={(v) => fmtKg(Math.round(v * 10) / 10)} unit="kg" bands={bands}
-          trend={store.settings.weightTrend === false ? undefined : trendPts} />
+          trend={store.settings.weightTrend === false ? undefined : trendPts} softTrend />
         {store.settings.weightTrend !== false && trendPts.length > 1 && (
           <div className="faint" style={{ fontSize: 12, marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
             <i style={{ width: 14, height: 3, borderRadius: 2, background: '#3fd69a', display: 'inline-block' }} />
