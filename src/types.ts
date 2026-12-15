@@ -83,7 +83,8 @@ export interface Phase {
 export function calorieSteps(p: Phase): { from: string; kcal: number }[] {
   const log = (p.calorieLog ?? []).filter((e) => e.from >= p.start).sort((a, b) => a.from.localeCompare(b.from))
   if (!log.length || log[0].from !== p.start) log.unshift({ from: p.start, kcal: log[0]?.kcal ?? p.calories })
-  return log
+  // a change to the same value is not a step
+  return log.filter((e, i) => i === 0 || e.kcal !== log[i - 1].kcal)
 }
 
 /** Time-weighted average calories of a phase up to `end` (exclusive). */
