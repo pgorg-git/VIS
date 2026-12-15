@@ -4,7 +4,7 @@ import { dec, getLang, t } from '../i18n'
 import { fmtInt, fmtKg, haptic, monthShort } from '../lib'
 import { muscleLabel } from '../muscles'
 import { shareOrDownload } from '../files'
-import { background, chrome, FONT, glassPanel, H, W } from '../shareCard'
+import { chrome, FONT, glassPanel, H, W } from '../shareCard'
 import { useStore } from '../store'
 import { buildWrapped, wrappedYear, type Wrapped } from '../wrapped'
 import { usePlan } from './AiCredit'
@@ -254,7 +254,7 @@ export async function renderWrappedCard(d: Wrapped, name?: string): Promise<Blob
   c.width = W
   c.height = H
   const ctx = c.getContext('2d')!
-  background(ctx)
+  auroraBackground(ctx)
   const PAD = 72
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
@@ -263,9 +263,12 @@ export async function renderWrappedCard(d: Wrapped, name?: string): Promise<Blob
   ctx.letterSpacing = '6px'
   ctx.fillText(t('RÜCKBLICK', 'YEAR IN REVIEW'), PAD, 124)
   ctx.letterSpacing = '0px'
-  ctx.font = `800 200px ${FONT}`
-  ctx.fillStyle = chrome(ctx, PAD, 150, PAD + 600, 330)
-  ctx.fillText(String(d.year), PAD - 8, 308)
+  const title = `VIS${d.year}`
+  let size = 200
+  ctx.font = `800 ${size}px ${FONT}`
+  while (ctx.measureText(title).width > W - PAD * 2 && size > 120) ctx.font = `800 ${(size -= 8)}px ${FONT}`
+  ctx.fillStyle = chrome(ctx, PAD, 150, PAD + 800, 330)
+  ctx.fillText(title, PAD - 8, 308)
   if (name) {
     ctx.font = `650 40px ${FONT}`
     ctx.fillStyle = '#f5f5f7'
@@ -362,10 +365,27 @@ export async function renderWrappedCard(d: Wrapped, name?: string): Promise<Blob
   ctx.font = `500 26px ${FONT}`
   ctx.fillStyle = '#8e8e93'
   ctx.fillText(t('Training · Ernährung · Fortschritt', 'Training · nutrition · progress'), tx, iy + 92)
-  ctx.textAlign = 'right'
-  ctx.font = `600 26px ${FONT}`
-  ctx.fillStyle = '#a1a1a6'
-  ctx.fillText(t(`Mein Jahr ${d.year} in VIS`, `My ${d.year} in VIS`), W - PAD, iy + 92)
-  ctx.textAlign = 'left'
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas'))), 'image/png'))
+}
+
+/** The emerald aurora of the in-app Wrapped, as radial gradients (canvas `filter` is unreliable in iOS Safari). */
+function auroraBackground(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = '#03140d'
+  ctx.fillRect(0, 0, W, H)
+  const spots: [number, number, number, string, number][] = [
+    [120, 60, 760, '79,227,166', 0.42],
+    [1040, 1180, 820, '18,160,106', 0.6],
+    [860, 40, 420, '196,255,230', 0.2],
+    [60, 1300, 620, '11,110,72', 0.7],
+  ]
+  for (const [x, y, r, rgb, a] of spots) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, `rgba(${rgb},${a})`)
+    g.addColorStop(0.55, `rgba(${rgb},${a * 0.35})`)
+    g.addColorStop(1, `rgba(${rgb},0)`)
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'
+  ctx.fillRect(0, 0, W, H)
 }
