@@ -17,6 +17,8 @@ import type { FoodEntry, Settings, WeightEntry, Workout } from './types'
  *   nutrition   VIS day totals (kcal, protein, carbs, fat) are written
  *   activity    steps and active calories per day are read – the check-in and
  *               the phase planner use them
+ *   sleep       hours asleep per night (dated by the wake-up day) – the check-in
+ *               and the week report mention short nights
  */
 
 export interface HealthDay { date: string; steps: number; activeKcal: number }
@@ -28,7 +30,9 @@ interface HealthPlugin {
   saveWorkout(o: { id: string; start: number; end: number; title: string }): Promise<void> // epoch ms
   writeNutrition(o: { days: { date: string; kcal: number; p: number; c: number; f: number }[] }): Promise<void>
   readActivity(o: { days: number }): Promise<{ days: HealthDay[] }>
+  readSleep(o: { days: number }): Promise<{ nights: SleepNight[] }>
 }
+export interface SleepNight { date: string; hours: number }
 const Native = registerPlugin<HealthPlugin>('Health')
 
 export type HealthKind = 'apple' | 'healthconnect' | null
@@ -44,13 +48,17 @@ export async function healthAvailable() {
 
 export async function healthConnect(): Promise<boolean> {
   if (!healthKind()) return false
-  try { return (await Native.requestAuthorization()).granted } catch { return false }
+  try {
+    const { granted } = await Native.requestAuthorization()
+    LS.set(SLEEP_ASKED, true) // this sheet already asked for sleep
+    return granted
+  } catch { return false }
 }
 
 // ---------------------------------------------------------------- settings
 
-export interface HealthSettings { on: boolean; weight: boolean; workouts: boolean; nutrition: boolean; activity: boolean }
-const DEFAULTS: HealthSettings = { on: false, weight: true, workouts: true, nutrition: true, activity: true }
+export interface HealthSettings { on: boolean; weight: boolean; workouts: boolean; nutrition: boolean; activity: boolean; sleep: boolean }
+const DEFAULTS: HealthSettings = { on: false, weight: true, workouts: true, nutrition: true, activity: true, sleep: true }
 /** per device (a phone with Apple Health, a tablet without) – kept out of the synced settings */
 const KEY = 'vis.health'
 const LS = {
@@ -90,6 +98,31 @@ export function activityAverage(days: HealthDay[], n: number, end = today()) {
     activeKcal: Math.round(ds.reduce((a, d) => a + d.activeKcal, 0) / ds.length),
   }
 }
+
+// ---------------------------------------------------------------- sleep
+
+const SLEEP = 'vis.healthSleep'
+/** asked once for the sleep permission (added after the first connect) */
+const SLEEP_ASKED = 'vis.healthSleepAsked'
+export const sleepNights = (): SleepNight[] => (healthSettings().on && healthSettings().sleep ? LS.raw<SleepNight[]>(SLEEP, []) : [])
+export function useSleep(): SleepNight[] {
+  const [nights, setNights] = useState(sleepNights)
+  useEffect(() => {
+    const up = () => setNights(sleepNights())
+    window.addEventListener('vis-health', up)
+    return () => window.removeEventListener('vis-health', up)
+  }, [])
+  return nights
+}
+/** average hours over the nights of the last `n` days (incl. last night); null under 3 nights */
+export function sleepAverage(nights: SleepNight[], n = 7, end = today()) {
+  const from = new Date(new Date(end + 'T12:00:00').getTime() - (n - 1) * 864e5).toISOString().slice(0, 10)
+  const ns = nights.filter((x) => x.date >= from && x.date <= end && x.hours >= 1)
+  if (ns.length < 3) return null
+  return { nights: ns.length, hours: Math.round((ns.reduce((a, x) => a + x.hours, 0) / ns.length) * 10) / 10 }
+}
+/** under this many hours a week of sleep counts as short */
+export const SHORT_SLEEP = 6.5
 
 // ---------------------------------------------------------------- sync
 
@@ -196,6 +229,23 @@ async function run({ weights, workouts, foodLog, saveWeight }: SyncInput) {
   if (s.activity) await part(async () => {
     const { days } = await Native.readActivity({ days: 42 })
     LS.set(ACT, days)
+  })
+
+  if (s.sleep) await part(async () => {
+    let nights: SleepNight[] | null = null
+    try {
+      nights = (await Native.readSleep({ days: 28 })).nights
+    } catch (e) {
+      // an app build from before sleep existed: ask again after the update
+      if ((e as { code?: string })?.code === 'UNIMPLEMENTED') return
+    }
+    // users connected before sleep existed get the permission sheet once
+    if (!LS.raw<boolean>(SLEEP_ASKED, false)) {
+      LS.set(SLEEP_ASKED, true)
+      await Native.requestAuthorization()
+      nights = (await Native.readSleep({ days: 28 })).nights
+    }
+    if (nights) LS.set(SLEEP, nights)
   })
 
   LS.set(LAST, new Date().toISOString())

@@ -8,6 +8,7 @@ import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.NutritionRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
@@ -27,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
@@ -51,6 +53,7 @@ class HealthPlugin : Plugin() {
         HealthPermission.getWritePermission(ExerciseSessionRecord::class),
         HealthPermission.getReadPermission(StepsRecord::class),
         HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class),
+        HealthPermission.getReadPermission(SleepSessionRecord::class),
     )
 
     private fun status() = HealthConnectClient.getSdkStatus(context)
@@ -222,6 +225,49 @@ class HealthPlugin : Plugin() {
                     .put("activeKcal", (g.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories ?: 0.0).toInt()))
             }
             call.resolve(JSObject().put("days", out))
+        }
+    }
+
+    // ---------------------------------------------------------------- sleep
+
+    /**
+     * Hours asleep per night, dated by the wake-up day. Awake / out-of-bed stages are
+     * left out; sessions from several apps (watch + phone) are merged, not added up.
+     */
+    @PluginMethod
+    fun readSleep(call: PluginCall) {
+        launch(call) { c ->
+            val n = (call.getInt("days") ?: 28).coerceIn(1, 120).toLong()
+            val res = c.readRecords(ReadRecordsRequest(
+                recordType = SleepSessionRecord::class,
+                timeRangeFilter = TimeRangeFilter.after(LocalDate.now().minusDays(n).atStartOfDay(zone).toInstant()),
+            ))
+            val awake = setOf(SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED)
+            val byDay = sortedMapOf<String, MutableList<Pair<Instant, Instant>>>()
+            for (r in res.records) {
+                val day = r.endTime.atZone(zone).toLocalDate().toString()
+                val parts = if (r.stages.isNotEmpty()) r.stages.filter { it.stage !in awake }.map { it.startTime to it.endTime }
+                            else listOf(r.startTime to r.endTime)
+                byDay.getOrPut(day) { mutableListOf() }.addAll(parts)
+            }
+            val out = JSArray()
+            for ((day, parts) in byDay) {
+                if (parts.isEmpty()) continue
+                val sorted = parts.sortedBy { it.first }
+                var total = 0L
+                var from = sorted[0].first
+                var to = sorted[0].second
+                for ((a, b) in sorted.drop(1)) {
+                    if (a.isAfter(to)) {
+                        total += Duration.between(from, to).toMinutes()
+                        from = a
+                        to = b
+                    } else if (b.isAfter(to)) to = b
+                }
+                total += Duration.between(from, to).toMinutes()
+                out.put(JSObject().put("date", day).put("hours", Math.round(total / 6.0) / 10.0))
+            }
+            call.resolve(JSObject().put("nights", out))
         }
     }
 }

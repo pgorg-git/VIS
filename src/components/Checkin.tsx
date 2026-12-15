@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { checkinDue, computeCheckin } from '../checkin'
-import { healthName, useActivity } from '../health'
+import { healthName, SHORT_SLEEP, sleepAverage, useActivity, useSleep } from '../health'
 import { dec, t } from '../i18n'
 import { fmtInt, fmtKg, haptic, today } from '../lib'
 import { useStore } from '../store'
@@ -69,6 +69,7 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
   const d = today()
   const act = useActivity()
   const res = useMemo(() => computeCheckin(store.foodLog, store.weights, store.phases, d, act, store.activities), [store.foodLog, store.weights, store.phases, d, act, store.activities])
+  const sleep = sleepAverage(useSleep())
   const done = () => { store.saveSettings({ ...store.settings, checkinAt: d }); onClose() }
   /** own calorie target typed in by the user (null = field closed) */
   const [own, setOwn] = useState<string | null>(null)
@@ -127,8 +128,16 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
             <b className="num">{res.activity.sessions}× · {fmtInt(res.activity.sportKcal)} kcal</b>
             <span className="faint num" style={{ fontSize: 12, marginLeft: 6 }}>{adjustLabel(res.activity.adjust)}</span></div>
         )}
+        {sleep && (
+          <div className="list-row"><div className="grow muted">{t('Schlaf', 'Sleep')} <span className="faint" style={{ fontSize: 12 }}>{t('Ø 7 Nächte', 'avg 7 nights')}</span></div>
+            <b className="num">{dec(sleep.hours, 1)} h</b>
+            {sleep.hours < SHORT_SLEEP && <span className="faint" style={{ fontSize: 12, marginLeft: 6 }}>{t('wenig', 'short')}</span>}</div>
+        )}
         <div className="list-row"><div className="grow muted">{t('Ziel', 'Goal')}: {phaseLabel(res.phase.type)}</div><b className="num">{pacePct}</b><span className="faint" style={{ fontSize: 12, marginLeft: 6 }}>{t('pro Woche', 'per week')}</span></div>
       </div>
+      {sleep && sleep.hours < SHORT_SLEEP && (
+        <div className="hint"><span>{t('Wenig Schlaf bremst Erholung und Fettabbau und lässt das Gewicht stärker schwanken – das kann ein langsameres Tempo erklären.', 'Short sleep slows recovery and fat loss and makes weight swing more – that can explain a slower pace.')}</span></div>
+      )}
       <div className="checkin-reco">
         <span className="faint">{t('Neues Kalorienziel', 'New calorie target')}</span>
         <b className="num">{fmtInt(res.target)} kcal</b>

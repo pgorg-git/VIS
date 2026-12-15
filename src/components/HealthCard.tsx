@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
   activityAverage, healthAvailable, healthConnect, healthKind, healthName, healthReason, healthSettings,
-  lastHealthSync, setHealthSettings, useActivity, type HealthSettings,
+  lastHealthSync, setHealthSettings, sleepAverage, useActivity, useSleep, type HealthSettings,
 } from '../health'
-import { t } from '../i18n'
+import { dec, t } from '../i18n'
 import { fmtInt, haptic } from '../lib'
 
 /**
@@ -19,6 +19,7 @@ export function HealthCard() {
   const [last, setLast] = useState(lastHealthSync)
   const days = useActivity()
   const week = activityAverage(days, 7)
+  const sleep = sleepAverage(useSleep())
 
   useEffect(() => {
     if (kind) healthAvailable().then(setAvail)
@@ -87,6 +88,11 @@ export function HealthCard() {
           {s.activity && week && (
             <div className="list-row"><div className="grow faint" style={{ fontSize: 13 }}>{t('Ø letzte 7 Tage', 'Avg last 7 days')}</div>
               <b className="num" style={{ fontSize: 13 }}>{fmtInt(week.steps)} {t('Schritte', 'steps')} · {fmtInt(week.activeKcal)} kcal</b></div>
+          )}
+          {opt('sleep', t('Schlaf', 'Sleep'), t('Schlafdauer lesen – für Check-in und Wochenbericht', 'Read sleep duration – for the check-in and week report'))}
+          {s.sleep && sleep && (
+            <div className="list-row"><div className="grow faint" style={{ fontSize: 13 }}>{t('Ø letzte 7 Nächte', 'Avg last 7 nights')}</div>
+              <b className="num" style={{ fontSize: 13 }}>{dec(sleep.hours, 1)} h</b></div>
           )}
         </div>
       )}
