@@ -30,6 +30,8 @@ export interface AchievementDef {
   prog?: boolean
   /** "Scores & Features" – counts for stars and rank, not for Shōgun */
   score?: boolean
+  /** "Muskeln" – a muscle group's working weight; the medal shows that group. Counts for stars and rank, not for Shōgun */
+  muscle?: string
   /** custom names for the 5 tiers (instead of Bronze … Obsidian) */
   labels?: [string, string, string, string, string]
   /** footnote shown in the detail sheet */
@@ -98,7 +100,37 @@ export interface Metrics {
   foodDays: number
   proteinDays: number
   onTargetDays: number
+  // muscles: heaviest working weight (kg, at least 5 reps)
+  musBrust: number
+  musLat: number
+  musRuecken: number
+  musSchultern: number
+  musBizeps: number
+  musTrizeps: number
+  musUnterarme: number
+  musBeine: number
+  musWaden: number
+  musBauch: number
+  musNacken: number
 }
+
+type MuscleMetric = 'musBrust' | 'musLat' | 'musRuecken' | 'musSchultern' | 'musBizeps' | 'musTrizeps' | 'musUnterarme' | 'musBeine' | 'musWaden' | 'musBauch' | 'musNacken'
+const MUSCLE_METRIC: Record<string, MuscleMetric> = {
+  Brust: 'musBrust', Schultern: 'musSchultern', Bizeps: 'musBizeps', Trizeps: 'musTrizeps', Unterarme: 'musUnterarme',
+  Beine: 'musBeine', Waden: 'musWaden', Bauch: 'musBauch', Nacken: 'musNacken',
+}
+/** Which muscle achievement a set counts for. The back is split into lat (pulls from above) and upper back (rows). */
+function muscleMetric(group: string | undefined, name: string): MuscleMetric | null {
+  if (!group || /assist/i.test(name)) return null
+  if (group === 'Rücken') {
+    if (/pull ?down|pull[- ]?up|chin|lat |lat-|pullover|straight arm/i.test(name)) return 'musLat'
+    if (/row/i.test(name)) return 'musRuecken'
+    return null
+  }
+  return MUSCLE_METRIC[group] ?? null
+}
+/** reps a set needs to count as working weight for the muscle achievements */
+export const MUSCLE_MIN_REPS = 5
 
 /** Extra inputs for the score/feature achievements. */
 export interface MetricExtras {
@@ -181,6 +213,19 @@ const DE_ACHIEVEMENTS: AchievementDef[] = [
   { id: 'punktlandung', score: true, name: 'Punktlandung', glyph: 'bullseye', metric: 'onTargetDays', unit: 'Tage im Kalorienziel', desc: 'Genau dort, wo du hinwillst. Tage mit maximal 5 % Abweichung vom Kalorienziel der Phase.', tiers: [1, 7, 30, 90, 200] },
   { id: 'massband', score: true, name: 'Maßband', glyph: 'tape', metric: 'measureCount', unit: 'Messungen', desc: 'Zahlen lügen nicht. Einträge bei den Körpermaßen.', tiers: [1, 5, 12, 25, 52] },
 
+  // ---- muscles: fixed working weights per muscle group (heaviest set with at least 5 reps, any exercise of the group)
+  { id: 'm-brust', muscle: 'Brust', name: 'Brustpanzer', glyph: 'flex', metric: 'musBrust', unit: 'kg Arbeitsgewicht Brust', desc: 'Schwerstes Gewicht, das du bei einer Brust-Übung mindestens 5-mal bewegt hast.', tiers: [40, 60, 80, 100, 120] },
+  { id: 'm-lat', muscle: 'Rücken', name: 'Lat-Flügel', glyph: 'flex', metric: 'musLat', unit: 'kg Arbeitsgewicht Lat', desc: 'Schwerstes Gewicht für mindestens 5 Wiederholungen bei Latzug, Klimmzug (Zusatzgewicht) oder Pullover.', tiers: [40, 55, 70, 85, 100] },
+  { id: 'm-ruecken', muscle: 'Rücken', name: 'Ruder-Rücken', glyph: 'flex', metric: 'musRuecken', unit: 'kg Arbeitsgewicht Rudern', desc: 'Schwerstes Gewicht für mindestens 5 Wiederholungen bei einer Ruder-Übung.', tiers: [40, 60, 80, 100, 120] },
+  { id: 'm-schultern', muscle: 'Schultern', name: 'Schulterberg', glyph: 'flex', metric: 'musSchultern', unit: 'kg Arbeitsgewicht Schultern', desc: 'Schwerstes Gewicht, das du bei einer Schulter-Übung mindestens 5-mal bewegt hast.', tiers: [20, 30, 45, 60, 75] },
+  { id: 'm-bizeps', muscle: 'Bizeps', name: 'Bizeps-Kanone', glyph: 'flex', metric: 'musBizeps', unit: 'kg Arbeitsgewicht Bizeps', desc: 'Schwerstes Gewicht, das du bei einer Bizeps-Übung mindestens 5-mal bewegt hast (Kurzhantel: pro Hand).', tiers: [15, 20, 30, 40, 50] },
+  { id: 'm-trizeps', muscle: 'Trizeps', name: 'Trizeps-Hufeisen', glyph: 'flex', metric: 'musTrizeps', unit: 'kg Arbeitsgewicht Trizeps', desc: 'Schwerstes Gewicht, das du bei einer Trizeps-Übung mindestens 5-mal bewegt hast.', tiers: [20, 30, 40, 55, 70] },
+  { id: 'm-unterarme', muscle: 'Unterarme', name: 'Eisengriff', glyph: 'flex', metric: 'musUnterarme', unit: 'kg Arbeitsgewicht Unterarme', desc: 'Schwerstes Gewicht, das du bei einer Unterarm-Übung mindestens 5-mal bewegt hast.', tiers: [15, 25, 35, 45, 60] },
+  { id: 'm-beine', muscle: 'Beine', name: 'Säulenbeine', glyph: 'flex', metric: 'musBeine', unit: 'kg Arbeitsgewicht Beine', desc: 'Schwerstes Gewicht, das du bei einer Bein-Übung mindestens 5-mal bewegt hast (Beinpresse zählt mit).', tiers: [60, 100, 150, 200, 260] },
+  { id: 'm-waden', muscle: 'Waden', name: 'Stahlwaden', glyph: 'flex', metric: 'musWaden', unit: 'kg Arbeitsgewicht Waden', desc: 'Schwerstes Gewicht, das du bei einer Waden-Übung mindestens 5-mal bewegt hast.', tiers: [40, 70, 100, 140, 180] },
+  { id: 'm-bauch', muscle: 'Bauch', name: 'Panzerbauch', glyph: 'flex', metric: 'musBauch', unit: 'kg Arbeitsgewicht Bauch', desc: 'Schwerstes Gewicht, das du bei einer Bauch-Übung mindestens 5-mal bewegt hast (z. B. Kabel-Crunch).', tiers: [15, 25, 35, 50, 70] },
+  { id: 'm-nacken', muscle: 'Nacken', name: 'Stiernacken', glyph: 'flex', metric: 'musNacken', unit: 'kg Arbeitsgewicht Nacken', desc: 'Schwerstes Gewicht, das du bei einer Nacken-Übung (z. B. Shrugs) mindestens 5-mal bewegt hast.', tiers: [40, 60, 90, 120, 150] },
+
   { id: 'ausreden', fun: true, name: 'Ausreden-Meister', glyph: 'couch', metric: 'excuses', unit: 'ausgelassene Übungen', desc: '„Heute nicht.“ – Übungen, die du per „Heute nicht trainieren“ geschwänzt hast.', tiers: [1, 5, 15, 30, 60] },
 ]
 
@@ -244,6 +289,17 @@ const EN: Record<string, EnText> = {
   eiweissprofi: { name: 'Protein Pro', unit: 'days protein goal reached', desc: 'Muscles need building material. Days with at least 2 g protein per kg body weight.' },
   punktlandung: { name: 'Bullseye', unit: 'days on calorie target', desc: 'Exactly where you want to be. Days within 5 % of the phase calorie target.' },
   massband: { name: 'Tape Measure', unit: 'measurements', desc: 'Numbers don’t lie. Entries in body measurements.' },
+  'm-brust': { name: 'Chest Plate', unit: 'kg working weight chest', desc: 'Heaviest weight you moved at least 5 times on a chest exercise.' },
+  'm-lat': { name: 'Lat Wings', unit: 'kg working weight lats', desc: 'Heaviest weight for at least 5 reps on lat pulldowns, pull-ups (added weight) or pullovers.' },
+  'm-ruecken': { name: 'Rowing Back', unit: 'kg working weight rows', desc: 'Heaviest weight for at least 5 reps on a row.' },
+  'm-schultern': { name: 'Boulder Shoulders', unit: 'kg working weight shoulders', desc: 'Heaviest weight you moved at least 5 times on a shoulder exercise.' },
+  'm-bizeps': { name: 'Biceps Cannon', unit: 'kg working weight biceps', desc: 'Heaviest weight you moved at least 5 times on a biceps exercise (dumbbells: per hand).' },
+  'm-trizeps': { name: 'Triceps Horseshoe', unit: 'kg working weight triceps', desc: 'Heaviest weight you moved at least 5 times on a triceps exercise.' },
+  'm-unterarme': { name: 'Iron Grip', unit: 'kg working weight forearms', desc: 'Heaviest weight you moved at least 5 times on a forearm exercise.' },
+  'm-beine': { name: 'Pillar Legs', unit: 'kg working weight legs', desc: 'Heaviest weight you moved at least 5 times on a leg exercise (leg press counts).' },
+  'm-waden': { name: 'Steel Calves', unit: 'kg working weight calves', desc: 'Heaviest weight you moved at least 5 times on a calf exercise.' },
+  'm-bauch': { name: 'Armored Abs', unit: 'kg working weight abs', desc: 'Heaviest weight you moved at least 5 times on an ab exercise (e.g. cable crunch).' },
+  'm-nacken': { name: 'Bull Neck', unit: 'kg working weight neck', desc: 'Heaviest weight you moved at least 5 times on a neck exercise (e.g. shrugs).' },
   ausreden: { name: 'Master of Excuses', unit: 'skipped exercises', desc: '“Not today.” – exercises you skipped with “Skip today”.' },
 }
 
@@ -301,6 +357,7 @@ export function computeMetrics(
     night: 0, morning: 0, strongWeeks: 0, prs: 0, bestMonth: 0, weighIns: weights.length, heaviest: 0, comebacks: 0,
     weekend: 0, ghost: 0, holidays: 0, mondayChest: 0, speedruns: 0, longestMin: 0, pyramids: 0, legSets: 0,
     curlSets: 0, highReps: 0, schnaps: 0,
+    musBrust: 0, musLat: 0, musRuecken: 0, musSchultern: 0, musBizeps: 0, musTrizeps: 0, musUnterarme: 0, musBeine: 0, musWaden: 0, musBauch: 0, musNacken: 0,
     benchE1rm: 0, deadliftE1rm: 0, bestWeek: 0, maxBodyweight: 0, bodyGain: 0, bodyLoss: 0, heavySets: 0,
     daysIn: done.length ? Math.floor((Date.now() - new Date(done[0].startedAt).getTime()) / 864e5) : 0,
     recordSets: 0, progressSets: 0, maxRecordsWorkout: 0, maxProgressWorkout: 0, improveStreak: 0,
@@ -355,6 +412,7 @@ export function computeMetrics(
       const muscle = muscleOf.get(e.exerciseId)
       const isCurl = /curl/i.test(nameOf.get(e.exerciseId) ?? '')
       if (real.length >= 5) m.pyramids++
+      const mm = muscleMetric(muscle, nameOf.get(e.exerciseId) ?? '')
       for (const s of real) {
         if (muscle === 'Beine' || muscle === 'Waden') m.legSets++
         if (isCurl) m.curlSets++
@@ -362,6 +420,7 @@ export function computeMetrics(
         const kg = s.weight ?? 0
         if (kg >= 11 && Number.isInteger(kg) && new Set(String(kg)).size === 1) m.schnaps++
         if (kg >= 100) m.heavySets++
+        if (mm && (s.reps ?? 0) >= MUSCLE_MIN_REPS) m[mm] = Math.max(m[mm], kg)
         if ((s.reps ?? 0) <= 10) {
           const est = e1rm(kg, s.reps ?? 0)
           if (BENCH.has(e.exerciseId)) m.benchE1rm = Math.max(m.benchE1rm, est)

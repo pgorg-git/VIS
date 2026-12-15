@@ -83,6 +83,39 @@ export function MuscleIcon({ primary, secondary = [], name = '', size = 44 }: { 
   )
 }
 
+/**
+ * Medal picture for a muscle achievement: the muscle areas of one figure, the
+ * group in the medal colour (currentColor) and the rest dim, zoomed onto the
+ * group. Drawn into the middle of the medal (40×40 at 12, 12).
+ */
+const GLYPH_BACK = ['Rücken', 'Trizeps', 'Nacken', 'Waden']
+export function MuscleGlyph({ group, locked = false }: { group: string; locked?: boolean }) {
+  const { regions, boxes } = useChart()
+  const view = useMemo(() => {
+    const [x0, , x1] = boxes[GLYPH_BACK.includes(group) ? 1 : 0]
+    const mine = regions.filter((r) => startX(r.d) >= x0 - 4 && startX(r.d) <= x1 + 4)
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity
+    for (const r of mine) {
+      if (r.group !== group) continue
+      const n = r.d.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? []
+      for (let i = 0; i + 1 < n.length; i += 2) {
+        a = Math.min(a, n[i]); c = Math.max(c, n[i]); b = Math.min(b, n[i + 1]); d = Math.max(d, n[i + 1])
+      }
+    }
+    // square box around the group with some body around it
+    const side = Math.max(c - a, d - b) * 1.25 + 24
+    const cx = (a + c) / 2, cy = (b + d) / 2
+    return { mine, box: `${cx - side / 2} ${cy - side / 2} ${side} ${side}` }
+  }, [regions, boxes, group])
+  return (
+    <svg x={12} y={12} width={40} height={40} viewBox={view.box} preserveAspectRatio="xMidYMid meet">
+      {view.mine.map((r, i) => (
+        <path key={i} d={r.d} fill={r.group === group ? 'currentColor' : locked ? '#2a2a2c' : '#3a3a3e'} />
+      ))}
+    </svg>
+  )
+}
+
 export function MuscleMap() {
   const { workouts, exerciseById } = useStore()
   const [p, setP] = useState(0)
