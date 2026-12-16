@@ -106,8 +106,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dirty.current = false
     const sent = latest.current
     cloud.upload(sent).then(
-      () => cloud.setSync({ pending: dirty.current || latest.current !== sent, failed: false }),
-      () => { dirty.current = true; cloud.setSync({ pending: true, failed: true }) },
+      () => cloud.setSync({ pending: dirty.current || latest.current !== sent, failed: false, full: false }),
+      (e) => { dirty.current = true; cloud.setSync({ pending: true, failed: true, full: /storage_full/.test(String((e as Error)?.message)) }) },
     )
   }, [])
 

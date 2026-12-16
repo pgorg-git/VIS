@@ -25,12 +25,13 @@ export const supabase: SupabaseClient | null = cloudConfigured
  * `failed` = the last upload attempt did not get through (no internet, server down).
  * Everything is saved on the device first anyway; the upload follows when it can.
  */
-export interface SyncStatus { pending: boolean; failed: boolean; online: boolean }
+/** `full`: the server refused new backups because the database is nearly full (migration 0022). */
+export interface SyncStatus { pending: boolean; failed: boolean; online: boolean; full?: boolean }
 let status: SyncStatus = { pending: false, failed: false, online: typeof navigator === 'undefined' ? true : navigator.onLine !== false }
 const subs = new Set<() => void>()
 export function setSync(p: Partial<SyncStatus>) {
   const next = { ...status, ...p }
-  if (next.pending === status.pending && next.failed === status.failed && next.online === status.online) return
+  if (next.pending === status.pending && next.failed === status.failed && next.online === status.online && next.full === status.full) return
   status = next
   subs.forEach((f) => f())
 }
