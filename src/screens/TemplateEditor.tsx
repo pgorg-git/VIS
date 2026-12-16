@@ -7,7 +7,7 @@ import { haptic, uid } from '../lib'
 import { muscleLabel } from '../muscles'
 import { useStore } from '../store'
 import type { Template } from '../types'
-import { ExercisePicker, toggleLink } from './Workout'
+import { ExercisePicker, lastSetCount, toggleLink } from './Workout'
 
 export function TemplateEditor({ template, onClose }: { template: Template | null; onClose: () => void }) {
   const store = useStore()
@@ -139,7 +139,7 @@ export function TemplateEditor({ template, onClose }: { template: Template | nul
       )}
 
       {picker && (
-        <ExercisePicker onClose={() => setPicker(false)} onPick={(id) => { setEx([...t.exercises, { exerciseId: id, sets: 2 }]); setPicker(false) }} />
+        <ExercisePicker onClose={() => setPicker(false)} onPick={(id) => { setEx([...t.exercises, { exerciseId: id, sets: lastSetCount(store.workouts, id) }]); setPicker(false) }} />
       )}
     </div>
   )
