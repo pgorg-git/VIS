@@ -3,6 +3,8 @@
 // private key (from Supabase Vault). The public key is fixed here, so the function
 // is useless to anyone who does not hold the matching private key.
 import webpush from 'npm:web-push@3.6.7'
+import { Buffer } from 'node:buffer'
+import { createECDH } from 'node:crypto'
 
 const VAPID_PUBLIC = 'BEXv7o1J_39duBh3xMO1ZJqvwuFJV8vbUyFKhio0pcBfheE6pFEowZFPqthFVt_JHxFXLZn2oYzgDGM38Nia3Hk'
 const SUBJECT = 'https://pgorg-git.github.io/VIS/'
@@ -25,6 +27,16 @@ Deno.serve(async (req) => {
   }
   const { vapidPrivate, messages = [] } = payload
   if (!vapidPrivate || !Array.isArray(messages)) return new Response('bad request', { status: 400 })
+
+  // only the holder of VIS's own private key may send: it must belong to the fixed public key
+  try {
+    const ecdh = createECDH('prime256v1')
+    ecdh.setPrivateKey(Buffer.from(vapidPrivate, 'base64url'))
+    if (ecdh.getPublicKey().toString('base64url') !== VAPID_PUBLIC) return new Response('bad key', { status: 403 })
+  } catch {
+    return new Response('bad key', { status: 403 })
+  }
+  if (messages.length > 200) return new Response('too many', { status: 400 })
 
   try {
     webpush.setVapidDetails(SUBJECT, VAPID_PUBLIC, vapidPrivate)

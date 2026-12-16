@@ -166,8 +166,9 @@ export function Coach({ onClose }: { onClose: () => void }) {
       <div className="fullsheet-head">
         <button className="icon-btn" onClick={onClose} aria-label={t('Schließen', 'Close')}><Icon.back /></button>
         <div className="grow">
-          <div style={{ fontWeight: 700, fontSize: 18 }}>Coach</div>
-          <div className="faint" style={{ fontSize: 12 }}>{t('kennt deine Trainings, Ernährung und Phasen', 'knows your training, food and phases')}</div>
+          <div style={{ fontWeight: 700, fontSize: 18 }}>{t('KI-Coach', 'AI coach')}</div>
+          {/* EU AI Act Art. 50: say plainly that this is an AI */}
+          <div className="faint" style={{ fontSize: 12 }}>{t('Eine KI – kennt deine Trainings, Ernährung und Phasen', 'An AI – knows your training, food and phases')}</div>
         </div>
         <CreditPill credit={credit} />
         {msgs.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => { setMsgs([]); keep([]) }}>{t('Neu', 'New')}</button>}
@@ -177,6 +178,7 @@ export function Coach({ onClose }: { onClose: () => void }) {
           <div className="coach-empty">
             <div className="coach-spark" aria-hidden="true">✦</div>
             <p>{t('Frag mich alles zu deinem Training und deiner Ernährung – oder lass mich etwas erledigen: Vorlagen, Übungen, Rezepte, Essen eintragen, Gewicht, Phase.', 'Ask me anything about your training and food – or let me do things: templates, exercises, recipes, logging food, weight, phase.')}</p>
+            <p className="faint" style={{ fontSize: 12 }}>{t('Antworten kommen von einer KI und können Fehler enthalten. Kein Ersatz für ärztlichen Rat.', 'Answers come from an AI and can be wrong. Not a substitute for medical advice.')}</p>
             <div className="coach-ideas">{ideas.map((x) => <button key={x} className="chip" onClick={() => send(x)}>{x}</button>)}</div>
           </div>
         )}

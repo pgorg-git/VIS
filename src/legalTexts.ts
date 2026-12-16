@@ -49,7 +49,7 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
       { h: '8. Benachrichtigungen, Mitteilungen und Feedback', p: [
         'Für Erinnerungen (z. B. Pausen-Timer) speichern wir die Push-Adresse deines Geräts; zugestellt wird über Apple bzw. Google. Du kannst das jederzeit in den Einstellungen deines Geräts abschalten.',
         'Wir können dir in der App Mitteilungen anzeigen (z. B. Neuerungen). Dafür speichern wir, welche du schon gesehen hast.',
-        'Wenn du Feedback schickst, speichern wir deine Nachricht zusammen mit App-Version und Gerätetyp.',
+        'Wenn du Feedback schickst, speichern wir deine Nachricht zusammen mit App-Version und Gerätetyp und senden sie samt deiner E-Mail-Adresse per E-Mail an den Betreiber. Der E-Mail-Versand läuft über Resend (Resend Inc., USA, auf Basis von Standardvertragsklauseln).',
       ] },
       { h: '9. Abos', p: [
         'Abos werden über den App Store (Apple) oder Google Play abgeschlossen und bezahlt. Zahlungsdaten erhalten wir nicht; wir erfahren nur, welcher Plan bis wann aktiv ist.',
@@ -58,7 +58,7 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Die Web-Version wird über GitHub Pages (GitHub Inc., USA) ausgeliefert. GitHub verarbeitet dabei technisch deine IP-Adresse, um die Seite auszuliefern.',
       ] },
       { h: '11. Empfänger im Überblick', p: [
-        'Supabase Inc. (Datenbank, Anmeldung, Server – Daten in der EU), Anthropic PBC (KI), Apple Inc. und Google LLC (App Stores, Push, Gesundheits-Apps auf dem Gerät), GitHub Inc. (Web-Version), Open Food Facts (Lebensmitteldaten, ohne Kontobezug). Mit unseren Dienstleistern bestehen Verträge zur Auftragsverarbeitung.',
+        'Supabase Inc. (Datenbank, Anmeldung, Server – Daten in der EU), Anthropic PBC (KI), Apple Inc. und Google LLC (App Stores, Push, Gesundheits-Apps auf dem Gerät), GitHub Inc. (Web-Version), Resend Inc. (E-Mail-Versand von Feedback), Open Food Facts (Lebensmitteldaten, ohne Kontobezug). Mit unseren Dienstleistern bestehen Verträge zur Auftragsverarbeitung.',
         'Zugriff auf Kontodaten hat sonst nur der Betreiber, soweit das für Betrieb und Support nötig ist.',
       ] },
       { h: '12. Deine Rechte', p: [
@@ -157,7 +157,7 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
       { h: '8. Notifications, messages and feedback', p: [
         'For reminders (e.g. the rest timer) we store your device\'s push address; delivery runs via Apple or Google. You can switch this off any time in your device settings.',
         'We may show you messages in the app (e.g. what\'s new). For this we store which ones you have seen.',
-        'If you send feedback, we store your message together with the app version and device type.',
+        'If you send feedback, we store your message together with the app version and device type and email it, with your email address, to the operator. Emails are sent via Resend (Resend Inc., USA, based on standard contractual clauses).',
       ] },
       { h: '9. Subscriptions', p: [
         'Subscriptions are bought and paid through the App Store (Apple) or Google Play. We never receive payment details; we only learn which plan is active until when.',
@@ -166,7 +166,7 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'The web version is served via GitHub Pages (GitHub Inc., USA). GitHub technically processes your IP address to deliver the page.',
       ] },
       { h: '11. Recipients', p: [
-        'Supabase Inc. (database, sign-in, server – data in the EU), Anthropic PBC (AI), Apple Inc. and Google LLC (app stores, push, health apps on the device), GitHub Inc. (web version), Open Food Facts (food data, no account link). Data processing agreements are in place with our providers.',
+        'Supabase Inc. (database, sign-in, server – data in the EU), Anthropic PBC (AI), Apple Inc. and Google LLC (app stores, push, health apps on the device), GitHub Inc. (web version), Resend Inc. (sending feedback emails), Open Food Facts (food data, no account link). Data processing agreements are in place with our providers.',
         'Otherwise only the operator has access to account data, as far as needed for running the service and support.',
       ] },
       { h: '12. Your rights', p: [
