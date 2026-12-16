@@ -128,7 +128,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             </span>
             <Icon.chevron />
           </button>
-          {late && <SyncBanner online={sync.online} onOpen={() => open('account')} />}
+          {late && <SyncBanner online={sync.online} full={sync.full} onOpen={() => open('account')} />}
           <div className="card set-menu">
             {SECTIONS.map((x) => (
               <button key={x.key} onClick={() => open(x.key)}>
@@ -232,7 +232,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
 
       {sec === 'account' && (
         <>
-          {late && <SyncBanner online={sync.online} />}
+          {late && <SyncBanner online={sync.online} full={sync.full} />}
           <CloudCard toast={toast} />
           <AiCreditCard toast={toast} />
           <div className="section-title"><h2>{t('Sicherung als Datei', 'Backup file')}</h2></div>
@@ -334,13 +334,15 @@ function IconPicker({ toast }: { toast: (t: string) => void }) {
 }
 
 /** The cloud is behind this device: say so, calmly – nothing is lost, it catches up by itself. */
-function SyncBanner({ online, onOpen }: { online: boolean; onOpen?: () => void }) {
+function SyncBanner({ online, full, onOpen }: { online: boolean; full?: boolean; onOpen?: () => void }) {
   const body = (
     <>
       <span className="sync-dot" data-on="0" />
       <span className="grow">
-        <b>{t('Backup nicht aktuell', 'Backup not up to date')}</b>
-        <small>{online
+        <b>{full ? t('Cloud-Backup pausiert', 'Cloud backup paused') : t('Backup nicht aktuell', 'Backup not up to date')}</b>
+        <small>{full
+          ? t('Der Cloud-Speicher ist gerade voll. Alles bleibt auf dem Gerät gespeichert und wird hochgeladen, sobald wieder Platz ist.', 'Cloud storage is full right now. Everything stays saved on this device and uploads once there is room again.')
+          : online
           ? t('Upload hat gerade nicht geklappt – wird automatisch nachgeholt. Alles ist auf dem Gerät gespeichert.', 'The upload didn’t go through – it will retry by itself. Everything is saved on this device.')
           : t('Kein Internet – alles ist auf dem Gerät gespeichert und wird hochgeladen, sobald du wieder online bist.', 'No internet – everything is saved on this device and uploads as soon as you are back online.')}</small>
       </span>
