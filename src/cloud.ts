@@ -1,4 +1,5 @@
 import { t } from './i18n'
+import { useSyncExternalStore } from 'react'
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import type { Snapshot } from './db'
 
@@ -18,6 +19,30 @@ export const cloudConfigured = !!(URL && KEY)
 export const supabase: SupabaseClient | null = cloudConfigured
   ? createClient(URL!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'vis.auth' } })
   : null
+
+/**
+ * Sync status for the UI: `pending` = changes on this device that are not in the cloud yet,
+ * `failed` = the last upload attempt did not get through (no internet, server down).
+ * Everything is saved on the device first anyway; the upload follows when it can.
+ */
+export interface SyncStatus { pending: boolean; failed: boolean; online: boolean }
+let status: SyncStatus = { pending: false, failed: false, online: typeof navigator === 'undefined' ? true : navigator.onLine !== false }
+const subs = new Set<() => void>()
+export function setSync(p: Partial<SyncStatus>) {
+  const next = { ...status, ...p }
+  if (next.pending === status.pending && next.failed === status.failed && next.online === status.online) return
+  status = next
+  subs.forEach((f) => f())
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => setSync({ online: true }))
+  window.addEventListener('offline', () => setSync({ online: false }))
+}
+export function useSyncStatus(): SyncStatus {
+  return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => status)
+}
+/** True when the cloud is behind this device and the upload could not happen yet. */
+export const behind = (s: SyncStatus) => cloudReady() && s.pending && (s.failed || !s.online)
 
 export interface BackupMeta { id: number; created_at: string; workouts: number }
 

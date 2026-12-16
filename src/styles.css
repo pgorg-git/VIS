@@ -1423,6 +1423,15 @@ html[data-theme="light"] .icon-lock { background: #fff; }
 .set-guide small { display: block; font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
 .set-guide-ico { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; color: #062a1b; background: linear-gradient(160deg, #c4ffe6, #4fe3a6 45%, #12a06a); box-shadow: 0 4px 14px rgba(63,214,154,.3); }
 .set-guide-ico svg { width: 22px; height: 22px; }
+/* cloud backup behind this device (offline / upload failed): small amber notice */
+.sync-dot[data-on='0'] { background: #f5b14c; box-shadow: 0 0 10px rgba(245,177,76,.55); }
+.sync-banner { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 15px; margin-bottom: 14px; text-align: left; color: inherit; border-radius: 18px;
+  background: rgba(245,177,76,.09); border: 1px solid rgba(245,177,76,.28); font: inherit; }
+.sync-banner .grow { flex: 1; min-width: 0; }
+.sync-banner b { display: block; font-size: 15px; font-weight: 700; }
+.sync-banner small { display: block; font-size: 12.5px; color: var(--text-2); margin-top: 2px; line-height: 1.35; }
+.set-menu small.sync-late { color: #f5b14c; }
+.set-group-sub { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; margin: 14px 4px 8px; }
 html[data-theme="light"] .set-guide { background: linear-gradient(135deg, rgba(63,214,154,.18), rgba(18,160,106,.04) 60%), #fff; border-color: rgba(18,160,106,.35); }
 
 /* ---------- aurora: the blurred emerald-black of the Aurora icon ----------

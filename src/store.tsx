@@ -95,13 +95,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     fromCloud.current = false
     latest.current = snap
     if (!cloud.cloudConfigured || !cloud.cloudReady()) return
+    if (dirty.current) cloud.setSync({ pending: true })
     const t = setTimeout(() => flush(), 15000)
     return () => clearTimeout(t)
   }, [snap])
   const flush = useCallback(() => {
     if (!dirty.current || !latest.current || !cloud.cloudReady()) return
+    // no internet: everything stays saved on the device; uploaded once the connection is back
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { cloud.setSync({ pending: true, failed: true }); return }
     dirty.current = false
-    cloud.upload(latest.current).catch(() => { dirty.current = true })
+    const sent = latest.current
+    cloud.upload(sent).then(
+      () => cloud.setSync({ pending: dirty.current || latest.current !== sent, failed: false }),
+      () => { dirty.current = true; cloud.setSync({ pending: true, failed: true }) },
+    )
   }, [])
 
   // cloud pull: on start and whenever the app comes back, load what another device saved meanwhile
@@ -124,6 +131,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setSnap(loaded)
       if (both) await cloud.upload(loaded, true)
       else cloud.markSynced(loaded, newer.id, newer.created_at)
+      cloud.setSync({ pending: false, failed: false })
       window.dispatchEvent(new CustomEvent('vis-synced'))
     } catch {
       /* offline – try again next time */
@@ -132,20 +140,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [])
   const ready = !!snap
+  /** Pull first (another device may have saved meanwhile – merged, nothing lost), then send
+   *  what is still only on this device. Also catches changes made offline before a restart. */
+  const catchUp = useCallback(async () => {
+    await pull()
+    const local = latest.current
+    if (!local || !cloud.cloudConfigured || !cloud.cloudReady()) return
+    if (!dirty.current && cloud.changedSinceSync(local)) dirty.current = true
+    if (dirty.current) { cloud.setSync({ pending: true }); flush() }
+  }, [pull, flush])
   useEffect(() => {
     if (!ready) return
-    void pull()
-    const onShow = () => document.visibilityState === 'visible' && void pull()
+    void catchUp()
+    const onOnline = () => void catchUp()
+    window.addEventListener('online', onOnline)
+    const onShow = () => document.visibilityState === 'visible' && void catchUp()
     document.addEventListener('visibilitychange', onShow)
     window.addEventListener('focus', onShow)
     // while open: look again every minute (one tiny query)
-    const tick = setInterval(() => document.visibilityState === 'visible' && void pull(), 60000)
+    const tick = setInterval(() => document.visibilityState === 'visible' && void (dirty.current ? catchUp() : pull()), 60000)
     return () => {
       clearInterval(tick)
+      window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onShow)
       window.removeEventListener('focus', onShow)
     }
-  }, [ready, pull])
+  }, [ready, pull, catchUp])
 
   useEffect(() => {
     const onHide = () => document.visibilityState === 'hidden' && flush()
