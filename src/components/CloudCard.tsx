@@ -81,11 +81,15 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
         <label className="lbl">{t('Passwort', 'Password')}</label>
         <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
         <div className="eyebrow" style={{ marginTop: 16 }}>{t('Für ein neues Konto', 'For a new account')}</div>
+        <p className={'pw-rule' + (pw && pw.length < cloud.MIN_PASSWORD ? ' bad' : pw ? ' ok' : '')}>
+          {pw.length >= cloud.MIN_PASSWORD ? '✓ ' : ''}{t(`Passwort mit mindestens ${cloud.MIN_PASSWORD} Zeichen`, `Password with at least ${cloud.MIN_PASSWORD} characters`)}
+          {pw && pw.length < cloud.MIN_PASSWORD ? ` · ${t(`noch ${cloud.MIN_PASSWORD - pw.length}`, `${cloud.MIN_PASSWORD - pw.length} more`)}` : ''}
+        </p>
         <ConsentChecks value={consent} onChange={setConsent} />
         {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
         <div className="grid-2" style={{ marginTop: 14 }}>
           <button className="btn btn-chrome" disabled={busy || !email || !pw} onClick={() => run(async () => { await cloud.signIn(email.trim(), pw); refreshPlan() })}>{t('Anmelden', 'Sign in')}</button>
-          <button className="btn btn-ghost" disabled={busy || !email || !pw || !consentComplete(consent)} onClick={() => run(async () => {
+          <button className="btn btn-ghost" disabled={busy || !email || pw.length < cloud.MIN_PASSWORD || !consentComplete(consent)} onClick={() => run(async () => {
             const r = await cloud.signUp(email.trim(), pw, consentRecord())
             if (r.needsConfirm) setErr(t('Fast fertig: Öffne den Link in der Bestätigungs-Mail und melde dich dann hier an.', 'Almost done: open the link in the confirmation email, then sign in here.'))
           })}>{t('Registrieren', 'Sign up')}</button>

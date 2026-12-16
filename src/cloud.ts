@@ -129,7 +129,11 @@ export async function signIn(email: string, password: string) {
 }
 
 /** `consent` goes into the account's metadata; the database logs it (migration 0019). */
+/** New accounts need at least this many characters (sign-in with older, shorter passwords still works). */
+export const MIN_PASSWORD = 8
+
 export async function signUp(email: string, password: string, consent: Record<string, unknown>) {
+  if (password.length < MIN_PASSWORD) throw new Error(t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`))
   const { data, error } = await supabase!.auth.signUp({
     email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { consent } },
   })
@@ -202,6 +206,6 @@ function translate(msg: string) {
   if (/invalid login credentials/i.test(msg)) return t('E-Mail oder Passwort falsch', 'Wrong email or password')
   if (/email not confirmed/i.test(msg)) return t('Bitte zuerst den Link in der Bestätigungs-Mail öffnen', 'Please open the link in the confirmation email first')
   if (/already registered/i.test(msg)) return t('Diese E-Mail ist schon registriert – bitte anmelden', 'This email is already registered – please sign in')
-  if (/password/i.test(msg) && /6/.test(msg)) return t('Passwort braucht mindestens 6 Zeichen', 'Password needs at least 6 characters')
+  if (/password/i.test(msg) && /(at least|characters|short)/i.test(msg)) return t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`)
   return msg
 }
