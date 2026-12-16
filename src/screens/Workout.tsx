@@ -419,21 +419,51 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
     press.current = {
       x, y, ex,
       timer: window.setTimeout(() => {
-        const els = cards()
-        if (!els[ex]) return
-        const rects = els.map((el) => el.getBoundingClientRect())
-        dragInfo.current = { from: ex, y0: y, mids: rects.map((r) => r.top + r.height / 2), tops: rects.map((r) => r.top), height: rects[ex].height }
-        const gap = rects[1] ? rects[1].top - rects[0].bottom : 12
+        if (!cards()[ex]) return
         dragged.current = true
         haptic(true)
-        setDrag({ from: ex, to: ex, dy: 0, shift: rects[ex].height + gap })
+        fingerY.current = y
+        // all cards fold to their names first; the held card stays under the finger meanwhile
+        setDrag({ from: ex, to: ex, dy: 0, shift: 0 })
+        anchor(ex, 'mid', () => {
+          const rects = cards().map((el) => el.getBoundingClientRect())
+          if (!rects[ex]) return
+          const mids = rects.map((r) => r.top + r.height / 2)
+          // from here the card follows the finger from its folded place
+          dragInfo.current = { from: ex, y0: fingerY.current, mids, tops: rects.map((r) => r.top), height: rects[ex].height }
+          const gap = rects[1] ? rects[1].top - rects[0].bottom : 12
+          setDrag((g) => (g ? { ...g, shift: rects[ex].height + gap } : g))
+        })
       }, 380),
     }
   }
   const cancelPress = () => { clearTimeout(press.current?.timer); press.current = null }
+  const fingerY = useRef(0)
+  const dragNow = useRef(drag)
+  dragNow.current = drag
+  /** While the cards fold or unfold (.28 s), scroll so card `i` keeps its middle (folding, under the
+   *  finger) or its top (unfolding) where it was, as far as the page can scroll. */
+  const anchor = (i: number, by: 'mid' | 'top', done?: () => void) => {
+    const scroller = root.current
+    const el0 = cards()[i]
+    const r0 = el0?.getBoundingClientRect()
+    const target = !r0 ? 0 : by === 'mid' ? r0.top + r0.height / 2 : r0.top
+    const t0 = performance.now()
+    const step = () => {
+      const el = cards()[i]
+      if (scroller && el) {
+        const r = el.getBoundingClientRect()
+        scroller.scrollTop += (by === 'mid' ? r.top + r.height / 2 : r.top) - target
+      }
+      if (performance.now() - t0 < 320) requestAnimationFrame(step)
+      else done?.()
+    }
+    requestAnimationFrame(step)
+  }
   useEffect(() => {
     if (!drag) return
     const move = (ev: PointerEvent) => {
+      fingerY.current = ev.clientY
       const d = dragInfo.current
       if (!d) return
       const dy = ev.clientY - d.y0
@@ -446,10 +476,14 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
     const end = () => {
       const d = dragInfo.current
       dragInfo.current = null
-      setDrag((g) => {
-        if (g && d && g.to !== g.from) moveExercise(g.from, g.to)
-        return null
-      })
+      const g = dragNow.current
+      if (g && d && g.to !== g.from) moveExercise(g.from, g.to)
+      setDrag(null)
+      // unfold with the dropped card staying where it landed
+      if (g) {
+        const at = d ? g.to : g.from
+        requestAnimationFrame(() => anchor(at, 'top'))
+      }
       window.setTimeout(() => { dragged.current = false }, 50)
     }
     // no page scrolling while a card is being dragged
@@ -468,10 +502,10 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
   }, [!!drag])
   const dragStyle = (i: number): React.CSSProperties | undefined => {
     if (!drag) return undefined
-    if (i === drag.from) return { transform: `translateY(${drag.dy}px) scale(1.02)`, zIndex: 5, position: 'relative', boxShadow: '0 18px 40px rgba(0,0,0,.45)', transition: 'box-shadow .2s' }
+    if (i === drag.from) return { transform: `translateY(${drag.dy}px) scale(1.02)`, zIndex: 5, position: 'relative', boxShadow: '0 18px 40px rgba(0,0,0,.45)', transition: 'box-shadow .2s, padding .28s ease, margin .28s ease' }
     const { from, to, shift } = drag
     const off = from < to && i > from && i <= to ? -shift : to < from && i >= to && i < from ? shift : 0
-    return { transform: off ? `translateY(${off}px)` : undefined, transition: 'transform .18s ease' }
+    return { transform: off ? `translateY(${off}px)` : undefined, transition: 'transform .18s ease, padding .28s ease, margin .28s ease' }
   }
   const fade = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -497,7 +531,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
   }, [w.exercises.length])
 
   return (
-    <div className="screen no-tabs" ref={root}>
+    <div className={'screen no-tabs' + (drag ? ' ex-folded' : '')} ref={root}>
       <div className="wo-end-fade" ref={fade} style={{ opacity: 0 }} aria-hidden="true" />
       <div className="wo-head">
         <button className="icon-btn" onClick={() => onClose()} aria-label={tr('Minimieren', 'Minimise')}><Icon.back /></button>
@@ -552,6 +586,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
                 <button className="icon-btn" style={{ width: 34, height: 34 }} onClick={() => setExMenu(ei)} aria-label={tr('Übungsmenü', 'Exercise menu')}><Icon.more /></button>
               </div>
             </div>
+            <div className="ex-body"><div className="ex-body-in">
             {(settings.exerciseNotes?.[e.exerciseId] || hint(ei)) && (
                 <div className="ex-extra">
                   {settings.exerciseNotes?.[e.exerciseId] && <button className="ex-note" onClick={() => setNoteFor(e.exerciseId)}>✎ {settings.exerciseNotes[e.exerciseId]}</button>}
@@ -594,6 +629,7 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
               )
             })}
             <Tap className="add-set" onClick={() => addSet(ei)}>{tr('+ Satz hinzufügen', '+ Add set')}</Tap>
+            </div></div>
           </div>
         )
       })}
@@ -732,7 +768,8 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
         <ExercisePicker
           onClose={() => setPicker(false)}
           onPick={(id) => {
-            save({ ...w, exercises: [...w.exercises, { exerciseId: id, sets: [0, 1, 2].map(() => ({ weight: null, reps: null, done: false })) }] })
+            const n = prev.get(id)?.length || 2
+            save({ ...w, exercises: [...w.exercises, { exerciseId: id, sets: Array.from({ length: n }, () => ({ weight: null, reps: null, done: false })) }] })
             setPicker(false)
           }}
         />
@@ -941,6 +978,17 @@ function ExerciseNoteSheet({ id, name, onClose }: { id: string; name: string; on
       <button className="btn btn-chrome btn-block" onClick={save}>{tr('Speichern', 'Save')}</button>
     </Sheet>
   )
+}
+
+/** Working sets of the exercise in its last finished workout, else 2 – the start for a newly added exercise. */
+export function lastSetCount(workouts: Workout[], exerciseId: string): number {
+  for (let i = workouts.length - 1; i >= 0; i--) {
+    const o = workouts[i]
+    if (o.status !== 'done') continue
+    const e = o.exercises.find((x) => x.exerciseId === exerciseId && x.sets.some(isRealSet))
+    if (e) return e.sets.filter(isRealSet).length
+  }
+  return 2
 }
 
 export function ExercisePicker({ onClose, onPick }: { onClose: () => void; onPick: (id: string) => void }) {
