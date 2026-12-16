@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useWidgetSync } from './widgets'
 import { FriendsSync } from './components/Friends'
 import { AppIconSync } from './components/AppIconSync'
 import { refreshPlan } from './components/AiCredit'
@@ -44,6 +45,7 @@ const TABS: { id: Tab; label: () => string; icon: () => React.JSX.Element; sf: s
 
 function Shell() {
   const store = useStore()
+  useWidgetSync(store)
   useTheme(store.settings.theme)
   const { active } = store
   // switching the language remounts the screens (not the navigation state), so every string re-renders

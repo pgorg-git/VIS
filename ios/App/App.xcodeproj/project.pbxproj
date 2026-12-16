@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		C0DE00000000000000000042 /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000041 /* HealthPlugin.swift */; };
+		C0DE00000000000000000062 /* WidgetDataPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000061 /* WidgetDataPlugin.swift */; };
+		C0DE00000000000000000064 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000063 /* HomeWidgets.swift */; };
 		C0DE00000000000000000052 /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000051 /* AppIconPlugin.swift */; };
 		C0DE00000000000000000011 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* RootViewController.swift */; };
 		C0DE00000000000000000012 /* NativeTabsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000002 /* NativeTabsPlugin.swift */; };
@@ -55,6 +57,9 @@
 
 /* Begin PBXFileReference section */
 		C0DE00000000000000000041 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000061 /* WidgetDataPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataPlugin.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000063 /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000065 /* RestWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RestWidget.entitlements; sourceTree = "<group>"; };
 		C0DE00000000000000000051 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPlugin.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000043 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		C0DE00000000000000000001 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
@@ -124,6 +129,7 @@
 				C0DE00000000000000000001 /* RootViewController.swift */,
 				C0DE00000000000000000041 /* HealthPlugin.swift */,
 				C0DE00000000000000000051 /* AppIconPlugin.swift */,
+				C0DE00000000000000000061 /* WidgetDataPlugin.swift */,
 				C0DE00000000000000000043 /* App.entitlements */,
 				C0DE00000000000000000002 /* NativeTabsPlugin.swift */,
 				C0DE00000000000000000003 /* RestActivityPlugin.swift */,
@@ -146,7 +152,9 @@
 			children = (
 				C0DE00000000000000000005 /* RestWidgetBundle.swift */,
 				C0DE00000000000000000006 /* RestLiveActivity.swift */,
+				C0DE00000000000000000063 /* HomeWidgets.swift */,
 				C0DE00000000000000000007 /* Info.plist */,
+				C0DE00000000000000000065 /* RestWidget.entitlements */,
 			);
 			path = RestWidget;
 			sourceTree = "<group>";
@@ -270,6 +278,7 @@
 				C0DE00000000000000000012 /* NativeTabsPlugin.swift in Sources */,
 				C0DE00000000000000000013 /* RestActivityPlugin.swift in Sources */,
 				C0DE00000000000000000019 /* PushupCounterPlugin.swift in Sources */,
+				C0DE00000000000000000062 /* WidgetDataPlugin.swift in Sources */,
 				C0DE00000000000000000014 /* RestActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -280,6 +289,7 @@
 			files = (
 				C0DE00000000000000000016 /* RestWidgetBundle.swift in Sources */,
 				C0DE00000000000000000017 /* RestLiveActivity.swift in Sources */,
+				C0DE00000000000000000064 /* HomeWidgets.swift in Sources */,
 				C0DE00000000000000000015 /* RestActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -478,6 +488,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_LANGUAGE = en;
+				CODE_SIGN_ENTITLEMENTS = RestWidget/RestWidget.entitlements;
 				INFOPLIST_FILE = RestWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -503,6 +514,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_LANGUAGE = en;
+				CODE_SIGN_ENTITLEMENTS = RestWidget/RestWidget.entitlements;
 				INFOPLIST_FILE = RestWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -5,5 +5,8 @@ import WidgetKit
 struct RestWidgetBundle: WidgetBundle {
     var body: some Widget {
         RestLiveActivity()
+        RecoveryWidget()
+        NutritionWidget()
+        WeekWidget()
     }
 }

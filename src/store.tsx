@@ -7,7 +7,7 @@ import { buildProgress } from './progress'
 import { buildWorkoutScoreDetails, type WorkoutScoreDetail } from './workoutScore'
 import type { Activity, Exercise, Food, FoodEntry, Measurement, Phase, Recipe, Settings, Template, WeightEntry, Workout } from './types'
 
-interface Store extends Snapshot {
+export interface Store extends Snapshot {
   exerciseById: Map<string, Exercise>
   active: Workout | undefined
   /** progress/record rating per finished workout + history state for the running one */

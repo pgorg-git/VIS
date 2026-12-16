@@ -12,11 +12,11 @@ const HOURS: Record<string, number> = {
   Beine: 72, Rücken: 64, Brust: 56, Schultern: 48, Nacken: 48,
   Bizeps: 44, Trizeps: 44, Unterarme: 36, Waden: 36, Bauch: 32,
 }
-const hoursFor = (g: string) => HOURS[g] ?? 48
+export const hoursFor = (g: string) => HOURS[g] ?? 48
 /** sets (main muscle) that count as fully tired */
 export const FULL_LOAD = 10
 /** below this share of FULL_LOAD a muscle counts as ready */
-const READY = 0.2
+export const READY = 0.2
 
 export interface Recovery {
   /** 0 = fresh … 1 = fully tired */
@@ -25,7 +25,8 @@ export interface Recovery {
   readyIn: number
 }
 
-export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()): Map<string, Recovery> {
+/** Every hard set of the last 4 days as fatigue on its muscles (the widget recomputes the fading itself). */
+export function recoveryHits(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()) {
   const hits: { g: string; at: number; w: number }[] = []
   const since = now - 4 * 864e5
   for (const wo of workouts) {
@@ -40,6 +41,11 @@ export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exe
       for (const s of secondary) hits.push({ g: s, at, w: n * 0.5 })
     }
   }
+  return hits
+}
+
+export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()): Map<string, Recovery> {
+  const hits = recoveryHits(workouts, exerciseById, now)
   const loadAt = (g: string, t: number) =>
     hits.reduce((sum, h) => (h.g !== g ? sum : sum + h.w * Math.max(0, 1 - (t - h.at) / 36e5 / hoursFor(g))), 0) / FULL_LOAD
   const out = new Map<string, Recovery>()
