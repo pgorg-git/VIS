@@ -5,6 +5,7 @@ import { HealthCard } from '../components/HealthCard'
 import { openOnboarding } from '../components/Onboarding'
 import { AiCreditCard } from '../components/AiCreditCard'
 import { CloudCard } from '../components/CloudCard'
+import { behind, useSyncStatus } from '../cloud'
 import { FeedbackCard } from '../components/FeedbackCard'
 import { enablePush, pushActive, pushSupported } from '../push'
 import { clock, haptic, localIso } from '../lib'
@@ -17,7 +18,7 @@ import { applyTheme } from '../theme'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
 
-type Section = 'general' | 'look' | 'training' | 'health' | 'nutrition' | 'account' | 'data' | 'feedback' | 'legal'
+type Section = 'account' | 'options' | 'look' | 'health' | 'help'
 
 export function Settings({ toast }: { toast: (t: string) => void }) {
   const store = useStore()
@@ -93,16 +94,15 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
   }
   const setLanguage = (l: Lang) => { if (l !== lang) store.saveSettings({ ...store.settings, lang: l }) }
 
+  const sync = useSyncStatus()
+  const late = behind(sync)
+  // five general groups instead of nine small tabs
   const SECTIONS: { key: Section; title: string; sub: string; icon: React.JSX.Element }[] = [
-    { key: 'general', title: t('Allgemein', 'General'), sub: t('Sprache, Einführung', 'Language, intro'), icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3.5 12h17M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3Z" /> },
-    { key: 'look', title: t('Darstellung', 'Appearance'), sub: t('Hell oder dunkel, App-Icon', 'Light or dark, app icon'), icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" /> },
-    { key: 'training', title: 'Training', sub: t('Pause, Push, Tipps, Volumen, RIR', 'Rest, push, hints, volume, RIR'), icon: <><path d="M6.5 6.5v11M17.5 6.5v11M6.5 12h11" /><path d="M3.5 9v6M20.5 9v6" /></> },
+    { key: 'account', title: t('Konto & Daten', 'Account & data'), sub: late ? t('Backup nicht aktuell – wird nachgeholt', 'Backup not up to date – will catch up') : t('Anmeldung, Backup, KI-Guthaben', 'Sign-in, backup, AI credit'), icon: <path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z" /> },
+    { key: 'options', title: t('Optionen', 'Options'), sub: t('Training, Ernährung, Körper', 'Training, nutrition, body'), icon: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4.5v5M8 14.5v5" /> },
+    { key: 'look', title: t('Darstellung', 'Appearance'), sub: t('Sprache, hell oder dunkel, App-Icon', 'Language, light or dark, app icon'), icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" /> },
     { key: 'health', title: t('Gesundheits-Apps', 'Health apps'), sub: t('Apple Health, Health Connect', 'Apple Health, Health Connect'), icon: <path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" /> },
-    { key: 'nutrition', title: t('Ernährung & Körper', 'Nutrition & body'), sub: t('Mahlzeiten, Check-in, Gewichtstrend', 'Meals, check-in, weight trend'), icon: <path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 21V3c-2 1.5-3 4-3 7s1 4 3 4" /> },
-    { key: 'account', title: t('Konto & Cloud', 'Account & cloud'), sub: t('Anmeldung, Sync, KI-Guthaben', 'Sign-in, sync, AI credit'), icon: <path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18Z" /> },
-    { key: 'data', title: t('Daten', 'Data'), sub: t('Sichern und wiederherstellen', 'Back up and restore'), icon: <path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3ZM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /> },
-    { key: 'feedback', title: 'Feedback', sub: t('Fehler melden, Ideen schicken', 'Report bugs, send ideas'), icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /> },
-    { key: 'legal', title: t('Rechtliches', 'Legal'), sub: t('Datenschutz, Bedingungen, Impressum', 'Privacy, terms, imprint'), icon: <path d="M12 3 5 6v5c0 4.4 3 8.2 7 10 4-1.8 7-5.6 7-10V6l-7-3ZM9 12l2 2 4-4" /> },
+    { key: 'help', title: t('Hilfe & Info', 'Help & info'), sub: t('Einführung, Feedback, Rechtliches', 'Intro, feedback, legal'), icon: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /> },
   ]
   const cur = SECTIONS.find((x) => x.key === sec)
   const open = (k: Section) => { haptic(); setSec(k); window.scrollTo(0, 0); document.querySelector('.screen')?.scrollTo(0, 0) }
@@ -128,6 +128,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             </span>
             <Icon.chevron />
           </button>
+          {late && <SyncBanner online={sync.online} onOpen={() => open('account')} />}
           <div className="card set-menu">
             {SECTIONS.map((x) => (
               <button key={x.key} onClick={() => open(x.key)}>
@@ -136,7 +137,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
                     ? <img src={iconSrc(store.settings.appIcon ?? 'default', true)} alt="" />
                     : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{x.icon}</svg>}
                 </span>
-                <span className="grow">{x.title}<small>{x.sub}</small></span>
+                <span className="grow">{x.title}<small className={x.key === 'account' && late ? 'sync-late' : undefined}>{x.sub}</small></span>
+                {x.key === 'account' && late && <span className="sync-dot" data-on="0" aria-label={t('Backup nicht aktuell', 'Backup not up to date')} />}
                 <Icon.chevron />
               </button>
             ))}
@@ -147,7 +149,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
         </>
       )}
 
-      {sec === 'general' && (
+      {sec === 'look' && (
         <>
           <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Sprache', 'Language')}</h2></div>
           <div className="card">
@@ -156,19 +158,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
               <button className={lang === 'en' ? 'on' : ''} onClick={() => setLanguage('en')}>English</button>
             </div>
           </div>
-          <button className="card subtle-link" onClick={openOnboarding}>
-            <span style={{ flex: 1 }}>
-              {t('Einführung ansehen', 'Watch the intro')}
-              <span className="faint" style={{ display: 'block', fontSize: 12 }}>{t('Alle Funktionen von VIS kurz erklärt', 'Every VIS feature, briefly explained')}</span>
-            </span>
-            <Icon.chevron />
-          </button>
-        </>
-      )}
-
-      {sec === 'look' && (
-        <>
-          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Modus', 'Mode')}</h2></div>
+          <div className="section-title"><h2>{t('Modus', 'Mode')}</h2></div>
           <div className="card">
             <div className="segmented">
               <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => setTheme('dark')}>{t('Dunkel', 'Dark')}</button>
@@ -182,30 +172,10 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
 
       {sec === 'health' && <HealthCard />}
 
-      {sec === 'nutrition' && (
+      {sec === 'options' && (
         <>
-          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Ernährung', 'Nutrition')}</h2></div>
-          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ flex: 1 }}>{t('Mahlzeiten aufteilen', 'Split into meals')}<div className="faint" style={{ fontSize: 13 }}>{t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}</div></div>
-            <div className="segmented" style={{ width: 120 }}>
-              <button className={!store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: false })}>{t('Aus', 'Off')}</button>
-              <button className={store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: true })}>{t('An', 'On')}</button>
-            </div>
-          </div>
-          <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (ab Solo)', 'Real expenditure + new target, every week (from Solo)')}
-            on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
-          <Toggle label={t('Sport-kcal zum Tagesziel', 'Add sport kcal to the daily target')} sub={t('Eingetragene Aktivität erhöht das Ziel um die Hälfte der verbrannten kcal', 'Logged activity raises the target by half of the burned kcal')}
-            on={!!store.settings.sportKcal} set={(v) => store.saveSettings({ ...store.settings, sportKcal: v })} />
-
-          <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
-          <Toggle label={t('Gewichts-Trendlinie', 'Weight trend line')} sub={t('Geglättetes Gewicht ohne Tagesschwankungen', 'Smoothed weight without daily swings')}
-            on={store.settings.weightTrend !== false} set={(v) => store.saveSettings({ ...store.settings, weightTrend: v })} />
-        </>
-      )}
-
-      {sec === 'training' && (
-        <>
-          <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Pause', 'Rest')}</h2></div>
+          <div className="section-title" style={{ marginTop: 0 }}><h2>Training</h2></div>
+          <div className="faint set-group-sub">{t('Pause', 'Rest')}</div>
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ flex: 1 }}>{t('Pausenzeit', 'Rest time')}<div className="faint" style={{ fontSize: 13 }}>{t('startet nach jedem bestätigten Satz', 'starts after every confirmed set')}</div></div>
             <button className="icon-btn" onClick={() => setRest(-15)}>−</button>
@@ -231,7 +201,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             {pushOn && <span className="sync-dot" data-on="1" />}
           </div>
 
-          <div className="section-title"><h2>{t('Im Workout', 'During the workout')}</h2></div>
+          <div className="faint set-group-sub">{t('Im Workout', 'During the workout')}</div>
           <Toggle label={t('Progressions-Tipps', 'Progression hints')} sub={t('Kleiner Hinweis, wann mehr Gewicht dran ist (+5 kg, Kurzhantel +2 kg)', 'Small hint when it’s time for more weight (+5 kg, dumbbells +2 kg)')}
             on={store.settings.progressHints !== false} set={(v) => store.saveSettings({ ...store.settings, progressHints: v })} />
           <Toggle label={t('Volumen live', 'Live volume')} sub={t('Bewegtes Gewicht oben im laufenden Workout', 'Weight moved, shown at the top of the running workout')}
@@ -240,31 +210,33 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             on={!!store.settings.rir} set={(v) => store.saveSettings({ ...store.settings, rir: v })} />
           <Toggle label={t('Bibelvers', 'Bible verse')} sub={t(`Ein zufälliger Vers dezent über der ersten Übung – ${VERSE_COUNT} Verse`, `A random verse shown quietly above the first exercise – ${VERSE_COUNT} verses`)}
             on={!!store.settings.verse} set={(v) => store.saveSettings({ ...store.settings, verse: v })} />
+        
+          <div className="section-title"><h2>{t('Ernährung', 'Nutrition')}</h2></div>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ flex: 1 }}>{t('Mahlzeiten aufteilen', 'Split into meals')}<div className="faint" style={{ fontSize: 13 }}>{t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}</div></div>
+            <div className="segmented" style={{ width: 120 }}>
+              <button className={!store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: false })}>{t('Aus', 'Off')}</button>
+              <button className={store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: true })}>{t('An', 'On')}</button>
+            </div>
+          </div>
+          <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (ab Solo)', 'Real expenditure + new target, every week (from Solo)')}
+            on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
+          <Toggle label={t('Sport-kcal zum Tagesziel', 'Add sport kcal to the daily target')} sub={t('Eingetragene Aktivität erhöht das Ziel um die Hälfte der verbrannten kcal', 'Logged activity raises the target by half of the burned kcal')}
+            on={!!store.settings.sportKcal} set={(v) => store.saveSettings({ ...store.settings, sportKcal: v })} />
+
+          <div className="section-title"><h2>{t('Körper', 'Body')}</h2></div>
+          <Toggle label={t('Gewichts-Trendlinie', 'Weight trend line')} sub={t('Geglättetes Gewicht ohne Tagesschwankungen', 'Smoothed weight without daily swings')}
+            on={store.settings.weightTrend !== false} set={(v) => store.saveSettings({ ...store.settings, weightTrend: v })} />
         </>
       )}
 
       {sec === 'account' && (
         <>
+          {late && <SyncBanner online={sync.online} />}
           <CloudCard toast={toast} />
           <AiCreditCard toast={toast} />
-        </>
-      )}
-
-      {sec === 'feedback' && <FeedbackCard toast={toast} />}
-
-      {sec === 'legal' && (
-        <div className="card set-menu">
-          {([['privacy', t('Datenschutzerklärung', 'Privacy policy')], ['terms', t('Nutzungsbedingungen', 'Terms of use')], ['imprint', t('Impressum', 'Imprint')]] as const).map(([d, label]) => (
-            <button key={d} onClick={() => { haptic(); openLegal(d) }}>
-              <span className="grow">{label}</span>
-              <Icon.chevron />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {sec === 'data' && (
-        <div className="card">
+          <div className="section-title"><h2>{t('Sicherung als Datei', 'Backup file')}</h2></div>
+          <div className="card">
           <div className="grid-3 num" style={{ textAlign: 'center' }}>
             <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.workouts.length}</div><div className="faint" style={{ fontSize: 12 }}>Workouts</div></div>
             <div><div style={{ fontSize: 22, fontWeight: 700 }}>{store.exercises.length}</div><div className="faint" style={{ fontSize: 12 }}>{t('Übungen', 'Exercises')}</div></div>
@@ -280,6 +252,31 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             <button className="btn btn-ghost" onClick={() => file.current?.click()}>{t('Wiederherstellen', 'Restore')}</button>
           </div>
         </div>
+        </>
+      )}
+
+
+
+      {sec === 'help' && (
+        <>
+          <button className="card subtle-link" onClick={openOnboarding}>
+            <span style={{ flex: 1 }}>
+              {t('Einführung ansehen', 'Watch the intro')}
+              <span className="faint" style={{ display: 'block', fontSize: 12 }}>{t('Alle Funktionen von VIS kurz erklärt', 'Every VIS feature, briefly explained')}</span>
+            </span>
+            <Icon.chevron />
+          </button>
+          <FeedbackCard toast={toast} />
+          <div className="section-title"><h2>{t('Rechtliches', 'Legal')}</h2></div>
+          <div className="card set-menu">
+          {([['privacy', t('Datenschutzerklärung', 'Privacy policy')], ['terms', t('Nutzungsbedingungen', 'Terms of use')], ['imprint', t('Impressum', 'Imprint')]] as const).map(([d, label]) => (
+            <button key={d} onClick={() => { haptic(); openLegal(d) }}>
+              <span className="grow">{label}</span>
+              <Icon.chevron />
+            </button>
+          ))}
+        </div>
+        </>
       )}
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />
     </div>
@@ -334,6 +331,24 @@ function IconPicker({ toast }: { toast: (t: string) => void }) {
       </p>
     </>
   )
+}
+
+/** The cloud is behind this device: say so, calmly – nothing is lost, it catches up by itself. */
+function SyncBanner({ online, onOpen }: { online: boolean; onOpen?: () => void }) {
+  const body = (
+    <>
+      <span className="sync-dot" data-on="0" />
+      <span className="grow">
+        <b>{t('Backup nicht aktuell', 'Backup not up to date')}</b>
+        <small>{online
+          ? t('Upload hat gerade nicht geklappt – wird automatisch nachgeholt. Alles ist auf dem Gerät gespeichert.', 'The upload didn’t go through – it will retry by itself. Everything is saved on this device.')
+          : t('Kein Internet – alles ist auf dem Gerät gespeichert und wird hochgeladen, sobald du wieder online bist.', 'No internet – everything is saved on this device and uploads as soon as you are back online.')}</small>
+      </span>
+    </>
+  )
+  return onOpen
+    ? <button className="sync-banner" onClick={onOpen}>{body}<Icon.chevron /></button>
+    : <div className="sync-banner">{body}</div>
 }
 
 /** an on/off row like the meal sections switch */
