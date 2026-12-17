@@ -5,6 +5,7 @@ import { AppIconSync } from './components/AppIconSync'
 import { refreshPlan } from './components/AiCredit'
 import { Celebration } from './components/Celebration'
 import { ConsentGate, LegalHost } from './components/Legal'
+import { PasswordRecovery } from './components/CloudCard'
 import { Paywall } from './components/Paywall'
 import { loadOverrides } from './foodCorrections'
 import { Onboarding, onboarded, setOnboarded } from './components/Onboarding'
@@ -162,6 +163,7 @@ function Shell() {
         {paywall && <Paywall reason={paywall.reason} onClose={() => setPaywall(false)} />}
         <ConsentGate />
         <LegalHost />
+        <PasswordRecovery toast={setToast} />
         {intro && <Onboarding onClose={() => setIntro(false)} toast={setToast} />}
         <Welcome />
         <Notices hold={intro || !!paywall || !!celebrate} onSettings={() => nav.push({ kind: 'settings' })} />

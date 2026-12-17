@@ -62,8 +62,8 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Zugriff auf Kontodaten hat sonst nur der Betreiber, soweit das für Betrieb und Support nötig ist.',
       ] },
       { h: '12. Deine Rechte', p: [
-        'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Deine Daten kannst du jederzeit unter Einstellungen › Daten als Datei exportieren.',
-        'Deine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen – am einfachsten, indem du dein Konto unter Einstellungen › Konto & Cloud löschst. Die bis dahin erfolgte Verarbeitung bleibt rechtmäßig.',
+        'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Deine Daten kannst du jederzeit unter Einstellungen › Konto & Daten als Datei exportieren.',
+        'Deine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen – am einfachsten, indem du dein Konto unter Einstellungen › Konto & Daten löschst. Die bis dahin erfolgte Verarbeitung bleibt rechtmäßig.',
         'Für Anfragen schreib uns an die oben genannte E-Mail-Adresse. Du kannst dich außerdem bei der Österreichischen Datenschutzbehörde beschweren (Barichgasse 40–42, 1030 Wien, www.dsb.gv.at).',
       ] },
       { h: '13. Mindestalter', p: [
@@ -82,10 +82,13 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'VIS ist eine App zum Aufzeichnen von Training, Körperwerten und Ernährung. Die Grundfunktionen sind kostenlos. Zusätzliche Funktionen, z. B. KI-Funktionen mit einem monatlichen Limit, gibt es in kostenpflichtigen Plänen.',
         'Wir entwickeln VIS laufend weiter und können Funktionen ändern, ergänzen oder einstellen, soweit dir das zumutbar ist. Für bezahlte Pläne bleiben die zugesagten Kernleistungen bis zum Ende der bezahlten Laufzeit erhalten.',
       ] },
-      { h: '3. Kein medizinischer Rat', p: [
+      { h: '3. Deine Gesundheit – kein medizinischer Rat', p: [
+        'Du nutzt VIS auf eigene Verantwortung und eigenes Risiko.',
         'VIS ersetzt keine ärztliche, therapeutische oder ernährungswissenschaftliche Beratung. Inhalte der App – insbesondere Kalorien-, Makro- und Trainingsvorschläge sowie Antworten und Schätzungen der KI – sind unverbindliche Vorschläge und allgemeine Informationen. Sie beruhen auf Schätzungen und deinen eigenen Angaben und können ungenau oder falsch sein. Ob du einen Vorschlag übernimmst, entscheidest du selbst.',
         'VIS schlägt kein Kalorienziel unter 1500 kcal (Männer) bzw. 1200 kcal (Frauen) und keinen Gewichtsverlust von mehr als 1 % des Körpergewichts pro Woche vor. Auch innerhalb dieser Grenzen ist ein Vorschlag nicht für jede Person geeignet.',
         'Trainiere und ernähre dich auf eigene Verantwortung. Bei Vorerkrankungen, Schwangerschaft, Essstörungen oder Beschwerden sprich vorher mit einer Ärztin oder einem Arzt.',
+        'Krafttraining und Sport sind mit Risiken verbunden, bis hin zu schweren Verletzungen. VIS sieht nicht, wie du trainierst: Für die richtige Ausführung, die Wahl der Gewichte, eine Sicherung (z. B. Spotter) und die Pausen bist du selbst verantwortlich. Hör bei Schmerzen, Schwindel, Atemnot oder Unwohlsein sofort auf und lass dich untersuchen.',
+        'Nährwerte stammen teils aus Open Food Facts, von anderen Nutzerinnen und Nutzern oder aus Schätzungen der KI und können falsch sein. Prüf im Zweifel die Angaben auf der Verpackung, besonders bei Allergien und Unverträglichkeiten.',
       ] },
       { h: '4. Konto', p: [
         `Für ein Konto musst du mindestens ${MIN_AGE} Jahre alt sein (wenn du in Österreich wohnst: ${MIN_AGE_AT}) und eine eigene, gültige E-Mail-Adresse angeben. Halte dein Passwort geheim. Ein Konto ist nur für eine Person bestimmt.`,
@@ -98,13 +101,14 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Nutze VIS nicht missbräuchlich: keine automatisierten Zugriffe, kein Umgehen von Limits, keine rechtswidrigen oder beleidigenden Inhalte (z. B. in Freundes-Namen oder Feedback) und keine Versuche, auf fremde Daten zuzugreifen.',
       ] },
       { h: '7. Verfügbarkeit und Daten', p: [
-        'Wir bemühen uns um einen störungsfreien Betrieb, können ihn aber nicht garantieren. Erstelle für wichtige Daten zusätzlich eigene Sicherungen (Einstellungen › Daten).',
+        'VIS wird so bereitgestellt, wie es ist. Wir bemühen uns um einen störungsfreien Betrieb, garantieren aber nicht, dass die App jederzeit verfügbar, fehlerfrei und sicher ist, dass Fehler behoben werden oder dass du mit VIS bestimmte Ergebnisse (z. B. Muskelaufbau oder Gewichtsverlust) erreichst. Deine gesetzlichen Gewährleistungsrechte bei bezahlten Plänen bleiben unberührt.',
+        'Erstelle für wichtige Daten zusätzlich eigene Sicherungen (Einstellungen › Konto & Daten › Sicherung als Datei).',
       ] },
       { h: '8. Haftung', p: [
-        'Wir haften unbeschränkt für Vorsatz und grobe Fahrlässigkeit sowie für Personenschäden. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Pflichten und begrenzt auf den typischerweise vorhersehbaren Schaden. Zwingende gesetzliche Ansprüche, insbesondere von Verbraucherinnen und Verbrauchern, bleiben unberührt.',
+        'Wir haften unbeschränkt für Vorsatz und grobe Fahrlässigkeit sowie für Personenschäden. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Pflichten und begrenzt auf den typischerweise vorhersehbaren Schaden; im Übrigen ist unsere Haftung ausgeschlossen. Für Folgen von Entscheidungen, die du auf Grundlage von Vorschlägen der App triffst, und für Inhalte Dritter (z. B. Nährwerte aus Open Food Facts) haften wir im selben Umfang. Zwingende gesetzliche Ansprüche, insbesondere von Verbraucherinnen und Verbrauchern, bleiben unberührt.',
       ] },
       { h: '9. Kündigung', p: [
-        'Du kannst dein Konto jederzeit unter Einstellungen › Konto & Cloud löschen. Ein laufendes Abo kündigst du im jeweiligen Store. Bei schweren Verstößen gegen diese Bedingungen können wir ein Konto sperren oder löschen.',
+        'Du kannst dein Konto jederzeit unter Einstellungen › Konto & Daten löschen. Ein laufendes Abo kündigst du im jeweiligen Store. Bei schweren Verstößen gegen diese Bedingungen können wir ein Konto sperren oder löschen.',
       ] },
       { h: '10. Änderungen', p: [
         'Wenn wir diese Bedingungen ändern, informieren wir dich in der App und bitten dich um Zustimmung. Ohne Zustimmung kannst du die App weiter ohne Konto nutzen.',
@@ -171,8 +175,8 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Otherwise only the operator has access to account data, as far as needed for running the service and support.',
       ] },
       { h: '12. Your rights', p: [
-        'You have the right to access, rectification, erasure, restriction of processing, data portability and objection. You can export your data as a file any time under Settings › Data.',
-        'You can withdraw your consent any time with effect for the future – most simply by deleting your account under Settings › Account & cloud. Processing until then remains lawful.',
+        'You have the right to access, rectification, erasure, restriction of processing, data portability and objection. You can export your data as a file any time under Settings › Account & data.',
+        'You can withdraw your consent any time with effect for the future – most simply by deleting your account under Settings › Account & data. Processing until then remains lawful.',
         'For requests, write to the email address above. You can also complain to the Austrian Data Protection Authority (Barichgasse 40–42, 1030 Vienna, www.dsb.gv.at) or the authority in your country.',
       ] },
       { h: '13. Minimum age', p: [
@@ -191,10 +195,13 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'VIS is an app for logging training, body values and nutrition. The basic features are free. Additional features, e.g. AI features with a monthly limit, come with paid plans.',
         'We keep developing VIS and may change, add or discontinue features where reasonable for you. For paid plans the promised core features remain until the end of the paid period.',
       ] },
-      { h: '3. No medical advice', p: [
+      { h: '3. Your health – no medical advice', p: [
+        'You use VIS at your own responsibility and risk.',
         'VIS does not replace medical, therapeutic or dietary advice. Content in the app – in particular calorie, macro and training suggestions as well as AI answers and estimates – consists of non-binding suggestions and general information. It is based on estimates and your own entries and may be inaccurate or wrong. Whether you follow a suggestion is your decision.',
         'VIS does not suggest a calorie target below 1500 kcal (men) or 1200 kcal (women), or weight loss of more than 1 % of body weight per week. Even within these limits a suggestion is not right for everyone.',
         'Train and eat at your own responsibility. With pre-existing conditions, pregnancy, eating disorders or complaints, talk to a doctor first.',
+        'Strength training and sport carry risks, up to serious injury. VIS cannot see how you train: you are responsible for correct technique, the choice of weights, safety measures (e.g. a spotter) and rest. Stop immediately and get checked if you feel pain, dizziness, shortness of breath or unwell.',
+        'Nutrition values come partly from Open Food Facts, other users or AI estimates and may be wrong. When in doubt check the packaging, especially with allergies and intolerances.',
       ] },
       { h: '4. Account', p: [
         `You must be at least ${MIN_AGE} years old (${MIN_AGE_AT} if you live in Austria) and use your own valid email address. Keep your password secret. An account is for one person only.`,
@@ -207,13 +214,14 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Do not misuse VIS: no automated access, no circumventing limits, no unlawful or offensive content (e.g. in friend names or feedback) and no attempts to access other people\'s data.',
       ] },
       { h: '7. Availability and data', p: [
-        'We aim for reliable operation but cannot guarantee it. Keep your own backups of important data as well (Settings › Data).',
+        'VIS is provided as it is. We aim for reliable operation but do not guarantee that the app is always available, error-free and secure, that errors will be fixed, or that you will reach particular results with VIS (e.g. muscle gain or weight loss). Your statutory warranty rights for paid plans remain unaffected.',
+        'Keep your own backups of important data as well (Settings › Account & data › Backup file).',
       ] },
       { h: '8. Liability', p: [
-        'We are liable without limitation for intent and gross negligence and for personal injury. For slight negligence we are only liable for breaches of essential obligations, limited to the typically foreseeable damage. Mandatory statutory rights, in particular of consumers, remain unaffected.',
+        'We are liable without limitation for intent and gross negligence and for personal injury. For slight negligence we are only liable for breaches of essential obligations, limited to the typically foreseeable damage; otherwise our liability is excluded. The same applies to the consequences of decisions you make based on suggestions in the app and to third-party content (e.g. nutrition values from Open Food Facts). Mandatory statutory rights, in particular of consumers, remain unaffected.',
       ] },
       { h: '9. Termination', p: [
-        'You can delete your account any time under Settings › Account & cloud. Cancel a running subscription in the store. For serious breaches of these terms we may suspend or delete an account.',
+        'You can delete your account any time under Settings › Account & data. Cancel a running subscription in the store. For serious breaches of these terms we may suspend or delete an account.',
       ] },
       { h: '10. Changes', p: [
         'If we change these terms, we tell you in the app and ask for your agreement. Without it you can keep using the app without an account.',

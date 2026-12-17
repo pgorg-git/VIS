@@ -25,6 +25,8 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
   const [last, setLast] = useState(cloud.lastSync())
   const [consent, setConsent] = useState(noConsent)
   const [del, setDel] = useState(false)
+  /** "Passwort vergessen": null = normal sign-in, 'ask' = email form, 'sent' = mail is on its way */
+  const [forgot, setForgot] = useState<null | 'ask' | 'sent'>(null)
 
   const snapshot = useCallback((): Snapshot => snapshotOf(store), [store])
 
@@ -71,6 +73,31 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
   }
   if (loading) return <div className="card faint">{t('Verbinde…', 'Connecting…')}</div>
 
+  if (!session && forgot) {
+    return (
+      <div className="card">
+        <div style={{ fontWeight: 650 }}>{t('Passwort vergessen', 'Forgot password')}</div>
+        {forgot === 'ask' ? (
+          <>
+            <p className="faint" style={{ fontSize: 13, marginTop: 2 }}>{t('Gib die E-Mail deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst. Deine Daten bleiben erhalten.', 'Enter your account email. We\'ll send you a link to set a new password. Your data stays as it is.')}</p>
+            <label className="lbl">{t('E-Mail', 'Email')}</label>
+            <input className="input" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+            {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
+            <button className="btn btn-chrome btn-block" style={{ marginTop: 14 }} disabled={busy || !/^\S+@\S+\.\S+$/.test(email.trim())} onClick={() => run(async () => { await cloud.requestPasswordReset(email.trim()); setForgot('sent') })}>
+              {busy ? t('Sende…', 'Sending…') : t('Link senden', 'Send link')}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="muted" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 6 }}>{t(`Wenn es zu ${email.trim()} ein Konto gibt, ist jetzt eine E-Mail mit einem Link unterwegs. Öffne ihn auf diesem Gerät und leg ein neues Passwort fest.`, `If there is an account for ${email.trim()}, an email with a link is on its way. Open it on this device and set a new password.`)}</p>
+            <p className="faint" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>{t('Nichts angekommen? Schau im Spam-Ordner nach. Der Link gilt eine Stunde.', 'Nothing arrived? Check your spam folder. The link is valid for one hour.')}</p>
+          </>
+        )}
+        <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => { setForgot(null); setErr(null) }}>{t('Zurück zur Anmeldung', 'Back to sign-in')}</button>
+      </div>
+    )
+  }
+
   if (!session) {
     return (
       <div className="card">
@@ -80,6 +107,7 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
         <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="lbl">{t('Passwort', 'Password')}</label>
         <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <button className="link pw-forgot" onClick={() => { setForgot('ask'); setErr(null) }}>{t('Passwort vergessen?', 'Forgot password?')}</button>
         <div className="eyebrow" style={{ marginTop: 16 }}>{t('Für ein neues Konto', 'For a new account')}</div>
         <p className={'pw-rule' + (pw && pw.length < cloud.MIN_PASSWORD ? ' bad' : pw ? ' ok' : '')}>
           {pw.length >= cloud.MIN_PASSWORD ? '✓ ' : ''}{t(`Passwort mit mindestens ${cloud.MIN_PASSWORD} Zeichen`, `Password with at least ${cloud.MIN_PASSWORD} characters`)}
@@ -182,5 +210,43 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
         </Sheet>
       )}
     </div>
+  )
+}
+
+/**
+ * Opens by itself when the app is started from a password-reset mail: set a new
+ * password for the account (the link signed it in for this one purpose).
+ */
+export function PasswordRecovery({ toast }: { toast: (t: string) => void }) {
+  const [open, close] = cloud.usePasswordRecovery()
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  if (!open) return null
+  const short = pw.length < cloud.MIN_PASSWORD
+  const save = async () => {
+    setBusy(true); setErr(null)
+    try {
+      await cloud.setNewPassword(pw)
+      close(); setPw(''); setPw2('')
+      toast(t('Neues Passwort gespeichert – du bist angemeldet', 'New password saved – you are signed in'))
+    } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Sheet onClose={close}>
+      <h3>{t('Neues Passwort', 'New password')}</h3>
+      <p className="faint" style={{ fontSize: 13, marginTop: 4 }}>{t('Leg ein neues Passwort für dein Konto fest.', 'Set a new password for your account.')}</p>
+      <label className="lbl">{t('Neues Passwort', 'New password')}</label>
+      <input className="input" type="password" autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />
+      <p className={'pw-rule' + (pw && short ? ' bad' : pw ? ' ok' : '')}>
+        {!short ? '✓ ' : ''}{t(`Mindestens ${cloud.MIN_PASSWORD} Zeichen`, `At least ${cloud.MIN_PASSWORD} characters`)}
+      </p>
+      <label className="lbl">{t('Wiederholen', 'Repeat')}</label>
+      <input className="input" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+      {pw2 && pw2 !== pw && <p className="pw-rule bad">{t('Stimmt nicht überein', "Doesn't match")}</p>}
+      {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
+      <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} disabled={busy || short || pw !== pw2} onClick={save}>{busy ? t('Speichere…', 'Saving…') : t('Passwort speichern', 'Save password')}</button>
+    </Sheet>
   )
 }

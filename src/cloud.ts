@@ -21,6 +21,40 @@ export const supabase: SupabaseClient | null = cloudConfigured
   : null
 
 /**
+ * Where links in emails (confirmation, password reset) lead: the web app itself, or –
+ * from the native app, whose pages aren't reachable from a mail – the public web version.
+ */
+const WEB_URL = 'https://pgorg-git.github.io/VIS/'
+export const appUrl = () => (/^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.origin + location.pathname : WEB_URL)
+
+/**
+ * Password reset: the mail link opens the app with a one-time recovery session
+ * (#…type=recovery). Read the hash right away – supabase-js clears it while it signs
+ * in – and listen for the event, so the "new password" sheet can open wherever the app is.
+ */
+let recovery = typeof location !== 'undefined' && /type=recovery/.test(location.hash)
+const recoverySubs = new Set<() => void>()
+const setRecovery = (v: boolean) => { recovery = v; recoverySubs.forEach((f) => f()) }
+supabase?.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') setRecovery(true) })
+export function usePasswordRecovery(): [boolean, () => void] {
+  const on = useSyncExternalStore((f) => { recoverySubs.add(f); return () => recoverySubs.delete(f) }, () => recovery)
+  return [on, () => setRecovery(false)]
+}
+
+/** Sends the reset mail. Says nothing about whether the address has an account. */
+export async function requestPasswordReset(email: string) {
+  const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: appUrl() })
+  if (error) throw new Error(translate(error.message))
+}
+
+/** Sets a new password for the signed-in (or recovering) account. */
+export async function setNewPassword(password: string) {
+  if (password.length < MIN_PASSWORD) throw new Error(t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`))
+  const { error } = await supabase!.auth.updateUser({ password })
+  if (error) throw new Error(translate(error.message))
+}
+
+/**
  * Sync status for the UI: `pending` = changes on this device that are not in the cloud yet,
  * `failed` = the last upload attempt did not get through (no internet, server down).
  * Everything is saved on the device first anyway; the upload follows when it can.
@@ -135,7 +169,7 @@ export const MIN_PASSWORD = 8
 export async function signUp(email: string, password: string, consent: Record<string, unknown>) {
   if (password.length < MIN_PASSWORD) throw new Error(t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`))
   const { data, error } = await supabase!.auth.signUp({
-    email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { consent } },
+    email, password, options: { emailRedirectTo: appUrl(), data: { consent } },
   })
   if (error) throw new Error(translate(error.message))
   return { needsConfirm: !data.session }
@@ -206,6 +240,9 @@ function translate(msg: string) {
   if (/invalid login credentials/i.test(msg)) return t('E-Mail oder Passwort falsch', 'Wrong email or password')
   if (/email not confirmed/i.test(msg)) return t('Bitte zuerst den Link in der Bestätigungs-Mail öffnen', 'Please open the link in the confirmation email first')
   if (/already registered/i.test(msg)) return t('Diese E-Mail ist schon registriert – bitte anmelden', 'This email is already registered – please sign in')
+  if (/rate limit|security purposes|only request this after/i.test(msg)) return t('Zu viele Versuche – bitte in einer Minute nochmal', 'Too many attempts – please try again in a minute')
+  if (/different from the old password|same.*password/i.test(msg)) return t('Das neue Passwort muss sich vom alten unterscheiden', 'The new password must differ from the old one')
+  if (/session|jwt|expired/i.test(msg)) return t('Der Link ist abgelaufen – fordere bitte einen neuen an', 'The link has expired – please request a new one')
   if (/password/i.test(msg) && /(at least|characters|short)/i.test(msg)) return t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`)
   return msg
 }
