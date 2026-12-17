@@ -63,7 +63,7 @@ export function scheduleRestPush(endAt: number, nextExercise?: string) {
     await supabase!.from('rest_pushes').insert({
       send_at: new Date(endAt).toISOString(),
       title: t('Pause vorbei', 'Rest over'),
-      body: nextExercise ? t(`Weiter mit ${nextExercise}`, `Next up: ${nextExercise}`) : t('Zeit für den nächsten Satz', 'Time for the next set'),
+      body: nextExercise ? t(`Weiter mit ${nextExercise.slice(0, 200)}`, `Next up: ${nextExercise.slice(0, 200)}`) : t('Zeit für den nächsten Satz', 'Time for the next set'),
     })
   })
 }
