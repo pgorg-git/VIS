@@ -12,6 +12,8 @@ import { FreeHint, requireAi } from '../components/AiCredit'
 import { MuscleMap } from '../components/MuscleMap'
 import { PhasePlanner } from '../components/PhasePlanner'
 import { useStore } from '../store'
+import { minKcal, safeCtx } from '../safety'
+import { KcalFloorHint } from '../components/Checkin'
 import { calorieSteps, type Phase, type PhaseType, type WeightEntry } from '../types'
 import { phaseName } from './Home'
 
@@ -73,13 +75,16 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
     const target = r < lo ? lo + 0.05 : hi - 0.05
     // ~7700 kcal per kg body weight
     const kcal = Math.round((((target - r) / 100) * ps.startKg * 7700) / 7 / 50) * 50
-    const k = Math.max(-500, Math.min(500, kcal))
+    const k0 = Math.max(-500, Math.min(500, kcal))
+    // never below the hard limit (floor, at most 1 % loss per week)
+    const floor = minKcal(safeCtx(store.settings, weights))
+    const k = k0 < 0 ? Math.max(k0, Math.min(0, floor - current.calories)) : k0
     if (Math.abs(k) < 100) return null
     const what = current.type === 'bulk' ? (r < lo ? tr('Bulk zu langsam', 'Bulk too slow') : tr('Bulk zu schnell', 'Bulk too fast'))
       : current.type === 'cut' ? (r > hi ? tr('Cut zu langsam', 'Cut too slow') : tr('Cut zu schnell', 'Cut too fast'))
       : r > hi ? tr('Gewicht steigt', 'Weight rising') : tr('Gewicht sinkt', 'Weight falling')
     return { what, k, next: current.calories + k }
-  }, [phaseScores, current])
+  }, [phaseScores, current, store.settings, weights])
   const phaseStartWeight = current ? weights.find((w) => w.date >= current.start)?.kg : undefined
 
   return (
@@ -259,7 +264,10 @@ function PhaseSheet({ phase, isNew, onClose }: { phase: Phase; isNew: boolean; o
   const setStep = (i: number, patch: Partial<{ from: string; kcal: number }>) =>
     setSteps((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)))
 
+  const min = minKcal(safeCtx(store.settings, store.weights))
+  const tooLow = steps.some((x) => x.kcal > 0 && x.kcal < min)
   const save = () => {
+    if (tooLow) return
     const log = steps
       .map((x, i) => (i === 0 ? { ...x, from: p.start } : x))
       .filter((x) => x.from >= p.start && x.kcal > 0)
@@ -300,7 +308,8 @@ function PhaseSheet({ phase, isNew, onClose }: { phase: Phase; isNew: boolean; o
           {tr('+ Kalorien ab einem Datum ändern', '+ Change calories from a date')}
         </button>
       )}
-      <button className="btn btn-chrome btn-block" style={{ marginTop: 18 }} onClick={save}>{tr('Speichern', 'Save')}</button>
+      {tooLow && <KcalFloorHint min={min} />}
+      <button className="btn btn-chrome btn-block" style={{ marginTop: 18 }} onClick={save} disabled={tooLow}>{tr('Speichern', 'Save')}</button>
       {!isNew && <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => { store.deletePhase(p.id); onClose() }}>{tr('Phase löschen', 'Delete phase')}</button>}
     </Sheet>
   )

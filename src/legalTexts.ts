@@ -6,7 +6,7 @@
  * When a text changes in substance, raise LEGAL_VERSION: every signed-in user is then
  * asked once to accept the new version (ConsentGate), and the acceptance is logged.
  */
-export const LEGAL_VERSION = '2026-12-07'
+export const LEGAL_VERSION = '2026-12-17'
 /** Age from which someone may consent on their own: 16 (GDPR default), Austria 14 (§ 4 Abs. 4 DSG). */
 export const MIN_AGE = 16
 export const MIN_AGE_AT = 14
@@ -83,7 +83,8 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Wir entwickeln VIS laufend weiter und können Funktionen ändern, ergänzen oder einstellen, soweit dir das zumutbar ist. Für bezahlte Pläne bleiben die zugesagten Kernleistungen bis zum Ende der bezahlten Laufzeit erhalten.',
       ] },
       { h: '3. Kein medizinischer Rat', p: [
-        'VIS ersetzt keine ärztliche, therapeutische oder ernährungswissenschaftliche Beratung. Inhalte der App – insbesondere Kalorien-, Makro- und Trainingsvorschläge sowie Antworten und Schätzungen der KI – sind allgemeine Informationen und können ungenau oder falsch sein.',
+        'VIS ersetzt keine ärztliche, therapeutische oder ernährungswissenschaftliche Beratung. Inhalte der App – insbesondere Kalorien-, Makro- und Trainingsvorschläge sowie Antworten und Schätzungen der KI – sind unverbindliche Vorschläge und allgemeine Informationen. Sie beruhen auf Schätzungen und deinen eigenen Angaben und können ungenau oder falsch sein. Ob du einen Vorschlag übernimmst, entscheidest du selbst.',
+        'VIS schlägt kein Kalorienziel unter 1500 kcal (Männer) bzw. 1200 kcal (Frauen) und keinen Gewichtsverlust von mehr als 1 % des Körpergewichts pro Woche vor. Auch innerhalb dieser Grenzen ist ein Vorschlag nicht für jede Person geeignet.',
         'Trainiere und ernähre dich auf eigene Verantwortung. Bei Vorerkrankungen, Schwangerschaft, Essstörungen oder Beschwerden sprich vorher mit einer Ärztin oder einem Arzt.',
       ] },
       { h: '4. Konto', p: [
@@ -191,7 +192,8 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'We keep developing VIS and may change, add or discontinue features where reasonable for you. For paid plans the promised core features remain until the end of the paid period.',
       ] },
       { h: '3. No medical advice', p: [
-        'VIS does not replace medical, therapeutic or dietary advice. Content in the app – in particular calorie, macro and training suggestions as well as AI answers and estimates – is general information and may be inaccurate or wrong.',
+        'VIS does not replace medical, therapeutic or dietary advice. Content in the app – in particular calorie, macro and training suggestions as well as AI answers and estimates – consists of non-binding suggestions and general information. It is based on estimates and your own entries and may be inaccurate or wrong. Whether you follow a suggestion is your decision.',
+        'VIS does not suggest a calorie target below 1500 kcal (men) or 1200 kcal (women), or weight loss of more than 1 % of body weight per week. Even within these limits a suggestion is not right for everyone.',
         'Train and eat at your own responsibility. With pre-existing conditions, pregnancy, eating disorders or complaints, talk to a doctor first.',
       ] },
       { h: '4. Account', p: [

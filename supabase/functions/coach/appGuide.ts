@@ -43,7 +43,7 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 ## Körper (Tab "Körper")
 - Gewicht eintragen, Verlauf mit Gewichts-Trendlinie (geglättet, ohne Tagesschwankungen; abschaltbar in Einstellungen › Ernährung & Körper).
 - Phasen: Bulk (Aufbau), Cut (Diät), Erhalt – mit Kalorienziel pro Tag. Phasenplaner (KI, ab Solo): Kalorien und Dauer aus deinen Daten.
-- Wöchentlicher Kalorien-Check-in (ab Solo), Zeile auf der Körper-Seite und Hinweis auf der Ernährungs-Seite, wenn er fällig ist: berechnet jede Woche deinen echten Verbrauch wie ein adaptiver TDEE. Echter Verbrauch = Ø gegessene kcal − (Veränderung des Gewichtstrends × 7700 kcal/kg) / Tage, aus den letzten 21 Tagen. Braucht mind. 10 vollständig eingetragene Tage und mind. 4 Wiegungen über mind. 10 Tage. Neues Ziel = Verbrauch + Tempo der Phase (Bulk +0,25 % Körpergewicht pro Woche, Cut −0,75 %, Erhalt 0). Mit Gesundheits-App fließen Schritte/aktive kcal mit ein (die Hälfte der Abweichung der letzten 7 Tage). Das Ergebnis lässt sich mit einem Tipp als neues Kalorienziel der Phase übernehmen. Abschaltbar in Einstellungen › Ernährung & Körper.
+- Wöchentlicher Kalorien-Check-in (ab Solo), Zeile auf der Körper-Seite und Hinweis auf der Ernährungs-Seite, wenn er fällig ist: berechnet jede Woche deinen echten Verbrauch wie ein adaptiver TDEE. Echter Verbrauch = Ø gegessene kcal − (Veränderung des Gewichtstrends × 7700 kcal/kg) / Tage, aus den letzten 21 Tagen. Braucht mind. 10 vollständig eingetragene Tage und mind. 4 Wiegungen über mind. 10 Tage. Neues Ziel = Verbrauch + Tempo der Phase (Bulk +0,25 % Körpergewicht pro Woche, Cut −0,75 %, Erhalt 0). Feste Untergrenzen: nie unter 1500 kcal (Männer) bzw. 1200 kcal (Frauen) und nie mehr als 1 % Gewichtsverlust pro Woche – das gilt für Check-in, Phasenplaner, Coach und eigene Eingaben. Mit Gesundheits-App fließen Schritte/aktive kcal mit ein (die Hälfte der Abweichung der letzten 7 Tage). Das Ergebnis lässt sich mit einem Tipp als neues Kalorienziel der Phase übernehmen. Abschaltbar in Einstellungen › Ernährung & Körper.
 - Körpermaße (Arm, Brust, Taille …).
 - Muskel-Heatmap vorne/hinten über 7 oder 30 Tage: zeigt, welche Muskeln wie viel trainiert wurden – auch die vernachlässigten.
 
@@ -68,15 +68,12 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 - Geteilt wird nur Name und diese Zusammenfassung – nie E-Mail oder die eigentlichen Daten.
 
 ## Einstellungen (Profil › Zahnrad)
-- Ganz oben hervorgehoben: "Anleitung" – die Einführung mit allen Funktionen.
-- Allgemein: Sprache, Einführung.
-- Darstellung: Modus Dunkel/Hell; App-Icon (ab Solo): Standard, Klassik (das alte VIS), Smaragd, Hantel, Noir, Aurora, Chrome. In der Android-/iOS-App wechselt das Icon sofort; im Browser ändert sich das Tab-Icon, am Home-Bildschirm erst beim erneuten Hinzufügen. Nach Abo-Ende kommt das Standard-Icon zurück.
-- Training: Pausenzeit, Push bei Pausenende, Progressions-Tipps, Volumen live, RIR.
+- Oben ein Hinweis, wenn das Backup nicht aktuell ist (z. B. offline) – die App holt es automatisch nach, sobald wieder Internet da ist. Alles bleibt bis dahin auf dem Gerät.
+- Konto & Daten: Anmeldung (neue Konten: Passwort mit mind. 8 Zeichen), Cloud-Backup und Sync, KI-Guthaben, Sicherung als Datei exportieren und wiederherstellen.
+- Optionen: Training (Pausenzeit, Push bei Pausenende, Progressions-Tipps, Volumen live, RIR) und Ernährung & Körper (Mahlzeiten aufteilen, Kalorien-Check-in an/aus, Gewichts-Trendlinie an/aus).
+- Darstellung: Sprache, Modus Dunkel/Hell; App-Icon (ab Solo): Standard, Klassik (das alte VIS), Smaragd, Hantel, Noir, Aurora, Chrome. In der Android-/iOS-App wechselt das Icon sofort; im Browser ändert sich das Tab-Icon, am Home-Bildschirm erst beim erneuten Hinzufügen. Nach Abo-Ende kommt das Standard-Icon zurück.
 - Gesundheits-Apps: Apple Health (iOS-App) bzw. Health Connect (Android-App; Samsung Health, Google Fit, Garmin …): Gewicht lesen/schreiben, Workouts als Krafttraining speichern, Tageswerte der Ernährung schreiben, Schritte und aktive kcal lesen (für Check-in und Phasenplaner). Im Browser nicht möglich.
-- Ernährung & Körper: Mahlzeiten aufteilen, Kalorien-Check-in an/aus, Gewichts-Trendlinie an/aus.
-- Konto & Cloud: Anmeldung, Sync, KI-Guthaben.
-- Daten: Sicherung als Datei exportieren und wiederherstellen.
-- Feedback: Fehler melden, Ideen schicken.
+- Hilfe & Info: Einführung (Anleitung mit allen Funktionen), Feedback (Fehler melden, Ideen schicken), Rechtliches (Datenschutz, Nutzungsbedingungen, Impressum).
 
 ## Pläne
 - Free: Training, Statistik, Körper, Ernährung – ohne KI, bis zu 3 Vorlagen.

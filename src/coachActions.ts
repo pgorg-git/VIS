@@ -3,6 +3,7 @@ import { t } from './i18n'
 import { fmtInt, today, uid } from './lib'
 import { forGrams, recipeAsFood, recipeWeight, sum } from './nutrition'
 import { muscleLabel } from './muscles'
+import { safeCtx, safeKcal } from './safety'
 import { calorieSteps, MEALS, type Exercise, type Food, type Meal, type Phase, type PhaseType, type Settings, type Template } from './types'
 import type { useStore } from './store'
 
@@ -79,7 +80,7 @@ export function sanitize(raw: unknown[], store: Store): Action[] {
       case 'recipe': { const it = items(a.items); if (name && it.length) out.push({ kind: 'recipe', name, items: it, cookedWeight: num(a.cookedWeight, 0, 20000) }); break }
       case 'log': { const it = items(a.items); if (it.length) out.push({ kind: 'log', date: dateOr(a.date), meal: MEALS.some((m) => m.id === a.meal) ? a.meal as Meal : 'snack', items: it }); break }
       case 'weight': if (num(a.kg) >= 25 && num(a.kg) <= 350) out.push({ kind: 'weight', date: dateOr(a.date), kg: Math.round(num(a.kg) * 10) / 10 }); break
-      case 'phase': if (['bulk', 'cut', 'maintain'].includes(String(a.type)) && num(a.kcal) >= 800) out.push({ kind: 'phase', type: a.type as PhaseType, kcal: Math.round(num(a.kcal, 800, 8000)), start: dateOr(a.start) }); break
+      case 'phase': if (['bulk', 'cut', 'maintain'].includes(String(a.type)) && num(a.kcal) >= 800) out.push({ kind: 'phase', type: a.type as PhaseType, kcal: safeKcal(Math.round(num(a.kcal, 800, 8000) / 50) * 50, safeCtx(store.settings, store.weights)).kcal, start: dateOr(a.start) }); break
       case 'rest': if (num(a.sec) > 0) out.push({ kind: 'rest', sec: Math.round(num(a.sec, 30, 600)) }); break
     }
   }
