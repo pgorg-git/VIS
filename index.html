@@ -12,6 +12,9 @@
     <script>
       // light mode: iOS reads the status bar colour when the home-screen app starts, so set
       // it here, before anything else (white bar with dark text instead of the black strip)
+      // never inside someone else's frame (clickjacking); GitHub Pages can't send X-Frame-Options
+      // (browsers block the redirect without an error, so the page also hides itself)
+      if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(window.self.location.href) } catch (e) {} }
       try { if (localStorage.getItem('vis.theme') === 'light') { document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff') } } catch (e) {}
     </script>
     <meta name="apple-mobile-web-app-title" content="VIS" />
