@@ -7,6 +7,7 @@ import { useStore } from '../store'
 import { calorieSteps } from '../types'
 import { openPaywall, usePlan } from './AiCredit'
 import { KcalSlot } from './KcalSlot'
+import { safeCtx, safeKcal } from '../safety'
 import { Icon, Sheet } from './ui'
 
 const phaseLabel = (p: string) => (p === 'bulk' ? 'Bulk' : p === 'cut' ? 'Cut' : t('Erhalt', 'Maintain'))
@@ -91,8 +92,11 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
     )
   }
 
-  const diff = res.current != null ? res.target - res.current : 0
-  const apply = (kcal = res.target) => {
+  // hard limits: never below the floor or more than 1 % body weight loss per week
+  const safe = safeKcal(res.target, safeCtx(store.settings, store.weights, res.expenditure))
+  const target = safe.kcal
+  const diff = res.current != null ? target - res.current : 0
+  const apply = (kcal = target) => {
     haptic(true)
     const p = res.phase
     const log = calorieSteps(p).filter((s) => s.from < d)
@@ -101,7 +105,7 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
     setRolled({ from: res.current ?? p.calories ?? kcal, to: kcal })
   }
   const ownKcal = Number(own)
-  const ownOk = own != null && ownKcal >= 800 && ownKcal <= 8000
+  const ownOk = own != null && ownKcal >= safe.min && ownKcal <= 8000
   const saveOwn = () => { if (ownOk) apply(ownKcal) }
   const pacePct = `${res.pace > 0 ? '+' : ''}${dec(res.pace * 100, 2)} %`
   if (rolled) {
@@ -140,7 +144,7 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
       )}
       <div className="checkin-reco">
         <span className="faint">{t('Neues Kalorienziel', 'New calorie target')}</span>
-        <b className="num">{fmtInt(res.target)} kcal</b>
+        <b className="num">{fmtInt(target)} kcal</b>
         {res.current != null && <small className="num">{t('bisher', 'was')} {fmtInt(res.current)} · {diff >= 0 ? '+' : '−'}{fmtInt(Math.abs(diff))}</small>}
       </div>
       {Math.abs(diff) >= 50 ? (
@@ -149,7 +153,7 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
         <button className="btn btn-chrome btn-block" onClick={done}>{t('Passt so ✓', 'All good ✓')}</button>
       )}
       {own == null ? (
-        <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => { haptic(); setOwn(String(res.target)) }}>{t('Selbst ändern', 'Set my own')}</button>
+        <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => { haptic(); setOwn(String(target)) }}>{t('Selbst ändern', 'Set my own')}</button>
       ) : (
         <form className="checkin-own" onSubmit={(e) => { e.preventDefault(); saveOwn() }}>
           <input className="input num" inputMode="numeric" autoFocus value={own} placeholder="kcal"
@@ -159,7 +163,18 @@ function CheckinSheet({ onClose }: { onClose: () => void }) {
           <button type="submit" className="btn btn-chrome" disabled={!ownOk}>{t('Speichern', 'Save')}</button>
         </form>
       )}
+      {(safe.clamped || (own != null && ownKcal > 0 && ownKcal < safe.min)) && <KcalFloorHint min={safe.min} />}
       <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={done}>{t('Nicht ändern', 'Keep it')}</button>
+      <p className="faint" style={{ fontSize: 12, textAlign: 'center', marginTop: 10 }}>{t('Vorschlag – du entscheidest. Kein ärztlicher Rat.', 'A suggestion – your call. Not medical advice.')}</p>
     </Sheet>
+  )
+}
+
+/** Shown wherever a calorie target hits the hard lower limit. */
+export function KcalFloorHint({ min }: { min: number }) {
+  return (
+    <div className="hint" style={{ color: '#e0a050' }}>
+      <span>{t(`Mindestens ${fmtInt(min)} kcal – VIS setzt kein Ziel darunter (Untergrenze bzw. höchstens 1 % Gewichtsverlust pro Woche). Weniger nur mit ärztlicher Begleitung.`, `At least ${fmtInt(min)} kcal – VIS sets no target below this (lower limit, or at most 1 % weight loss per week). Less only under medical supervision.`)}</span>
+    </div>
   )
 }

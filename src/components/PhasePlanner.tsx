@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { healthName, useActivity } from '../health'
 import { createPortal } from 'react-dom'
+import { kcalFloor, MAX_LOSS_PCT, safeKcal } from '../safety'
 import { foodAi } from '../foodAi'
 import { dec, t } from '../i18n'
 import { fmtInt, fmtKg, haptic } from '../lib'
@@ -88,8 +89,18 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
       const p = d as Plan
       if (!(p?.kcal > 0)) throw new Error(t('Kein Ergebnis – nochmal versuchen.', 'No result – please try again.'))
       // keep it sane whatever comes back
-      p.kcal = Math.round(Math.min(6000, Math.max(1200, p.kcal)) / 50) * 50
+      p.kcal = Math.round(Math.min(6000, p.kcal) / 50) * 50
       p.maintenance = Math.round(p.maintenance / 50) * 50
+      // hard limits: floor by sex, at most 1 % body weight loss per week
+      const safe = safeKcal(p.kcal, { sex: data.sex ?? store.settings.sex, kg: data.weightKg, maintenance: p.maintenance })
+      if (safe.clamped) {
+        p.kcal = safe.kcal
+        if (data.weightKg && p.maintenance > 0) {
+          p.kgPerWeek = Math.round((((p.kcal - p.maintenance) * 7) / 7700) * 100) / 100
+          if (p.kgPerWeek < 0 && p.targetKg < data.weightKg) p.weeks = Math.ceil((data.weightKg - p.targetKg) / -p.kgPerWeek)
+        }
+        p.warning = [p.warning, t(`Auf ${fmtInt(safe.kcal)} kcal angehoben – VIS geht nie unter ${fmtInt(kcalFloor(data.sex ?? store.settings.sex))} kcal und nie über ${MAX_LOSS_PCT} % Gewichtsverlust pro Woche.`, `Raised to ${fmtInt(safe.kcal)} kcal – VIS never goes below ${fmtInt(kcalFloor(data.sex ?? store.settings.sex))} kcal or above ${MAX_LOSS_PCT} % weight loss per week.`)].filter(Boolean).join(' ')
+      }
       setPlan(p)
       setState('result')
       haptic(true)
@@ -174,6 +185,7 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
             {plan.warning && <div className="hint" style={{ color: '#e0a050' }}><span>{plan.warning}</span></div>}
             <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={() => onApply(goal, plan.kcal)}>{t('Als neue Phase anlegen', 'Create as new phase')}</Tap>
             <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setState('input')}>{t('Angaben ändern', 'Change details')}</button>
+            <p className="faint" style={{ fontSize: 12, textAlign: 'center', marginTop: 10 }}>{t('Vorschlag – du entscheidest. Kein ärztlicher Rat.', 'A suggestion – your call. Not medical advice.')}</p>
           </>
         )}
       </div>
