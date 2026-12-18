@@ -20,6 +20,14 @@ export function Aurora({ soft = false, bloom = false, strength = 1, className = 
 }
 
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  // VoiceOver: the dialog is named by its first heading and focus moves into it
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = box.current
+    const h = el?.querySelector('h1, h2, h3')
+    if (el && h) { h.id ||= 'sh-' + Math.random().toString(36).slice(2, 8); el.setAttribute('aria-labelledby', h.id) }
+    if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true })
+  }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -30,7 +38,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
   return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
-      <div className="sheet" role="dialog">
+      <div className="sheet" role="dialog" aria-modal="true" tabIndex={-1} ref={box}>
         <div className="grab" />
         {children}
       </div>
@@ -201,6 +209,7 @@ export function Tap({ onClick, className, children, disabled, ...rest }: {
   children: ReactNode
   disabled?: boolean
   'aria-label'?: string
+  'aria-current'?: 'page'
   style?: React.CSSProperties
 }) {
   return (

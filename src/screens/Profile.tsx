@@ -258,7 +258,7 @@ export function Profile({ toast }: { toast: (t: string) => void }) {
         <Avatar size={76} onClick={() => setEditing(true)} />
         <div className="who">
           <div className="nm-row">
-            <div className="nm" lang={getLang()} style={{ fontSize: nameSize(settings.name || tr('Dein Name', 'Your name')) }}>{settings.name || tr('Dein Name', 'Your name')}</div>
+            <div className="nm" role="heading" aria-level={1} lang={getLang()} style={{ fontSize: nameSize(settings.name || tr('Dein Name', 'Your name')) }}>{settings.name || tr('Dein Name', 'Your name')}</div>
             <PlanBadge />
           </div>
           <button className="link muted" style={{ fontSize: 14 }} onClick={() => setEditing(true)}>{tr('Profil bearbeiten', 'Edit profile')}</button>

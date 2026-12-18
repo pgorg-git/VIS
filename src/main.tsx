@@ -10,9 +10,11 @@ import './styles.css'
 import { applyStoredTheme } from './theme'
 import { installSlidingSelection } from './slideSelect'
 import { installViewportFix } from './viewport'
+import { installA11y } from './a11y'
 
 registerSW({ immediate: true })
 installViewportFix()
+installA11y()
 applyStoredTheme()
 installSlidingSelection()
 

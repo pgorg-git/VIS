@@ -1,3 +1,4 @@
+import { reducedMotion } from '../anim'
 import { dec, t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -90,6 +91,7 @@ function Tween({ value }: { value: number }) {
   const [shown, setShown] = useState(value)
   const cur = useRef(value)
   useEffect(() => {
+    if (reducedMotion()) { cur.current = value; setShown(value); return }
     const from = cur.current, t0 = performance.now()
     let raf = 0
     const step = (t: number) => {

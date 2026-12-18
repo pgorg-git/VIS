@@ -1,3 +1,4 @@
+import { cleanExercise, cleanTemplate, readJsonFile } from './sanitize'
 import { t } from './i18n'
 import { localIso, uid } from './lib'
 import type { Exercise, Template } from './types'
@@ -60,14 +61,15 @@ export function templatesFile(templates: Template[], exerciseById: Map<string, E
  * nothing existing is overwritten.
  */
 export async function parseTemplatesFile(file: File, existing: Exercise[]) {
-  let data: TemplateFile
-  try {
-    data = JSON.parse(await file.text())
-  } catch {
-    throw new Error(t('Datei ist kein gültiges JSON', 'File is not valid JSON'))
-  }
-  if (data?.app !== 'vis' || data.kind !== 'templates' || !Array.isArray(data.templates)) {
+  // template files are shared between people: read with limits, keep only clean fields
+  const raw = (await readJsonFile(file, 5)) as Partial<TemplateFile> | null
+  if (raw?.app !== 'vis' || raw.kind !== 'templates' || !Array.isArray(raw.templates)) {
     throw new Error(t('Keine VIS-Template-Datei', 'Not a VIS template file'))
+  }
+  const data: TemplateFile = {
+    ...raw as TemplateFile,
+    templates: raw.templates.slice(0, 100).map(cleanTemplate).filter((x): x is Template => !!x),
+    exercises: (Array.isArray(raw.exercises) ? raw.exercises : []).slice(0, 500).map(cleanExercise).filter((x): x is Exercise => !!x),
   }
   const byId = new Map(existing.map((e) => [e.id, e]))
   const byName = new Map(existing.map((e) => [e.name.toLowerCase(), e]))

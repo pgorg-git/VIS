@@ -1,3 +1,4 @@
+import { checkImageFile, checkPixels } from './sanitize'
 import { getSession, supabase } from './cloud'
 import { openPaywall, refreshPlan, setFreeLeft } from './components/AiCredit'
 import { getLang, t } from './i18n'
@@ -49,7 +50,9 @@ export async function foodAi(body: Record<string, unknown>, fn: 'food-photo' | '
 
 /** Downscale to max `max` px and re-encode as JPEG: fast upload, fewer tokens. */
 export async function shrink(file: File, max = 1024): Promise<string> {
-  const bmp = await createImageBitmap(file)
+  await checkImageFile(file)
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error(t('Foto konnte nicht gelesen werden', 'Could not read the photo')) })
+  try { checkPixels(bmp.width, bmp.height) } catch (e) { bmp.close?.(); throw e }
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const c = document.createElement('canvas')
   c.width = Math.round(bmp.width * k)
