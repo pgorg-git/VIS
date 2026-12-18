@@ -1095,10 +1095,10 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .ob-skip { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(var(--fg-rgb),.04); }
 .ob-body { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: calc(var(--safe-top) + 56px) 20px calc(var(--safe-bottom) + 30px); }
 /* the tour: one full screen per feature that snaps in like a short-video feed */
-.ob-body.snap { padding: 0 20px; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.ob-body.snap { padding: 0; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 .ob-body.snap::-webkit-scrollbar { display: none; }
 .ob-page { height: 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
-  padding: calc(var(--safe-top) + 58px) 0 calc(var(--safe-bottom) + 26px); }
+  padding: calc(var(--safe-top) + 58px) 20px calc(var(--safe-bottom) + 26px); }
 .ob-dots { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); z-index: 3; display: grid; gap: 5px; pointer-events: none; }
 .ob-dots i { width: 4px; height: 4px; border-radius: 2px; background: rgba(var(--fg-rgb),.22); transition: height .35s cubic-bezier(.2,.9,.3,1), background .35s; }
 .ob-dots i.on { height: 16px; background: #5ef0b2; box-shadow: 0 0 8px rgba(63,214,154,.6); }
