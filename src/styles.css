@@ -1125,8 +1125,9 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 @keyframes ob-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .ob-scroll-hint { margin-top: auto; padding-top: 24px; }
 .ob-scroll-hint span { display: block; width: 22px; height: 34px; border-radius: 12px; border: 2px solid rgba(var(--fg-rgb),.3); position: relative; }
-.ob-scroll-hint span::after { content: ''; position: absolute; left: 50%; top: 7px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; background: #5ef0b2; animation: ob-wheel 1.6s ease-in-out infinite; }
-@keyframes ob-wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+.ob-scroll-hint span::after { content: ''; position: absolute; left: 50%; top: 19px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; background: #5ef0b2; animation: ob-wheel 1.6s ease-in-out infinite; }
+/* the dot moves up like a finger swiping up */
+@keyframes ob-wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
 
 /* feature sections: text next to a tilted phone, they slide in on scroll */
 .ob-sec { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; padding: 34px 0; border-top: 1px solid rgba(var(--fg-rgb),.06); }
