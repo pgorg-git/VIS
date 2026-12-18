@@ -69,7 +69,7 @@ Sprache Deutsch/Englisch. Es gibt die Web-App (PWA), eine Android-App und eine i
 
 ## Einstellungen (Profil › Zahnrad)
 - Oben ein Hinweis, wenn das Backup nicht aktuell ist (z. B. offline) – die App holt es automatisch nach, sobald wieder Internet da ist. Alles bleibt bis dahin auf dem Gerät.
-- Konto & Daten: Anmeldung (neue Konten: Passwort mit mind. 8 Zeichen), Cloud-Backup und Sync, KI-Guthaben, Sicherung als Datei exportieren und wiederherstellen.
+- Konto & Daten: Anmeldung mit Apple, Google oder E-Mail (neue E-Mail-Konten: erst E-Mail bestätigen, dann im Link das Passwort mit mind. 8 Zeichen festlegen; "Passwort vergessen?" schickt einen Link), Cloud-Backup und Sync, KI-Guthaben, Sicherung als Datei exportieren und wiederherstellen.
 - Optionen: Training (Pausenzeit, Push bei Pausenende, Progressions-Tipps, Volumen live, RIR) und Ernährung & Körper (Mahlzeiten aufteilen, Kalorien-Check-in an/aus, Gewichts-Trendlinie an/aus).
 - Darstellung: Sprache, Modus Dunkel/Hell; App-Icon (ab Solo): Standard, Klassik (das alte VIS), Smaragd, Hantel, Noir, Aurora, Chrome. In der Android-/iOS-App wechselt das Icon sofort; im Browser ändert sich das Tab-Icon, am Home-Bildschirm erst beim erneuten Hinzufügen. Nach Abo-Ende kommt das Standard-Icon zurück.
 - Gesundheits-Apps: Apple Health (iOS-App) bzw. Health Connect (Android-App; Samsung Health, Google Fit, Garmin …): Gewicht lesen/schreiben, Workouts als Krafttraining speichern, Tageswerte der Ernährung schreiben, Schritte und aktive kcal lesen (für Check-in und Phasenplaner). Im Browser nicht möglich.
