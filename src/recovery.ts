@@ -10,7 +10,15 @@ import type { Exercise, Workout } from './types'
  * triceps). Not a medical measure, a guide for "what can I train today".
  */
 const FAST = new Set(['Schultern', 'Waden', 'Bauch', 'Unterarme', 'Nacken'])
-export const restHours = (g: string) => (FAST.has(g) ? 48 : 72)
+export const hoursFor = (g: string) => (FAST.has(g) ? 48 : 72)
+/**
+ * Shape shared with the iOS widget, which fades the hits itself:
+ * load(t) = Σ w · max(0, 1 − (t − at) / hours) / FULL_LOAD, ready once load ≤ READY.
+ * One hit of weight 1 per group at its last workout makes that exactly "the full
+ * rest time after the last workout".
+ */
+export const FULL_LOAD = 1
+export const READY = 0
 
 export interface Recovery {
   /** 0 = rested … 1 = just trained */
@@ -19,8 +27,8 @@ export interface Recovery {
   readyIn: number
 }
 
-export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()): Map<string, Recovery> {
-  // last time each group was really worked
+/** The last real workout per muscle group in the last 4 days, as one hit each. */
+export function recoveryHits(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()) {
   const last = new Map<string, number>()
   const since = now - 4 * 864e5
   for (const wo of workouts) {
@@ -37,11 +45,15 @@ export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exe
     }
     for (const [g, n] of sets) if (n >= 2) last.set(g, Math.max(last.get(g) ?? 0, at))
   }
+  return [...last].map(([g, at]) => ({ g, at, w: 1 }))
+}
+
+export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()): Map<string, Recovery> {
   const out = new Map<string, Recovery>()
-  for (const [g, at] of last) {
-    const left = restHours(g) - (now - at) / 36e5
+  for (const h of recoveryHits(workouts, exerciseById, now)) {
+    const left = hoursFor(h.g) - (now - h.at) / 36e5
     if (left <= 0) continue
-    out.set(g, { load: Math.min(1, left / restHours(g)), readyIn: Math.ceil(left) })
+    out.set(h.g, { load: Math.min(1, left / hoursFor(h.g)), readyIn: Math.ceil(left) })
   }
   return out
 }
