@@ -44,6 +44,8 @@ export function Coach({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const end = useRef<HTMLDivElement>(null)
+  /** messages written during this visit glide in; the ones from before are just there */
+  const fresh = useRef(new Set<string>())
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs.length, busy])
 
   const name = (id: string) => store.exerciseById.get(id)?.name ?? id
@@ -120,7 +122,9 @@ export function Coach({ onClose }: { onClose: () => void }) {
     const q = (raw ?? text).trim()
     if (!q || busy) return
     haptic()
-    const next: Msg[] = [...msgs, { id: uid(), role: 'user', text: q }]
+    const mine: Msg = { id: uid(), role: 'user', text: q }
+    fresh.current.add(mine.id)
+    const next: Msg[] = [...msgs, mine]
     setMsgs(next); keep(next); setText(''); setError(''); setBusy(true)
     try {
       const res = await foodAi({
@@ -131,7 +135,9 @@ export function Coach({ onClose }: { onClose: () => void }) {
         now: localIso().slice(0, 16),
       }, 'coach')
       const actions = sanitize(Array.isArray(res.actions) ? res.actions : [], store).map((a) => ({ a, ...describe(a, store, knownMap) }))
-      const withReply: Msg[] = [...next, { id: uid(), role: 'assistant', text: String(res.reply ?? ''), actions }]
+      const reply: Msg = { id: uid(), role: 'assistant', text: String(res.reply ?? ''), actions }
+      fresh.current.add(reply.id)
+      const withReply: Msg[] = [...next, reply]
       setMsgs(withReply); keep(withReply)
       haptic()
     } catch (e) {
@@ -183,7 +189,7 @@ export function Coach({ onClose }: { onClose: () => void }) {
           </div>
         )}
         {msgs.map((m) => (
-          <div key={m.id} className={'coach-msg ' + m.role}>
+          <div key={m.id} className={'coach-msg ' + m.role + (fresh.current.has(m.id) ? ' new' : '')}>
             <div className="coach-bubble">{m.text}</div>
             {m.actions?.map((x, i) => {
               // the text from when the answer came (afterwards the data has changed)
@@ -203,7 +209,7 @@ export function Coach({ onClose }: { onClose: () => void }) {
             )}
           </div>
         ))}
-        {busy && <div className="coach-msg assistant"><div className="coach-bubble coach-typing"><i /><i /><i /></div></div>}
+        {busy && <div className="coach-msg assistant new"><div className="coach-bubble coach-typing"><i /><i /><i /></div></div>}
         {error && <div className="hint" style={{ color: 'var(--danger)' }}><span>{error}</span></div>}
         <div ref={end} />
       </div>
