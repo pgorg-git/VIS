@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { reducedMotion } from '../anim'
 import { t } from '../i18n'
 import { MuscleFigures } from './MuscleMap'
 
@@ -62,14 +64,33 @@ function WeekWidget() {
   )
 }
 
-/** The three widgets as a floating group with a slight 3D tilt (`flip` mirrors it). */
-export function WidgetStack({ flip = false }: { flip?: boolean }) {
+function Group({ light, hidden }: { light?: boolean; hidden?: boolean }) {
   return (
-    <div className={'wg-stage' + (flip ? ' flip' : '')}>
-      <div className="wg-stack" role="img" aria-label={t('VIS-Widgets fürs iPhone: Erholung, Ernährung heute und Training diese Woche', 'VIS widgets for iPhone: recovery, nutrition today and training this week')}>
-        <RecoveryWidget />
-        <div className="wg-pair"><NutritionWidget /><WeekWidget /></div>
-      </div>
+    <div className={'wg-stack' + (light ? ' light' : '')} aria-hidden={hidden || undefined}>
+      <RecoveryWidget />
+      <div className="wg-pair"><NutritionWidget /><WeekWidget /></div>
+    </div>
+  )
+}
+
+/**
+ * The three widgets as a floating group with a slight 3D tilt (`flip` mirrors it) on a
+ * soft green glow. Dark and white versions take turns (the iPhone shows the one that
+ * matches its appearance); a tap switches right away.
+ */
+export function WidgetStack({ flip = false }: { flip?: boolean }) {
+  const [light, setLight] = useState(false)
+  useEffect(() => {
+    if (reducedMotion()) return
+    const id = setInterval(() => setLight((v) => !v), 3800)
+    return () => clearInterval(id)
+  }, [])
+  return (
+    <div className={'wg-stage' + (flip ? ' flip' : '') + (light ? ' show-light' : '')} onClick={() => setLight((v) => !v)}
+      role="img" aria-label={t('VIS-Widgets fürs iPhone in Dunkel und Hell: Erholung, Ernährung heute und Training diese Woche', 'VIS widgets for iPhone in dark and light: recovery, nutrition today and training this week')}>
+      <div className="wg-glow" aria-hidden="true" />
+      <Group hidden={light} />
+      <Group light hidden={!light} />
     </div>
   )
 }
