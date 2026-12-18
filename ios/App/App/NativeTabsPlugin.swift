@@ -58,7 +58,7 @@ public class NativeTabsPlugin: CAPPlugin, CAPBridgedPlugin {
                 self?.notifyListeners("layout", data: ["bottom": bottom])
             }
             root.configureTabs(tabs, selected: selected)
-            call.resolve(["available": true, "bottom": root.tabBarInset])
+            call.resolve(["available": true, "bottom": root.tabBarInsetCSS])
         }
     }
 

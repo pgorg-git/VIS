@@ -1,5 +1,6 @@
 import Capacitor
 import UIKit
+import WebKit
 
 /// Capacitor's web view registering the app's own plugins.
 class VISBridgeViewController: CAPBridgeViewController {
@@ -10,6 +11,37 @@ class VISBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(HealthPlugin())
         bridge?.registerPluginInstance(AppIconPlugin())
         bridge?.registerPluginInstance(WidgetDataPlugin())
+        applyTextSize()
+        NotificationCenter.default.addObserver(self, selector: #selector(textSizeChanged),
+                                               name: UIContentSizeCategory.didChangeNotification, object: nil)
+    }
+
+    @objc private func textSizeChanged() {
+        DispatchQueue.main.async { self.applyTextSize() }
+    }
+
+    /// The iPhone text size (Settings › Display & Brightness › Text Size, or
+    /// Accessibility › Display & Text Size › Larger Text) scales the whole web app,
+    /// like Safari's page zoom. Capped at 125 % so every screen still fits (300 CSS px on the smallest iPhone).
+    private func applyTextSize() {
+        let zoom = Self.zoom(for: UIApplication.shared.preferredContentSizeCategory)
+        guard let web = webView, abs(web.pageZoom - zoom) > 0.001 else { return }
+        web.pageZoom = zoom
+        RootViewController.current?.webZoomChanged()
+    }
+
+    static func zoom(for size: UIContentSizeCategory) -> CGFloat {
+        switch size {
+        case .extraSmall: return 0.88
+        case .small: return 0.92
+        case .medium: return 0.96
+        case .extraLarge: return 1.08
+        case .extraExtraLarge: return 1.16
+        case .extraExtraExtraLarge: return 1.2
+        case .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+             .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge: return 1.25
+        default: return 1 // .large is the iPhone default
+        }
     }
 }
 
@@ -78,6 +110,18 @@ final class RootViewController: UIViewController, UITabBarControllerDelegate {
     }
 
     // MARK: - tabs
+
+    /// Page zoom of the web view (larger text): CSS pixels = points / zoom.
+    private var webZoom: CGFloat { max(0.5, bridgeController.webView?.pageZoom ?? 1) }
+
+    /// The bar's height in the web app's CSS pixels.
+    var tabBarInsetCSS: CGFloat { tabBarInset / webZoom }
+
+    /// The text size changed: send the bar height again in the new CSS pixels.
+    func webZoomChanged() {
+        lastInset = -1
+        view.setNeedsLayout()
+    }
 
     /// Height the tab bar covers at the bottom of the screen (incl. home indicator), in points.
     var tabBarInset: CGFloat {
@@ -198,7 +242,7 @@ final class RootViewController: UIViewController, UITabBarControllerDelegate {
         }
         if inset > 0, abs(inset - lastInset) > 0.5 {
             lastInset = inset
-            onBottomInset?(inset)
+            onBottomInset?(inset / webZoom)
         }
     }
 }
