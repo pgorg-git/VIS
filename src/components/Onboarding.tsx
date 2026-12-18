@@ -5,7 +5,7 @@ import { haptic } from '../lib'
 import { openPaywall, usePlan } from './AiCredit'
 import { CloudCard } from './CloudCard'
 import { Aurora } from './ui'
-import { WidgetPhone } from './WidgetPreview'
+import { WidgetStack } from './WidgetPreview'
 
 /**
  * Intro for new users: phones with real screens like the App Store images,
@@ -172,7 +172,7 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
             {sections().map((s, i) => (
               <section key={s.key} className={'ob-page ob-reveal' + (i % 2 ? ' flip' : '')}>
                 <div className={'ob-sec' + (s.killer ? ' killer' : '')}>
-                  <div className="ob-sec-phone">{s.widgets ? <WidgetPhone tilt={i % 2 ? 6 : -6} /> : <Phone src={s.shot} tilt={i % 2 ? 6 : -6} />}</div>
+                  <div className="ob-sec-phone">{s.widgets ? <WidgetStack flip={i % 2 === 1} /> : <Phone src={s.shot} tilt={i % 2 ? 6 : -6} />}</div>
                   <div className="ob-sec-text">
                     <div className="ob-eyebrow"><i />{s.eyebrow}</div>
                     <h2>{s.title}</h2>

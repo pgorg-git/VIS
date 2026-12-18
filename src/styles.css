@@ -1971,14 +1971,19 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .social-or::before, .social-or::after { content: ''; flex: 1; height: 1px; background: var(--line, rgba(255,255,255,.12)); }
 html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 
-/* ---- widget preview in the intro (iPhone home screen, see WidgetPreview.tsx) ----
-   1em = 16 pt of a 393 pt wide iPhone screen, so everything scales with the phone frame */
-.wg-home { position: absolute; inset: 0; font-size: calc(var(--w) * .0373); color: #fff; padding: 4.4em 1.45em 0; display: flex; flex-direction: column; gap: 1.4em;
-  background: radial-gradient(120% 60% at 20% 10%, #12513a 0%, rgba(18,81,58,0) 60%), radial-gradient(90% 50% at 90% 85%, #1d2f5c 0%, rgba(29,47,92,0) 70%), #050607; text-align: left; }
-.wg-status { position: absolute; top: 1.05em; left: 2.2em; font-size: 1em; }
-.wg { background: #0b0b0c; border-radius: 1.35em; padding: .95em; box-shadow: 0 .3em 1.2em rgba(0,0,0,.45); overflow: hidden; }
+/* ---- widget preview in the intro (WidgetPreview.tsx): the widgets alone, floating in 3D ----
+   1em = 16 pt on the iPhone; the group is 21.1em wide and scales with --ww */
+.wg-stage { --ww: min(290px, 74vw, calc((100dvh - 400px) * 1.05)); display: flex; justify-content: center; }
+.wg-stack { width: var(--ww); font-size: calc(var(--ww) / 21.1); color: #fff; text-align: left; display: flex; flex-direction: column; gap: 1.2em;
+  transform: perspective(1100px) rotateX(12deg) rotateY(-14deg) rotateZ(2.5deg); -webkit-font-smoothing: antialiased; }
+.wg-stage.flip .wg-stack { transform: perspective(1100px) rotateX(12deg) rotateY(14deg) rotateZ(-2.5deg); }
+.wg { position: relative; background: linear-gradient(160deg, #161618, #0b0b0c 55%); border-radius: 1.35em; padding: .95em .95em 1.5em; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.07);
+  box-shadow: 0 1.6em 2.6em rgba(0,0,0,.55), 0 .3em .8em rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08); }
+.wg::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(120deg, rgba(255,255,255,.07), rgba(255,255,255,0) 40%); pointer-events: none; }
+.wg-brand { position: absolute; left: 0; right: 0; bottom: .45em; text-align: center; font-size: .66em; font-weight: 900; letter-spacing: .3em; text-indent: .3em; line-height: 1; }
 .wg-medium { height: 9.9em; display: flex; gap: .75em; }
-.wg-pair { display: flex; gap: 1.4em; }
+.wg-pair { display: flex; gap: 1.3em; }
 .wg-small { width: 9.9em; height: 9.9em; display: flex; flex-direction: column; }
 .wg-map { flex: 0 0 52%; display: flex; align-items: center; }
 .wg-map .mm-chart { width: 100%; margin: 0; }
@@ -1989,27 +1994,23 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 .wg-dim { color: #a1a1a6; font-variant-numeric: tabular-nums; }
 .wg-head { display: flex; justify-content: space-between; align-items: center; font-size: .72em; font-weight: 600; color: #a1a1a6; }
 .wg-ico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.wg-ring { position: relative; flex: 1; margin: .35em 0; }
+.wg-ring { position: relative; flex: 1; margin: .3em 0; }
 .wg-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .wg-track, .wg-fill { fill: none; stroke-width: 9; }
 .wg-track { stroke: rgba(255,255,255,.12); }
 .wg-fill { stroke: #22c784; stroke-linecap: round; }
 .wg-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-.wg-ring-text b { font-size: 1.2em; }
-.wg-ring-text span { font-size: .52em; color: #a1a1a6; }
+.wg-ring-text b { font-size: 1.15em; }
+.wg-ring-text span { font-size: .5em; color: #a1a1a6; }
 .wg-foot { font-size: .62em; color: #a1a1a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wg-big { margin-top: .2em; }
-.wg-big b { font-size: 2.5em; line-height: 1; }
-.wg-big span { font-size: 1.2em; font-weight: 600; color: #a1a1a6; }
-.wg-bars { display: flex; gap: .25em; margin-top: .45em; }
+.wg-big { margin-top: .15em; }
+.wg-big b { font-size: 2.3em; line-height: 1; }
+.wg-big span { font-size: 1.15em; font-weight: 600; color: #a1a1a6; }
+.wg-bars { display: flex; gap: .25em; margin-top: .4em; }
 .wg-bars i { flex: 1; height: .38em; border-radius: 1em; background: rgba(255,255,255,.12); }
 .wg-bars i.on { background: #22c784; }
 .wg-spacer { flex: 1; }
 .wg-streak { font-size: .62em; font-weight: 600; }
-.wg-apps { display: flex; justify-content: space-between; padding: 0 .35em; }
-.wg-app { width: 3.85em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
-.wg-app img, .wg-app i { width: 3.85em; height: 3.85em; border-radius: .9em; display: block; }
-.wg-app span { font-size: .6em; }
-.wg-dock { position: absolute; left: .75em; right: .75em; bottom: .75em; height: 5.6em; border-radius: 2em; background: rgba(255,255,255,.16); display: flex; justify-content: space-around; align-items: center; padding: 0 .7em; }
-.wg-dock i { width: 3.85em; height: 3.85em; border-radius: .9em; background: rgba(255,255,255,.22); }
-
+/* entrance like the phones: swings in and lands */
+.ob-reveal .wg-stage { opacity: 0; transform: translateY(50px); }
+.ob-reveal.in .wg-stage { opacity: 1; transform: none; transition: transform 1.05s cubic-bezier(.2,.9,.3,1) .05s, opacity .5s ease-out .05s; }

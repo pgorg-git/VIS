@@ -2,10 +2,12 @@ import { t } from '../i18n'
 import { MuscleFigures } from './MuscleMap'
 
 /**
- * An iPhone home screen with the VIS widgets (ios/App/RestWidget/HomeWidgets.swift),
- * drawn in HTML for the intro, with example values. Everything is sized in em, and
- * the font size follows the phone frame (--w), so it scales with the phone.
+ * The VIS widgets (ios/App/RestWidget/HomeWidgets.swift) drawn in HTML for the intro,
+ * with example values, floating with a slight 3D tilt. Everything is sized in em
+ * (1em = 16 pt on the iPhone), so the whole group scales with its font size.
  */
+
+const Brand = () => <div className="wg-brand chrome-text" aria-hidden="true">VIS</div>
 
 // example: chest and triceps still tired from yesterday's push day, shoulders nearly done
 const REST: Record<string, string> = {
@@ -23,6 +25,7 @@ function RecoveryWidget() {
         <div className="wg-title">{t('Erholung', 'Recovery')}</div>
         {rows.map(([n, h]) => <div key={n} className="wg-row"><span>{n}</span><span className="wg-dim">{h}</span></div>)}
       </div>
+      <Brand />
     </div>
   )
 }
@@ -40,6 +43,7 @@ function NutritionWidget() {
         <div className="wg-ring-text"><b>840</b><span>{t('kcal übrig', 'kcal left')}</span></div>
       </div>
       <div className="wg-foot">{t('Eiweiß 112/160 g', 'Protein 112/160 g')}</div>
+      <Brand />
     </div>
   )
 }
@@ -53,35 +57,19 @@ function WeekWidget() {
       <div className="wg-spacer" />
       <div className="wg-streak">🔥 {t('5 Wochen Serie', '5-week streak')}</div>
       <div className="wg-foot">{t('Push · gestern', 'Push · yesterday')}</div>
+      <Brand />
     </div>
   )
 }
 
-export function WidgetHomeScreen() {
+/** The three widgets as a floating group with a slight 3D tilt (`flip` mirrors it). */
+export function WidgetStack({ flip = false }: { flip?: boolean }) {
   return (
-    <div className="wg-home" role="img" aria-label={t('iPhone-Homescreen mit den VIS-Widgets Erholung, Ernährung heute und Training diese Woche', 'iPhone home screen with the VIS widgets recovery, nutrition today and training this week')}>
-      <div className="wg-status"><b>9:41</b></div>
-      <RecoveryWidget />
-      <div className="wg-pair"><NutritionWidget /><WeekWidget /></div>
-      <div className="wg-apps">
-        <div className="wg-app"><img src={`${import.meta.env.BASE_URL}apple-touch-icon-v5.png`} alt="" /><span>VIS</span></div>
-        <div className="wg-app"><i style={{ background: 'linear-gradient(#5ac8fa,#007aff)' }} /><span>{t('Wetter', 'Weather')}</span></div>
-        <div className="wg-app"><i style={{ background: 'linear-gradient(#ff5e5e,#ff2d55)' }} /><span>{t('Musik', 'Music')}</span></div>
-        <div className="wg-app"><i style={{ background: 'linear-gradient(#ffffff,#d6d6d6)' }} /><span>{t('Kalender', 'Calendar')}</span></div>
+    <div className={'wg-stage' + (flip ? ' flip' : '')}>
+      <div className="wg-stack" role="img" aria-label={t('VIS-Widgets fürs iPhone: Erholung, Ernährung heute und Training diese Woche', 'VIS widgets for iPhone: recovery, nutrition today and training this week')}>
+        <RecoveryWidget />
+        <div className="wg-pair"><NutritionWidget /><WeekWidget /></div>
       </div>
-      <div className="wg-dock"><i /><i /><i /><i /></div>
-    </div>
-  )
-}
-
-/** The phone frame of the intro with the widget home screen inside. */
-export function WidgetPhone({ tilt = 0 }: { tilt?: number }) {
-  return (
-    <div className="ob-phone" style={{ ['--tilt' as string]: `${tilt}deg` }}>
-      <div className="ob-bezel"><div className="ob-screen">
-        <div className="ob-island" />
-        <WidgetHomeScreen />
-      </div></div>
     </div>
   )
 }
