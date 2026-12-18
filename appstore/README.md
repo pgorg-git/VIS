@@ -40,7 +40,7 @@ Same demo profile and server. `node intro.js de` / `node intro.js en` write
 `raw-intro-<lang>/` (not committed), `python -I appstore/generator/intro_webp.py`
 turns them into `public/intro/<lang>/*.webp` (540 wide, the exact shape of the phone
 frame, so every screen fills its phone). Besides the hooks above it needs
-`window.__mockFriends` in `src/friends.ts` (staged friends), `requireAi` letting
+`window.__mockFriends` / `window.__mockMine` in `Friends.tsx` → `load()` and `mine` (staged friends and challenges; `node intro.js de friends` makes only that screen), `requireAi` letting
 `__mockAi` through and the icon picker as paid – none of them may be committed.
 The browser profile lives in the system temp folder (`vis-store-profile`), outside the
 project, so Vite's file watcher does not trip over it.

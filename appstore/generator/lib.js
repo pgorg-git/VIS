@@ -21,8 +21,8 @@ async function open(width = 393) {
   return { browser, page }
 }
 
-// iPhone safe areas so the content sits below the status bar / island
-const SAFE = ':root{--safe-top:59px!important;--safe-bottom:30px!important} *::-webkit-scrollbar{display:none}'
+// iPhone safe areas so the content sits below the status bar / island; server notices ("Neu in VIS") hidden
+const SAFE = ':root{--safe-top:59px!important;--safe-bottom:30px!important} *::-webkit-scrollbar{display:none} .notice{display:none!important}'
 async function load(page) {
   await page.goto(URL, { waitUntil: 'networkidle0' })
   await page.addStyleTag({ content: SAFE })

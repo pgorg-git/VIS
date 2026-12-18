@@ -166,10 +166,23 @@ export function cleanFriendStats(v: unknown) {
   const lifts = isObj(v.lifts) ? v.lifts : {}
   return {
     name: cleanText(v.name, 40),
-    weekScore: n(v.weekScore, 100), weekWorkouts: n(v.weekWorkouts, 100), totalWorkouts: n(v.totalWorkouts),
+    weekScore: n(v.weekScore, 1e6), weekWorkouts: n(v.weekWorkouts, 100), totalWorkouts: n(v.totalWorkouts),
     streakWeeks: n(v.streakWeeks, 10000), eatStreak: n(v.eatStreak, 100000), rank: cleanText(v.rank, 30),
     stars: n(v.stars, 100000), achievements: n(v.achievements, 10000), volumeWeek: n(v.volumeWeek, 1e9),
     lifts: { bench: n(lifts.bench, 2000) || undefined, squat: n(lifts.squat, 2000) || undefined, deadlift: n(lifts.deadlift, 2000) || undefined },
     lastWorkout: typeof v.lastWorkout === 'string' ? cleanText(v.lastWorkout, 40) : undefined,
+    periods: cleanPeriods(v.periods),
   }
+}
+
+/** Week / month totals for challenges: only keys like 'w:2026-12-14' / 'm:2026-12', numbers in range. */
+function cleanPeriods(v: unknown) {
+  if (!isObj(v)) return undefined
+  const out: Record<string, { workouts: number; sets: number; volume: number; records: number; progress: number; score: number }> = {}
+  for (const [k, p] of Object.entries(v).slice(0, 60)) {
+    if (!/^(w:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2})$/.test(k) || !isObj(p)) continue
+    const n = (x: unknown, max: number) => num(x, 0, max, 0) as number
+    out[k] = { workouts: n(p.workouts, 1000), sets: n(p.sets, 100000), volume: n(p.volume, 1e9), records: n(p.records, 100000), progress: n(p.progress, 100000), score: n(p.score, 1e6) }
+  }
+  return out
 }

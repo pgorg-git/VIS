@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { rankFor } from '../achievements'
+import * as ch from '../challenges'
 import * as fr from '../friends'
 import { t } from '../i18n'
-import { fmtInt, fmtKg, haptic, weekKey } from '../lib'
+import { haptic, weekKey } from '../lib'
 import { useStore } from '../store'
 import { eatStreak } from '../screens/Nutrition'
 import { useAchievements } from '../screens/Profile'
@@ -31,6 +32,7 @@ export function useMyFriendStats(): fr.FriendStats {
     }
     const stars = ach.reduce((n, a) => n + a.stars, 0)
     const eat = eatStreak(store.foodLog, store.phases)
+    const periods = Object.fromEntries(ch.publishedKeys().map((k) => [k, ch.periodStats(k, store.workouts, store.progress.byId, store.weights, store.phases)]))
     return {
       name: store.settings.name ?? '',
       weekScore: week.score, weekWorkouts: week.workouts, totalWorkouts: done.length, streakWeeks: streak, eatStreak: eat.hasTarget ? eat.days : 0,
@@ -38,8 +40,9 @@ export function useMyFriendStats(): fr.FriendStats {
       volumeWeek: Math.round(week.volume),
       lifts: { bench: best(/bench-press/), squat: best(/squat/), deadlift: best(/deadlift/) },
       lastWorkout: done[done.length - 1]?.startedAt.slice(0, 10),
+      periods,
     }
-  }, [store.workouts, store.foodLog, store.phases, store.progress.state, store.settings.name, week, ach])
+  }, [store.workouts, store.foodLog, store.phases, store.weights, store.progress, store.settings.name, week, ach])
 }
 
 /** Publishes the summary after changes (signed in with a friend profile only). */
@@ -81,12 +84,21 @@ function Friends({ onClose }: { onClose: () => void }) {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [cmp, setCmp] = useState<fr.Friend | null>(null)
+  const [challenges, setChallenges] = useState<ch.Challenge[]>([])
+  const [me, setMe] = useState<string | null>(null)
+  // new challenge sheet: true = pick a friend there, or a friend preselected
+  const [newCh, setNewCh] = useState<fr.Friend | true | null>(null)
 
   const load = useCallback(async () => {
     try {
       const s = await fr.signedIn()
       setSigned(s)
-      if (s) setData(await fr.loadFriends())
+      if (s) {
+        const [d, c, id] = await Promise.all([fr.loadFriends(), ch.loadChallenges().catch(() => []), ch.myId()])
+        setData(d)
+        setChallenges(c)
+        setMe(id)
+      }
     } catch (e) { setErr((e as Error).message) }
   }, [])
   useEffect(() => { load() }, [load])
@@ -169,6 +181,21 @@ function Friends({ onClose }: { onClose: () => void }) {
               </>
             )}
 
+            {data.friends.length > 0 && (
+              <>
+                <div className="section-title">
+                  <h2>{t('Challenges', 'Challenges')}</h2>
+                  <button className="link" onClick={() => { haptic(); setNewCh(true) }}>{t('+ Neue', '+ New')}</button>
+                </div>
+                <ChallengeList
+                  list={challenges} me={me} mine={mine} friends={data.friends} busy={busy}
+                  onRespond={(c, ok) => run(() => ch.respondChallenge(c.id, ok))}
+                  onCancel={(c) => run(() => ch.cancelChallenge(c.id))}
+                  onNew={() => setNewCh(true)}
+                />
+              </>
+            )}
+
             <div className="section-title"><h2>{t('Rangliste dieser Woche', 'This week’s ranking')}</h2></div>
             <div className="card fr-list">
               {[{ userId: 'me', name: t('Du', 'You'), stats: mine, since: '', updatedAt: null } as fr.Friend, ...(data.friends)]
@@ -195,19 +222,34 @@ function Friends({ onClose }: { onClose: () => void }) {
         )}
         {err && <div className="hint" style={{ color: 'var(--danger)', marginTop: 10 }}><span>{err}</span></div>}
       </div>
-      {cmp && <Compare me={mine} friend={cmp} onClose={() => setCmp(null)} onRemove={() => run(async () => { await fr.removeFriend(cmp.userId); setCmp(null) })} />}
+      {cmp && <Compare me={mine} friend={cmp} onClose={() => setCmp(null)} onChallenge={() => { setNewCh(cmp); setCmp(null) }} onRemove={() => run(async () => { await fr.removeFriend(cmp.userId); setCmp(null) })} />}
+      {newCh && data && (
+        <NewChallenge
+          friends={data.friends} preset={newCh === true ? null : newCh} mine={mine}
+          onClose={() => setNewCh(null)}
+          onCreate={async (f, metric, period) => {
+            const r = await ch.createChallenge(f.userId, metric, period)
+            if (r === 'sent') { haptic(true); setNewCh(null); await load(); return null }
+            return ({
+              exists: t('Diese Challenge läuft schon.', 'This challenge is already on.'),
+              limit: t('Heute schon zu viele Challenges.', 'Too many challenges today.'),
+              not_friends: t('Ihr seid keine Freunde mehr.', 'You are no longer friends.'),
+            } as Record<string, string>)[r] ?? r
+          }}
+        />
+      )}
     </div>,
     document.body,
   )
 }
 
-function Compare({ me, friend, onClose, onRemove }: { me: fr.FriendStats; friend: fr.Friend; onClose: () => void; onRemove: () => void }) {
+function Compare({ me, friend, onClose, onRemove, onChallenge }: { me: fr.FriendStats; friend: fr.Friend; onClose: () => void; onRemove: () => void; onChallenge: () => void }) {
   const o = friend.stats
   const [sure, setSure] = useState(false)
+  const [kind, setKind] = useState<ch.PeriodKind>('week')
+  const key = ch.periodKey(kind)
+  const pa = me.periods?.[key], pb = o?.periods?.[key]
   const rows: [string, number | undefined, number | undefined, (v: number) => string][] = [
-    [t('Wochenscore', 'Week score'), me.weekScore, o?.weekScore, String],
-    [t('Workouts diese Woche', 'Workouts this week'), me.weekWorkouts, o?.weekWorkouts, String],
-    [t('Volumen diese Woche', 'Volume this week'), me.volumeWeek, o?.volumeWeek, (v) => (v >= 1000 ? `${fmtKg(Math.round(v / 100) / 10)} t` : `${fmtInt(v)} kg`)],
     [t('Wochen-Serie', 'Week streak'), me.streakWeeks, o?.streakWeeks, String],
     [t('Ess-Streak', 'Eating streak'), me.eatStreak, o?.eatStreak, (v) => `${v} ${t('Tage', 'days')}`],
     [t('Workouts gesamt', 'Total workouts'), me.totalWorkouts, o?.totalWorkouts, String],
@@ -223,6 +265,25 @@ function Compare({ me, friend, onClose, onRemove }: { me: fr.FriendStats; friend
         <span className="fr-vs-mid">vs</span>
         <div><span className="fr-avatar big">{friend.name.slice(0, 1).toUpperCase()}</span><b>{friend.name}</b><small className="faint">{o?.rank ?? '–'}</small></div>
       </div>
+      <div className="segmented fr-period">
+        <button className={kind === 'week' ? 'on' : ''} onClick={() => setKind('week')}>{t('Diese Woche', 'This week')}</button>
+        <button className={kind === 'month' ? 'on' : ''} onClick={() => setKind('month')}>{t('Dieser Monat', 'This month')}</button>
+      </div>
+      <div className="fr-cmp">
+        {ch.METRICS.map((m) => {
+          const a = pa?.[m.id], b = pb?.[m.id]
+          return (
+            <div key={m.id} className="fr-cmp-row">
+              <b className={'num' + (ch.leader(a, b) > 0 ? ' win' : '')}>{ch.fmtMetric(m.id, a)}</b>
+              <span>{m.label()}</span>
+              <b className={'num' + (ch.leader(a, b) < 0 ? ' win' : '')}>{ch.fmtMetric(m.id, b)}</b>
+            </div>
+          )
+        })}
+      </div>
+      {o && !pb && <p className="faint" style={{ fontSize: 12.5, textAlign: 'center', margin: '8px 0 0' }}>{t(`${friend.name} braucht ein App-Update, damit Woche und Monat hier erscheinen.`, `${friend.name} needs an app update for week and month to show here.`)}</p>}
+      <button className="btn btn-chrome btn-block" style={{ marginTop: 14 }} onClick={onChallenge}>{t(`${friend.name} herausfordern`, `Challenge ${friend.name}`)}</button>
+      <div className="eyebrow" style={{ margin: '20px 0 4px', textAlign: 'center' }}>{t('Gesamt', 'Overall')}</div>
       <div className="fr-cmp">
         {rows.filter(([, a, b]) => a != null || b != null).map(([label, a, b, f]) => (
           <div key={label} className="fr-cmp-row">
@@ -244,3 +305,157 @@ function Compare({ me, friend, onClose, onRemove }: { me: fr.FriendStats; friend
 function Flame() {
   return <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M12 2.5c.6 3.2 4.8 5.6 4.8 10.4A4.8 4.8 0 0 1 12 17.7a4.8 4.8 0 0 1-4.8-4.8c0-2 1-3.4 2.1-4.6.2 1.5.9 2.6 2 3.1C10.8 8.7 11.2 5.3 12 2.5Z" fill="currentColor" /></svg>
 }
+
+// ---------------------------------------------------------------- challenges
+
+function ChallengeList({ list, me, mine, friends, busy, onRespond, onCancel, onNew }: {
+  list: ch.Challenge[]; me: string | null; mine: fr.FriendStats; friends: fr.Friend[]; busy: boolean
+  onRespond: (c: ch.Challenge, accept: boolean) => void; onCancel: (c: ch.Challenge) => void; onNew: () => void
+}) {
+  const byId = new Map(friends.map((f) => [f.userId, f]))
+  // incoming first, then running, then waiting, then finished (last 6)
+  const rank = (c: ch.Challenge) => (c.status === 'pending' && c.opponent === me ? 0 : ch.periodOver(c.periodKey) ? 3 : c.status === 'active' ? 1 : 2)
+  const shown = list
+    .filter((c) => byId.has(c.creator === me ? c.opponent : c.creator))
+    .sort((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt))
+    .filter((c, i, all) => rank(c) < 3 || all.slice(0, i).filter((x) => rank(x) === 3).length < 6)
+  if (!shown.length) {
+    return (
+      <button className="card fr-ch-empty" onClick={onNew}>
+        <b>{t('Fordere einen Freund heraus', 'Challenge a friend')}</b>
+        <span className="faint">{t('Eine Woche oder einen Monat lang: mehr Gym-Besuche, mehr Rekorde, mehr Fortschritt oder der bessere Score.', 'For a week or a month: more gym visits, more records, more progress or the better score.')}</span>
+      </button>
+    )
+  }
+  return (
+    <div className="fr-ch-list">
+      {shown.map((c) => {
+        const other = byId.get(c.creator === me ? c.opponent : c.creator)!
+        return <ChallengeCard key={c.id} c={c} me={me} mine={mine} other={other} busy={busy} onRespond={onRespond} onCancel={onCancel} />
+      })}
+    </div>
+  )
+}
+
+function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
+  c: ch.Challenge; me: string | null; mine: fr.FriendStats; other: fr.Friend; busy: boolean
+  onRespond: (c: ch.Challenge, accept: boolean) => void; onCancel: (c: ch.Challenge) => void
+}) {
+  const a = mine.periods?.[c.periodKey]?.[c.metric]
+  const b = other.stats?.periods?.[c.periodKey]?.[c.metric]
+  const over = ch.periodOver(c.periodKey)
+  const incoming = c.status === 'pending' && c.opponent === me
+  const waiting = c.status === 'pending' && c.creator === me
+  const lead = ch.leader(a ?? 0, b ?? 0)
+  const left = ch.daysLeft(c.periodKey)
+  const total = (a ?? 0) + (b ?? 0)
+  const share = total > 0 ? (a ?? 0) / total : 0.5
+  let pill: string, tone = ''
+  if (incoming) { pill = t('Neu', 'New'); tone = ' new' }
+  else if (waiting) pill = t('Wartet', 'Waiting')
+  else if (over) { pill = lead > 0 ? t('Gewonnen', 'Won') : lead < 0 ? t('Verloren', 'Lost') : t('Unentschieden', 'Draw'); tone = lead > 0 ? ' won' : lead < 0 ? ' lost' : '' }
+  else pill = left <= 1 ? t('Letzter Tag', 'Last day') : t(`Noch ${left} Tage`, `${left} days left`)
+  const finishedWin = over && !c.status.startsWith('p') && lead > 0
+  return (
+    <div className={'card fr-ch' + (finishedWin ? ' aurora-host' : '') + (over ? ' over' : '')}>
+      {finishedWin && <Aurora strength={0.55} />}
+      <div className="fr-ch-top">
+        <span className="fr-ch-metric">{ch.metricLabel(c.metric)}</span>
+        <span className="faint">{ch.periodLabel(c.periodKey)}</span>
+        <span className={'fr-ch-pill' + tone}>{pill}</span>
+      </div>
+      <div className="fr-ch-duel">
+        <div className="fr-ch-side">
+          <span className="fr-avatar">{(mine.name || t('Du', 'You')).slice(0, 1).toUpperCase()}</span>
+          <span>{t('Du', 'You')}</span>
+        </div>
+        <div className="fr-ch-score num">
+          <b className={lead > 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, a ?? 0)}</b>
+          <i>:</i>
+          <b className={lead < 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, b)}</b>
+        </div>
+        <div className="fr-ch-side right">
+          <span className="fr-avatar">{other.name.slice(0, 1).toUpperCase()}</span>
+          <span>{other.name}</span>
+        </div>
+      </div>
+      {!incoming && !waiting && (
+        <div className="fr-ch-bar"><i style={{ width: `${Math.round(share * 100)}%` }} /></div>
+      )}
+      {incoming && (
+        <div className="fr-ch-actions">
+          <span className="faint">{t(`${other.name} fordert dich heraus`, `${other.name} challenges you`)}</span>
+          <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => onRespond(c, false)}>{t('Ablehnen', 'Decline')}</button>
+          <button className="btn btn-chrome btn-sm" disabled={busy} onClick={() => onRespond(c, true)}>{t('Annehmen', 'Accept')}</button>
+        </div>
+      )}
+      {waiting && (
+        <div className="fr-ch-actions">
+          <span className="faint">{t(`Wartet auf ${other.name}`, `Waiting for ${other.name}`)}</span>
+          <button className="link" disabled={busy} onClick={() => onCancel(c)}>{t('Zurückziehen', 'Withdraw')}</button>
+        </div>
+      )}
+      {over && !c.status.startsWith('p') && (
+        <div className="fr-ch-actions">
+          <span className="faint">{lead > 0 ? t('Stark – Sieg geht an dich.', 'Strong – the win is yours.') : lead < 0 ? t(`${other.name} war diesmal vorne.`, `${other.name} was ahead this time.`) : t('Gleichstand.', 'All square.')}</span>
+          <button className="link" disabled={busy} onClick={() => onCancel(c)}>{t('Entfernen', 'Remove')}</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
+  friends: fr.Friend[]; preset: fr.Friend | null; mine: fr.FriendStats
+  onClose: () => void; onCreate: (f: fr.Friend, m: ch.Metric, p: ch.PeriodKind) => Promise<string | null>
+}) {
+  const [friend, setFriend] = useState<fr.Friend | null>(preset ?? (friends.length === 1 ? friends[0] : null))
+  const [metric, setMetric] = useState<ch.Metric>('workouts')
+  const [period, setPeriod] = useState<ch.PeriodKind>('week')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const key = ch.periodKey(period)
+  const a = mine.periods?.[key]?.[metric], b = friend?.stats?.periods?.[key]?.[metric]
+  const go = async () => {
+    if (!friend) return
+    setBusy(true); setErr('')
+    try { const e = await onCreate(friend, metric, period); if (e) setErr(e) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <Sheet onClose={onClose}>
+      <h3>{t('Neue Challenge', 'New challenge')}</h3>
+      <div className="eyebrow" style={{ margin: '14px 0 8px' }}>{t('Gegen', 'Against')}</div>
+      <div className="fr-pick">
+        {friends.map((f) => (
+          <button key={f.userId} className={'fr-pick-item' + (friend?.userId === f.userId ? ' on' : '')} onClick={() => { haptic(); setFriend(f) }}>
+            <span className="fr-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
+            <span>{f.name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="eyebrow" style={{ margin: '16px 0 8px' }}>{t('Disziplin', 'Discipline')}</div>
+      <div className="fr-metrics">
+        {ch.METRICS.map((m) => (
+          <button key={m.id} className={'fr-metric' + (metric === m.id ? ' on' : '')} onClick={() => { haptic(); setMetric(m.id) }}>
+            <b>{m.label()}</b>
+            <span>{m.hint()}</span>
+          </button>
+        ))}
+      </div>
+      <div className="eyebrow" style={{ margin: '16px 0 8px' }}>{t('Zeitraum', 'Period')}</div>
+      <div className="segmented">
+        <button className={period === 'week' ? 'on' : ''} onClick={() => setPeriod('week')}>{t('Diese Woche', 'This week')}</button>
+        <button className={period === 'month' ? 'on' : ''} onClick={() => setPeriod('month')}>{t('Dieser Monat', 'This month')}</button>
+      </div>
+      <div className="fr-ch-now faint">
+        {ch.periodLabel(key)} · {t(`noch ${ch.daysLeft(key)} Tage`, `${ch.daysLeft(key)} days left`)}
+        {friend && <> · {t('Stand jetzt', 'Right now')}: <b>{ch.fmtMetric(metric, a ?? 0)}</b> : <b>{ch.fmtMetric(metric, b)}</b></>}
+      </div>
+      {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
+      <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} disabled={!friend || busy} onClick={go}>
+        {friend ? t(`${friend.name} herausfordern`, `Challenge ${friend.name}`) : t('Freund wählen', 'Pick a friend')}
+      </button>
+    </Sheet>
+  )
+}
+

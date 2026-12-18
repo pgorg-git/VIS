@@ -6,6 +6,8 @@ const path = require('path')
 const fs = require('fs')
 const { open, load, tab, clickText, sleep } = require('./lib')
 const L = process.argv[2] === 'en' ? 'en' : 'de'
+// `node intro.js de friends` makes only that screen
+const ONLY = process.argv[3]
 const OUT = path.join(__dirname, 'raw-intro-' + L)
 fs.mkdirSync(OUT, { recursive: true })
 
@@ -32,21 +34,39 @@ const T = {
 }[L]
 
 const ago = (d) => new Date(Date.now() - d * 86400000).toISOString()
-const st = (name, weekScore, weekWorkouts, rank, eatStreak, streakWeeks, bench) => ({
+// challenge periods: this week (Monday), last week, this month
+const pad = (n) => String(n).padStart(2, '0')
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const monday = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d })()
+const WEEK = 'w:' + iso(monday)
+const LAST = 'w:' + iso(new Date(monday.getTime() - 7 * 86400000))
+const MONTH = `m:${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}`
+const P = (workouts, records, progress, score, week = true) => ({ workouts, records, progress, score, sets: workouts * 19, volume: workouts * (week ? 4600 : 4400) })
+const periods = (w, m, l) => ({ [WEEK]: P(...w), [MONTH]: P(...m, false), [LAST]: P(...l) })
+const MINE = periods([3, 5, 18, 80], [11, 13, 47, 78], [4, 6, 21, 84])
+const st = (name, weekScore, weekWorkouts, rank, eatStreak, streakWeeks, bench, per) => ({
   name, weekScore, weekWorkouts, totalWorkouts: 40 + weekScore, streakWeeks, eatStreak, rank, stars: weekScore, achievements: 20,
-  volumeWeek: weekWorkouts * 9800, lifts: { bench, squat: bench + 30, deadlift: bench + 60 }, lastWorkout: ago(1),
+  volumeWeek: weekWorkouts * 9800, lifts: { bench, squat: bench + 30, deadlift: bench + 60 }, lastWorkout: ago(1), periods: per,
 })
-const FRIENDS = {
+const ch = (id, creator, opponent, metric, period, periodKey, status) => ({ id, creator, opponent, metric, period, periodKey, status, createdAt: ago(id) })
+const CHALLENGES = [
+  ch(1, 'f3', 'me', 'workouts', 'week', WEEK, 'pending'),
+  ch(2, 'me', 'f1', 'records', 'week', WEEK, 'active'),
+  ch(3, 'f2', 'me', 'progress', 'month', MONTH, 'active'),
+  ch(9, 'me', 'f5', 'score', 'week', LAST, 'active'),
+]
+const DATA = {
   me: { name: 'Max', code: 'K7Q2XM' },
   friends: [
-    { userId: 'f1', name: 'Lena', since: ago(40), stats: st('Lena', 86, 4, L === 'en' ? 'Warrior' : 'Krieger', 12, 9, 62.5), updatedAt: ago(0) },
-    { userId: 'f2', name: 'Jonas', since: ago(30), stats: st('Jonas', 74, 3, L === 'en' ? 'Squire' : 'Knappe', 5, 6, 95), updatedAt: ago(0) },
-    { userId: 'f3', name: 'Sarah', since: ago(20), stats: st('Sarah', 58, 2, L === 'en' ? 'Squire' : 'Knappe', 0, 3, 50), updatedAt: ago(1) },
-    { userId: 'f5', name: 'Tim', since: ago(15), stats: st('Tim', 49, 2, L === 'en' ? 'Recruit' : 'Rekrut', 3, 2, 70), updatedAt: ago(2) },
-    { userId: 'f6', name: 'Anna', since: ago(10), stats: st('Anna', 37, 1, L === 'en' ? 'Recruit' : 'Rekrut', 0, 1, 40), updatedAt: ago(3) },
+    { userId: 'f1', name: 'Lena', since: ago(40), stats: st('Lena', 86, 4, L === 'en' ? 'Warrior' : 'Krieger', 12, 9, 62.5, periods([4, 3, 20, 86], [12, 9, 44, 82], [4, 4, 17, 80])), updatedAt: ago(0) },
+    { userId: 'f2', name: 'Jonas', since: ago(30), stats: st('Jonas', 74, 3, L === 'en' ? 'Squire' : 'Knappe', 5, 6, 95, periods([3, 2, 14, 74], [10, 8, 52, 72], [3, 3, 15, 71])), updatedAt: ago(0) },
+    { userId: 'f3', name: 'Sarah', since: ago(20), stats: st('Sarah', 58, 2, L === 'en' ? 'Squire' : 'Knappe', 0, 3, 50, periods([2, 1, 9, 58], [7, 4, 30, 61], [3, 2, 11, 63])), updatedAt: ago(1) },
+    { userId: 'f5', name: 'Tim', since: ago(15), stats: st('Tim', 49, 2, L === 'en' ? 'Recruit' : 'Rekrut', 3, 2, 70, periods([2, 1, 7, 49], [6, 3, 22, 55], [3, 2, 12, 69])), updatedAt: ago(2) },
+    { userId: 'f6', name: 'Anna', since: ago(10), stats: st('Anna', 37, 1, L === 'en' ? 'Recruit' : 'Rekrut', 0, 1, 40, periods([1, 0, 4, 37], [4, 2, 15, 45], [2, 1, 6, 42])), updatedAt: ago(3) },
   ],
-  requests: [{ id: 9, userId: 'f4', name: 'David', incoming: true, at: ago(0) }],
+  requests: [],
 }
+const FRIENDS = { data: DATA, challenges: CHALLENGES }
 
 const shot = async (page, name) => { await sleep(1000); await page.screenshot({ path: path.join(OUT, name + '.png') }); console.log(L, name) }
 const top = (page) => page.evaluate(() => { const s = document.querySelector('.screen'); if (s) s.scrollTo(0, 0); window.scrollTo(0, 0) })
@@ -72,6 +92,8 @@ const setLang = (page, l) => page.evaluate(async (l) => {
   await load(page)
   await page.addStyleTag({ content: '.plan-badge{display:none!important}' })
 
+  if (ONLY === 'friends') { await friends(page); await browser.close(); return }
+
   await tab(page, 2); await top(page); await shot(page, 'home')
   await tab(page, 3); await top(page); await shot(page, 'food')
   await tab(page, 0); await top(page); await shot(page, 'stats')
@@ -81,13 +103,7 @@ const setLang = (page, l) => page.evaluate(async (l) => {
   await page.evaluate(() => { const s = document.querySelector('.screen'); if (s) s.scrollBy(0, -70); else window.scrollBy(0, -70) })
   await shot(page, 'body-muscles')
 
-  // friends: ranking with the eating streak (staged, no account needed)
-  await page.evaluate((f) => { window.__mockFriends = f }, FRIENDS)
-  await tab(page, 4); await top(page)
-  await page.click('.friends-btn'); await sleep(1200)
-  await page.evaluate(() => { const b = document.querySelector('.fullsheet-body'); const h = [...document.querySelectorAll('.section-title h2')].find((x) => /Rangliste|ranking/i.test(x.textContent)); if (b && h) b.scrollTo(0, h.offsetTop - 120) })
-  await shot(page, 'friends')
-  await load(page)
+  await friends(page)
 
   // appearance: the light mode (with the Aurora icon chosen)
   await page.evaluate(async () => {
@@ -138,6 +154,16 @@ const setLang = (page, l) => page.evaluate(async (l) => {
   })
   await browser.close()
 })().catch((e) => { console.error(e); process.exit(1) })
+
+// friends: running challenges and the ranking (staged, no account needed)
+async function friends(page) {
+  await page.evaluate((f, m) => { window.__mockFriends = f; window.__mockMine = m }, FRIENDS, MINE)
+  await tab(page, 4); await top(page)
+  await page.evaluate(() => document.querySelector('.friends-btn').click()); await sleep(1200)
+  await page.evaluate(() => { const b = document.querySelector('.fullsheet-body'); const h = [...document.querySelectorAll('.section-title h2')].find((x) => /Challenges/i.test(x.textContent)); if (b && h) b.scrollTo(0, h.offsetTop - 135) })
+  await shot(page, 'friends')
+  await load(page)
+}
 
 async function workout(page) {
   // running workout: first sets beat the last time (records and progress)

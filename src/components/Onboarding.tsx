@@ -8,7 +8,8 @@ import { Aurora } from './ui'
 
 /**
  * Intro for new users: phones with real screens like the App Store images,
- * scroll through every feature, skip at the top, "Weiter" at the bottom.
+ * one feature per screen that snaps in like a short-video feed (the phone
+ * swings in and lands), skip at the top, "Weiter" on the last screen.
  * After that an optional sign-up for the cloud backup. Can be opened again
  * from Settings (event "vis-onboarding").
  */
@@ -48,7 +49,7 @@ const sections = (): Section[] => [
     key: 'stats', shot: 'stats', eyebrow: t('Statistik', 'Stats'),
     title: t('Sieh deinen Fortschritt', 'See your progress'),
     text: t('Wochenscore aus Training, Volumen, Fortschritt, Konstanz und Körper – mit Verlauf und Diagrammen für jede Übung.', 'Week score from training, volume, progress, consistency and body – with history and charts for every exercise.'),
-    points: [t('Rekorde und 1RM pro Übung', 'Records and 1RM per exercise'), t('Volumen und Sätze pro Woche', 'Volume and sets per week')],
+    points: [t('Rekorde und 1RM pro Übung', 'Records and 1RM per exercise'), t('Volumen und Sätze pro Woche', 'Volume and sets per week'), t('Dezenter Hinweis, wenn eine Deload-Woche guttut', 'A subtle hint when a deload week would help'), t('Im Dezember dein Jahresrückblick', 'Your year in review every December')],
   },
   {
     key: 'food', shot: 'food', eyebrow: t('Ernährung', 'Nutrition'),
@@ -72,19 +73,19 @@ const sections = (): Section[] => [
     key: 'body', shot: 'body-muscles', eyebrow: t('Körper', 'Body'),
     title: t('Sieh, was du trainierst', 'See what you train'),
     text: t('Gewicht mit Bulk- und Cut-Phasen, Körpermaße und eine Heatmap, die jeden Muskel zeigt – auch die, die du liegen lässt.', 'Weight with bulk and cut phases, measurements and a heat map that shows every muscle – including the ones you skip.'),
-    points: [t('Gewichts-Trendlinie ohne Tagesschwankungen', 'Weight trend line without daily swings'), t('Phasenplaner mit KI', 'Phase planner with AI'), t('Heatmap vorne und hinten, 7 oder 30 Tage', 'Heat map front and back, 7 or 30 days'), t('Apple Health und Health Connect', 'Apple Health and Health Connect')],
+    points: [t('Gewichts-Trendlinie ohne Tagesschwankungen', 'Weight trend line without daily swings'), t('Phasenplaner mit KI', 'Phase planner with AI'), t('Heatmap vorne und hinten – mit Erholung: welcher Muskel noch Pause braucht', 'Heat map front and back – with recovery: which muscle still needs rest'), t('Apple Health und Health Connect, auch Schlaf', 'Apple Health and Health Connect, sleep too')],
   },
   {
     key: 'friends', shot: 'friends', eyebrow: t('Freunde', 'Friends'),
-    title: t('Trainiert zusammen', 'Train together'),
-    text: t('Im Profil oben das Freunde-Symbol: Code teilen, Anfragen annehmen und jede Woche in der Rangliste vergleichen – Wochenscore, Volumen, Bestwerte.', 'The friends icon at the top of your profile: share your code, accept requests and compare in a weekly ranking – week score, volume, best lifts.'),
-    points: [t('Ess-Streak in der Rangliste', 'Eating streak in the ranking'), t('Duell: du gegen einen Freund', 'Head-to-head: you vs a friend'), t('Nur dein Name und Fortschritt – nie deine E-Mail', 'Only your name and progress – never your e-mail')],
+    title: t('Fordere deine Freunde heraus', 'Challenge your friends'),
+    text: t('Im Profil oben das Freunde-Symbol: Code teilen, Anfragen annehmen und eine Woche oder einen Monat gegeneinander antreten – wer gewinnt, sieht man live.', 'The friends icon at the top of your profile: share your code, accept requests and go head to head for a week or a month – the score updates live.'),
+    points: [t('Gym-Besuche, Rekorde, Fortschritt oder Score', 'Gym visits, records, progress or score'), t('Wöchentliche Rangliste mit Ess-Streak', 'Weekly ranking with eating streak'), t('Nur dein Name und deine Summen – nie deine E-Mail', 'Only your name and totals – never your e-mail')],
   },
   {
     key: 'awards', shot: 'profile', eyebrow: 'Achievements',
     title: t('Vom Rookie zum Shōgun', 'From rookie to Shōgun'),
-    text: t('57 Achievements mit Sternen – ernste und welche zum Schmunzeln – und Ränge, die mit dir wachsen.', '57 achievements with stars – serious ones and some just for fun – and ranks that grow with you.'),
-    points: [t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image')],
+    text: t('68 Achievements mit Sternen – ernste und welche zum Schmunzeln – und Ränge, die mit dir wachsen.', '68 achievements with stars – serious ones and some just for fun – and ranks that grow with you.'),
+    points: [t('Feste Gewichtsziele für jede Muskelgruppe', 'Fixed weight goals for every muscle group'), t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image')],
   },
   {
     key: 'look', shot: 'look', eyebrow: t('Darstellung', 'Appearance'),
@@ -99,21 +100,29 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
   const body = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(0)
 
-  // sections slide in as they come into view
+  const [page, setPage] = useState(0)
+  // each page plays its entrance whenever it snaps in, and resets once it is gone
   useEffect(() => {
     if (step !== 'tour') return
-    const els = body.current?.querySelectorAll('.ob-reveal') ?? []
+    const els = [...(body.current?.querySelectorAll('.ob-reveal') ?? [])]
     const io = new IntersectionObserver((list) => {
-      for (const e of list) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) }
-    }, { root: body.current, threshold: 0.18 })
+      for (const e of list) {
+        if (e.intersectionRatio >= 0.6) e.target.classList.add('in')
+        else if (e.intersectionRatio < 0.05) e.target.classList.remove('in')
+      }
+    }, { root: body.current, threshold: [0, 0.05, 0.6] })
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [step])
 
   const onScroll = () => {
     const el = body.current
-    if (el) setProgress(Math.min(1, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)))
+    if (!el) return
+    setProgress(Math.min(1, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)))
+    const p = Math.round(el.scrollTop / Math.max(1, el.clientHeight))
+    if (p !== page) { setPage(p); haptic() }
   }
+  const pages = sections().length + 2
   // only the first time: afterwards the plans page, where Free is a real choice
   const [first] = useState(() => !onboarded())
   const plan = usePlan()
@@ -133,10 +142,15 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
           {step === 'tour' ? t('Überspringen', 'Skip') : t('Später', 'Later')}
         </button>
       </div>
-      <div className="ob-body" ref={body} onScroll={onScroll} key={step}>
+      {step === 'tour' && (
+        <div className="ob-dots" aria-hidden="true">
+          {Array.from({ length: pages }, (_, i) => <i key={i} className={i === page ? 'on' : ''} />)}
+        </div>
+      )}
+      <div className={'ob-body' + (step === 'tour' ? ' snap' : '')} ref={body} onScroll={onScroll} key={step}>
         {step === 'tour' ? (
           <>
-            <section className="ob-hero aurora-host open">
+            <section className="ob-page ob-hero aurora-host open">
               <Aurora soft className="ob-aurora" />
               <div className="ob-hero-phones">
                 <Phone src="workout" tilt={-12} className="ob-side left" />
@@ -144,23 +158,25 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
                 <Phone src="coach" tilt={12} className="ob-side right" />
               </div>
               <h1 className="ob-hero-title"><span className="chrome-text">{t('Training. Ernährung.', 'Training. Nutrition.')}</span><br /><span className="ob-em">{t('Mit KI.', 'Powered by AI.')}</span></h1>
-              <p className="ob-hero-text">{t('Willkommen bei VIS. Scroll durch – in einer Minute kennst du alles.', 'Welcome to VIS. Scroll through – in a minute you know it all.')}</p>
+              <p className="ob-hero-text">{t('Willkommen bei VIS. Wisch nach oben – in einer Minute kennst du alles.', 'Welcome to VIS. Swipe up – in a minute you know it all.')}</p>
               <div className="ob-scroll-hint" aria-hidden="true"><span /></div>
             </section>
 
             {sections().map((s, i) => (
-              <section key={s.key} className={'ob-sec ob-reveal' + (i % 2 ? ' flip' : '') + (s.killer ? ' killer' : '')}>
-                <div className="ob-sec-phone"><Phone src={s.shot} tilt={i % 2 ? 6 : -6} /></div>
-                <div className="ob-sec-text">
-                  <div className="ob-eyebrow"><i />{s.eyebrow}</div>
-                  <h2>{s.title}</h2>
-                  <p>{s.text}</p>
-                  <ul>{s.points.map((p) => <li key={p}>{p}</li>)}</ul>
+              <section key={s.key} className={'ob-page ob-reveal' + (i % 2 ? ' flip' : '')}>
+                <div className={'ob-sec' + (s.killer ? ' killer' : '')}>
+                  <div className="ob-sec-phone"><Phone src={s.shot} tilt={i % 2 ? 6 : -6} /></div>
+                  <div className="ob-sec-text">
+                    <div className="ob-eyebrow"><i />{s.eyebrow}</div>
+                    <h2>{s.title}</h2>
+                    <p>{s.text}</p>
+                    <ul>{s.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                  </div>
                 </div>
               </section>
             ))}
 
-            <section className="ob-end ob-reveal">
+            <section className="ob-page ob-end ob-reveal">
               <h2 className="chrome-text">{t('Bereit?', 'Ready?')}</h2>
               <p>{t('Die Einführung findest du jederzeit wieder unter Profil › Einstellungen – dort lässt sich auch alles Zusätzliche einzeln ausschalten.', 'You can open this intro again any time under Profile › Settings – where every extra can be switched off, too.')}</p>
               <button className="btn btn-chrome btn-block ob-next" onClick={next}>{t('Weiter', 'Continue')}</button>
