@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { reducedMotion } from '../anim'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { bodyCompForecast } from '../bodyComp'
 import { createPortal } from 'react-dom'
 import { describe, knownFoods, runActions, sanitize, type Action } from '../coachActions'
@@ -23,7 +22,7 @@ import { Aurora, Icon } from './ui'
  * and only runs after a tap. The conversation stays on this device.
  */
 interface Act { a: Action; done?: boolean; title?: string; detail?: string }
-interface Msg { id: string; role: 'user' | 'assistant'; text: string; at?: number; failed?: boolean; actions?: Act[]; templates?: { name: string; exercises: { ref: string; sets: number }[]; saved?: boolean }[] }
+interface Msg { id: string; role: 'user' | 'assistant'; text: string; actions?: Act[]; templates?: { name: string; exercises: { ref: string; sets: number }[]; saved?: boolean }[] }
 
 const KEY = 'vis.coach.v1'
 const load = (): Msg[] => {
@@ -44,38 +43,8 @@ export function Coach({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  /** the answer that is being "typed" right now (id + words shown so far) */
-  const [typing, setTyping] = useState<{ id: string; n: number } | null>(null)
-  const body = useRef<HTMLDivElement>(null)
-  const field = useRef<HTMLTextAreaElement>(null)
-  // stay at the newest message like a real chat – unless the user scrolled up to read
-  const pinned = useRef(true)
-  /** messages from this visit pop in; the ones loaded from before just stand there */
-  const fresh = useRef(new Set<string>())
-  const toBottom = (smooth = true) => {
-    const el = body.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' })
-  }
-  useLayoutEffect(() => { toBottom(false) }, [])
-  useEffect(() => { pinned.current = true; toBottom() }, [msgs.length, busy])
-  useEffect(() => { if (typing && pinned.current) toBottom(false) }, [typing])
-  // the answer appears word by word, a little faster for long ones
-  useEffect(() => {
-    if (!typing) return
-    const m = msgs.find((x) => x.id === typing.id)
-    const words = m ? m.text.split(/(\s+)/).length : 0
-    if (!m || typing.n >= words) { setTyping(null); return }
-    const step = Math.max(1, Math.ceil(words / 90))
-    const id = setTimeout(() => setTyping({ id: typing.id, n: typing.n + step }), 28)
-    return () => clearTimeout(id)
-  }, [typing, msgs])
-  // the text box grows with the text (up to about 5 lines)
-  useLayoutEffect(() => {
-    const el = field.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = Math.min(el.scrollHeight, 132) + 'px'
-  }, [text])
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs.length, busy])
 
   const name = (id: string) => store.exerciseById.get(id)?.name ?? id
 
@@ -147,49 +116,29 @@ export function Coach({ onClose }: { onClose: () => void }) {
 
   const starter = useMemo(() => STARTER_SPLIT.map((d) => `${d.name}: ${d.exercises.map((e) => `${e.id} ×${e.sets}`).join(', ')}`).join('\n'), [])
 
-  const ask = async (list: Msg[]) => {
-    setBusy(true); setError('')
+  const send = async (raw?: string) => {
+    const q = (raw ?? text).trim()
+    if (!q || busy) return
+    haptic()
+    const next: Msg[] = [...msgs, { id: uid(), role: 'user', text: q }]
+    setMsgs(next); keep(next); setText(''); setError(''); setBusy(true)
     try {
       const res = await foodAi({
-        messages: list.map((m) => ({ role: m.role, text: m.text })),
+        messages: next.map((m) => ({ role: m.role, text: m.text })),
         context, starter,
         catalog: store.exercises.map((e) => ({ id: e.id, name: e.name })),
         foods: known.map((k) => ({ id: k.id, name: k.food.name + (k.food.brand ? ` (${k.food.brand})` : '') + (k.note ? ` – Notiz: ${k.note}` : ''), kcal: k.food.kcal, p: k.food.p, c: k.food.c, f: k.food.f, ...(k.g ? { g: k.g } : {}) })),
         now: localIso().slice(0, 16),
       }, 'coach')
       const actions = sanitize(Array.isArray(res.actions) ? res.actions : [], store).map((a) => ({ a, ...describe(a, store, knownMap) }))
-      const reply: Msg = { id: uid(), role: 'assistant', text: String(res.reply ?? ''), at: Date.now(), actions }
-      fresh.current.add(reply.id)
-      const withReply: Msg[] = [...list, reply]
+      const withReply: Msg[] = [...next, { id: uid(), role: 'assistant', text: String(res.reply ?? ''), actions }]
       setMsgs(withReply); keep(withReply)
-      if (!reducedMotion()) setTyping({ id: reply.id, n: 0 })
       haptic()
     } catch (e) {
-      // the question stays, marked as not sent, with "send again" under it
-      const failed = list.map((m, k) => (k === list.length - 1 ? { ...m, failed: true } : m))
-      setMsgs(failed); keep(failed)
       setError((e as Error).message)
     } finally {
       setBusy(false)
     }
-  }
-
-  const send = (raw?: string) => {
-    const q = (raw ?? text).trim()
-    if (!q || busy) return
-    haptic()
-    const mine: Msg = { id: uid(), role: 'user', text: q, at: Date.now() }
-    fresh.current.add(mine.id)
-    const next: Msg[] = [...msgs.filter((m) => !m.failed), mine]
-    setMsgs(next); keep(next); setText('')
-    void ask(next)
-  }
-  const retry = () => {
-    if (busy) return
-    haptic()
-    const list = msgs.map((m) => (m.failed ? { ...m, failed: false } : m))
-    setMsgs(list)
-    void ask(list)
   }
 
   // run one action (i) or all open ones (i = -1) of an answer
@@ -211,97 +160,61 @@ export function Coach({ onClose }: { onClose: () => void }) {
     ? ['How was my week?', 'Create an Upper/Lower plan for me', 'Log 2 eggs and a slice of toast for breakfast', 'Sort my templates smartly']
     : ['Wie lief meine Woche?', 'Erstell mir einen Upper/Lower-Plan', 'Trag 2 Eier und eine Semmel zum Frühstück ein', 'Sortier meine Vorlagen sinnvoll']
 
-  const clock = (ms: number) => new Date(ms).toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'de-AT', { hour: '2-digit', minute: '2-digit' })
-  const dayLabel = (ms: number) => {
-    const d = new Date(ms), now = new Date()
-    const days = Math.round((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5)
-    const day = days === 0 ? t('Heute', 'Today') : days === 1 ? t('Gestern', 'Yesterday') : d.toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'de-AT', { weekday: 'short', day: 'numeric', month: 'short' })
-    return `${day} ${clock(ms)}`
-  }
-
   return createPortal(
     <div className="fullsheet coach aurora-host">
       <Aurora soft strength={0.6} className="coach-aurora" />
-      <div className="fullsheet-head coach-head">
+      <div className="fullsheet-head">
         <button className="icon-btn" onClick={onClose} aria-label={t('Schließen', 'Close')}><Icon.back /></button>
-        <div className="coach-avatar" aria-hidden="true">✦</div>
         <div className="grow">
-          <div className="coach-name">{t('Coach', 'Coach')}</div>
+          <div style={{ fontWeight: 700, fontSize: 18 }}>{t('KI-Coach', 'AI coach')}</div>
           {/* EU AI Act Art. 50: say plainly that this is an AI */}
-          <div className="coach-status">{busy ? t('schreibt …', 'typing …') : t('KI · kennt deine Daten', 'AI · knows your data')}</div>
+          <div className="faint" style={{ fontSize: 12 }}>{t('Eine KI – kennt deine Trainings, Ernährung und Phasen', 'An AI – knows your training, food and phases')}</div>
         </div>
         <CreditPill credit={credit} />
-        {msgs.length > 0 && (
-          <button className="icon-btn" onClick={() => { haptic(); setMsgs([]); keep([]); setTyping(null); setError('') }} aria-label={t('Neuer Chat', 'New chat')}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-          </button>
-        )}
+        {msgs.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => { setMsgs([]); keep([]) }}>{t('Neu', 'New')}</button>}
       </div>
-      <div className="fullsheet-body coach-body" ref={body}
-        onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}>
-        <div className="coach-thread">
-          {msgs.length === 0 && (
-            <div className="coach-empty">
-              <div className="coach-spark" aria-hidden="true">✦</div>
-              <p>{t('Frag mich alles zu deinem Training und deiner Ernährung – oder lass mich etwas erledigen: Vorlagen, Übungen, Rezepte, Essen eintragen, Gewicht, Phase.', 'Ask me anything about your training and food – or let me do things: templates, exercises, recipes, logging food, weight, phase.')}</p>
-              <div className="coach-ideas">{ideas.map((x) => <button key={x} className="chip" onClick={() => send(x)}>{x}</button>)}</div>
-            </div>
-          )}
-          {msgs.length > 0 && <div className="coach-note">{t('Antworten kommen von einer KI und können Fehler enthalten. Kein Ersatz für ärztlichen Rat.', 'Answers come from an AI and can be wrong. Not a substitute for medical advice.')}</div>}
-          {msgs.map((m, k) => {
-            const prev = msgs[k - 1], nextMsg = msgs[k + 1]
-            // a time line when a conversation starts or after a break of 30 minutes
-            const showTime = m.at && (!prev?.at || m.at - prev.at > 30 * 6e4)
-            const first = !prev || prev.role !== m.role || showTime
-            const last = !nextMsg || nextMsg.role !== m.role || (nextMsg.at && m.at && nextMsg.at - m.at > 30 * 6e4)
-            const typed = typing?.id === m.id
-            const shown = typed ? m.text.split(/(\s+)/).slice(0, typing!.n).join('') : m.text
-            return (
-              <div key={m.id}>
-                {showTime && <div className="coach-time">{dayLabel(m.at!)}</div>}
-                <div className={'coach-msg ' + m.role + (fresh.current.has(m.id) ? ' new' : '') + (first ? ' first' : '') + (last ? ' last' : '') + (m.failed ? ' failed' : '')}>
-                  <div className="coach-bubble">{shown}{typed && <span className="coach-caret" aria-hidden="true" />}</div>
-                  {m.failed && (
-                    <button className="coach-retry" onClick={retry} disabled={busy}>
-                      {t('Nicht gesendet · Erneut senden', 'Not sent · Send again')}
-                    </button>
-                  )}
-                  {!typed && m.actions?.map((x, i) => {
-                    // the text from when the answer came (afterwards the data has changed)
-                    const d = x.title ? { title: x.title, detail: x.detail ?? '' } : describe(x.a, store, knownMap)
-                    return (
-                      <div key={i} className={'coach-tpl' + (x.done ? ' done' : '')}>
-                        <div className="coach-tpl-name">{d.title}</div>
-                        {d.detail && <div className="faint" style={{ fontSize: 12.5, lineHeight: 1.45 }}>{d.detail}</div>}
-                        <button className={'btn btn-sm ' + (x.done ? 'btn-ghost' : 'btn-chrome')} disabled={x.done} onClick={() => run(m.id, i)}>
-                          {x.done ? t('Erledigt ✓', 'Done ✓') : t('Übernehmen', 'Apply')}
-                        </button>
-                      </div>
-                    )
-                  })}
-                  {!typed && (m.actions?.filter((x) => !x.done).length ?? 0) > 1 && (
-                    <button className="btn btn-sm btn-ghost coach-all" onClick={() => run(m.id, -1)}>{t('Alles übernehmen', 'Apply all')}</button>
-                  )}
+      <div className="fullsheet-body coach-body">
+        {msgs.length === 0 && (
+          <div className="coach-empty">
+            <div className="coach-spark" aria-hidden="true">✦</div>
+            <p>{t('Frag mich alles zu deinem Training und deiner Ernährung – oder lass mich etwas erledigen: Vorlagen, Übungen, Rezepte, Essen eintragen, Gewicht, Phase.', 'Ask me anything about your training and food – or let me do things: templates, exercises, recipes, logging food, weight, phase.')}</p>
+            <p className="faint" style={{ fontSize: 12 }}>{t('Antworten kommen von einer KI und können Fehler enthalten. Kein Ersatz für ärztlichen Rat.', 'Answers come from an AI and can be wrong. Not a substitute for medical advice.')}</p>
+            <div className="coach-ideas">{ideas.map((x) => <button key={x} className="chip" onClick={() => send(x)}>{x}</button>)}</div>
+          </div>
+        )}
+        {msgs.map((m) => (
+          <div key={m.id} className={'coach-msg ' + m.role}>
+            <div className="coach-bubble">{m.text}</div>
+            {m.actions?.map((x, i) => {
+              // the text from when the answer came (afterwards the data has changed)
+              const d = x.title ? { title: x.title, detail: x.detail ?? '' } : describe(x.a, store, knownMap)
+              return (
+                <div key={i} className={'coach-tpl' + (x.done ? ' done' : '')}>
+                  <div className="coach-tpl-name">{d.title}</div>
+                  {d.detail && <div className="faint" style={{ fontSize: 12.5, lineHeight: 1.45 }}>{d.detail}</div>}
+                  <button className={'btn btn-sm ' + (x.done ? 'btn-ghost' : 'btn-chrome')} disabled={x.done} onClick={() => run(m.id, i)}>
+                    {x.done ? t('Erledigt ✓', 'Done ✓') : t('Übernehmen', 'Apply')}
+                  </button>
                 </div>
-              </div>
-            )
-          })}
-          {busy && <div className="coach-msg assistant new first last"><div className="coach-bubble coach-typing" aria-label={t('Coach schreibt', 'Coach is typing')}><i /><i /><i /></div></div>}
-          {error && !busy && <div className="coach-error" role="alert">{error}</div>}
-        </div>
+              )
+            })}
+            {(m.actions?.filter((x) => !x.done).length ?? 0) > 1 && (
+              <button className="btn btn-sm btn-ghost coach-all" onClick={() => run(m.id, -1)}>{t('Alles übernehmen', 'Apply all')}</button>
+            )}
+          </div>
+        ))}
+        {busy && <div className="coach-msg assistant"><div className="coach-bubble coach-typing"><i /><i /><i /></div></div>}
+        {error && <div className="hint" style={{ color: 'var(--danger)' }}><span>{error}</span></div>}
+        <div ref={end} />
       </div>
       <form className="coach-input" onSubmit={(e) => { e.preventDefault(); send() }}>
-        <div className="coach-composer">
-          <textarea ref={field} rows={1} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send"
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
-            // keyboard up: keep the latest messages in view above the box
-            onFocus={() => setTimeout(() => toBottom(), 350)}
-            aria-label={t('Nachricht an den Coach', 'Message the coach')}
-            placeholder={t('Nachricht', 'Message')} />
-          <button className="coach-send" type="submit" disabled={!text.trim() || busy} aria-label={t('Senden', 'Send')}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-          </button>
-        </div>
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)}
+          // keyboard up: keep the latest messages in view above the box
+          onFocus={() => setTimeout(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 400)}
+          placeholder={t('Nachricht an den Coach', 'Message the coach')} />
+        <button className="coach-send" type="submit" disabled={!text.trim() || busy} aria-label={t('Senden', 'Send')}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+        </button>
       </form>
     </div>,
     document.body,
