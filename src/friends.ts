@@ -1,3 +1,4 @@
+import type { PeriodStats } from './challenges'
 import { getSession, supabase } from './cloud'
 
 /**
@@ -19,6 +20,8 @@ export interface FriendStats {
   volumeWeek: number
   lifts: { bench?: number; squat?: number; deadlift?: number }
   lastWorkout?: string
+  /** totals per week ('w:Monday') and month ('m:YYYY-MM') – the base for challenges */
+  periods?: Record<string, PeriodStats>
 }
 export interface Friend { userId: string; name: string; since: string; stats: FriendStats | null; updatedAt: string | null }
 export interface Request { id: number; userId: string; name: string; incoming: boolean; at: string }
@@ -92,6 +95,9 @@ export async function publishStats(stats: FriendStats) {
 export async function incomingCount(): Promise<number> {
   const s = await getSession()
   if (!supabase || !s) return 0
-  const { count } = await sb().from('friendships').select('id', { count: 'exact', head: true }).eq('addressee', s.user.id).eq('status', 'pending')
-  return count ?? 0
+  const [f, c] = await Promise.all([
+    sb().from('friendships').select('id', { count: 'exact', head: true }).eq('addressee', s.user.id).eq('status', 'pending'),
+    sb().from('friend_challenges').select('id', { count: 'exact', head: true }).eq('opponent', s.user.id).eq('status', 'pending'),
+  ])
+  return (f.count ?? 0) + (c.count ?? 0)
 }
