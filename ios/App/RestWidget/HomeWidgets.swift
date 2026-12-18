@@ -90,11 +90,15 @@ enum WidgetFiles {
 private func tr(_ lang: String, _ de: String, _ en: String) -> String { lang == "en" ? en : de }
 
 private enum Palette {
-    static let bg = Color(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0C / 255)
+    /// follows the iPhone's appearance: dark widgets in dark mode, white ones in light mode
+    private static func dyn(_ dark: UIColor, _ light: UIColor) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+    static let bg = dyn(UIColor(red: 0x0B / 255, green: 0x0B / 255, blue: 0x0C / 255, alpha: 1), .white)
     static let emerald = Color(red: 34 / 255, green: 199 / 255, blue: 132 / 255)
-    static let good = Color(red: 0x8F / 255, green: 0xD1 / 255, blue: 0x9E / 255)
-    static let text2 = Color(white: 0.63)
-    static let track = Color.white.opacity(0.12)
+    static let good = dyn(UIColor(red: 0x8F / 255, green: 0xD1 / 255, blue: 0x9E / 255, alpha: 1), UIColor(red: 0.13, green: 0.55, blue: 0.36, alpha: 1))
+    static let text2 = dyn(UIColor(white: 0.63, alpha: 1), UIColor(white: 0.43, alpha: 1))
+    static let track = dyn(UIColor(white: 1, alpha: 0.12), UIColor(white: 0, alpha: 0.08))
 }
 
 private func localDay(_ date: Date) -> String {
@@ -149,6 +153,14 @@ private func recoveryColor(_ s: MuscleState?) -> Color? {
 struct Branded<Content: View>: View {
     @Environment(\.widgetFamily) var family
     @ViewBuilder let content: Content
+    @Environment(\.colorScheme) var scheme
+
+    /// silver on dark widgets, darker steel on white ones (like the app's light mode)
+    private var chrome: [Color] {
+        scheme == .dark
+            ? [Color(white: 0.96), Color(white: 0.62), Color(white: 0.9), Color(white: 0.55)]
+            : [Color(white: 0.56), Color(white: 0.17), Color(white: 0.63), Color(white: 0.23)]
+    }
 
     var body: some View {
         switch family {
@@ -160,7 +172,7 @@ struct Branded<Content: View>: View {
                         .font(.system(size: 9, weight: .black))
                         .tracking(2.6)
                         .foregroundStyle(LinearGradient(
-                            colors: [Color(white: 0.96), Color(white: 0.62), Color(white: 0.9), Color(white: 0.55)],
+                            colors: chrome,
                             startPoint: .topLeading, endPoint: .bottomTrailing))
                         .offset(y: 6)
                         .accessibilityHidden(true)
@@ -257,6 +269,7 @@ struct RecoveryWidgetView: View {
             default:
                 HStack(spacing: 12) {
                     RecoveryChart(states: states, chart: chart, regions: regions)
+                        .offset(x: -4, y: 5)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(tr(lang, "Erholung", "Recovery")).font(.headline)
                         if resting.isEmpty {
