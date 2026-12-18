@@ -2,6 +2,7 @@ import { t } from './i18n'
 import { useSyncExternalStore } from 'react'
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import type { Snapshot } from './db'
+import { LEGAL_VERSION } from './legalTexts'
 
 /**
  * Cloud backup: every change uploads a full snapshot as a new row in `backups`
@@ -50,7 +51,7 @@ export async function requestPasswordReset(email: string) {
 /** Sets a new password for the signed-in (or recovering) account. */
 export async function setNewPassword(password: string) {
   if (password.length < MIN_PASSWORD) throw new Error(t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`))
-  const { error } = await supabase!.auth.updateUser({ password })
+  const { error } = await supabase!.auth.updateUser({ password, data: { needs_password: false } })
   if (error) throw new Error(translate(error.message))
 }
 
@@ -152,6 +153,11 @@ function hash(s: string) {
   return `${s.length}:${h}`
 }
 
+/** The account agreed to the current terms and the health-data consent (see ConsentGate). */
+export function hasConsent(s: Session | null) {
+  return (s?.user.user_metadata as { consent?: { v?: string } } | undefined)?.consent?.v === LEGAL_VERSION
+}
+
 export async function getSession(): Promise<Session | null> {
   if (!supabase) return null
   return (await supabase.auth.getSession()).data.session
@@ -166,13 +172,26 @@ export async function signIn(email: string, password: string) {
 /** New accounts need at least this many characters (sign-in with older, shorter passwords still works). */
 export const MIN_PASSWORD = 8
 
-export async function signUp(email: string, password: string, consent: Record<string, unknown>) {
-  if (password.length < MIN_PASSWORD) throw new Error(t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`))
-  const { data, error } = await supabase!.auth.signUp({
-    email, password, options: { emailRedirectTo: appUrl(), data: { consent } },
+/**
+ * New account, the usual way round: only the e-mail now. The account gets a random
+ * password nobody knows and the flag `needs_password`; the confirmation link opens
+ * a page where the user sets the real password (see Confirmed). Until then nobody
+ * can sign in with it.
+ */
+export async function signUp(email: string, consent: Record<string, unknown>) {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  const placeholder = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  const { error } = await supabase!.auth.signUp({
+    email, password: placeholder, options: { emailRedirectTo: appUrl(), data: { consent, needs_password: true } },
   })
   if (error) throw new Error(translate(error.message))
-  return { needsConfirm: !data.session }
+}
+
+/** Sets the password of a just-confirmed account (from the link in the sign-up mail). */
+export async function setFirstPassword(password: string) {
+  if (password.length < MIN_PASSWORD) throw new Error(t(`Passwort braucht mindestens ${MIN_PASSWORD} Zeichen`, `Password needs at least ${MIN_PASSWORD} characters`))
+  const { error } = await supabase!.auth.updateUser({ password, data: { needs_password: false } })
+  if (error) throw new Error(translate(error.message))
 }
 
 /** Accept the current legal texts for a signed-in account (logged by the database). */
@@ -219,6 +238,9 @@ export async function upload(snap: Snapshot, force = false): Promise<boolean> {
   if (!supabase) return false
   const session = await getSession()
   if (!session) return false
+  // health data only goes to the cloud with consent to the current texts (accounts from
+  // Google / Apple sign-in give it in the ConsentGate right after the first sign-in)
+  if (!hasConsent(session)) return false
   const json = JSON.stringify(snap)
   const h = hash(json)
   if (!force && LS.get('vis.lastHash') === h) return false
