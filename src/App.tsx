@@ -141,6 +141,7 @@ function Shell() {
       <div className="app">
         {!content && <div className="top-blur" />}
         <div className="app" style={content ? { visibility: 'hidden' } : undefined} aria-hidden={!!content}>
+          <main className="app-main">
           <Fragment key={lang}>
           {tab === 'train' && <Home onOpenWorkout={() => setShowWorkout(true)} onOpenStats={() => { haptic(); setTab('stats') }} onOpenBody={(f) => { haptic(); setBodyFocus(f ?? null); setTab('body') }} onOpenFood={() => { haptic(); setTab('food') }} toast={setToast} />}
           {tab === 'stats' && <Stats />}
@@ -148,16 +149,17 @@ function Shell() {
           {tab === 'profile' && <Profile toast={setToast} />}
           {tab === 'food' && <Nutrition />}
           </Fragment>
-          {!nativeTabs && <nav className="tabbar">
+          </main>
+          {!nativeTabs && <nav className="tabbar" aria-label={t('Bereiche', 'Sections')}>
             {TABS.map((t) => (
-              <Tap key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => { if (t.id !== tab) haptic(); setBodyFocus(null); setTab(t.id) }}>
+              <Tap key={t.id} aria-current={tab === t.id ? 'page' : undefined} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => { if (t.id !== tab) haptic(); setBodyFocus(null); setTab(t.id) }}>
                 <t.icon />
                 {t.label()}
               </Tap>
             ))}
           </nav>}
         </div>
-        {content && <div className="overlay" key={stack.length + (showWorkout ? 'w' : '')}><Fragment key={lang}>{content}</Fragment></div>}
+        {content && <div className="overlay" role="main" key={stack.length + (showWorkout ? 'w' : '')}><Fragment key={lang}>{content}</Fragment></div>}
         {toast && <Toast text={toast} onDone={clearToast} />}
         {celebrate && <Celebration id={celebrate} onClose={() => setCelebrate(null)} />}
         {paywall && <Paywall reason={paywall.reason} onClose={() => setPaywall(false)} />}

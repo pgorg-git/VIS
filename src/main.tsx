@@ -9,9 +9,11 @@ import type { LegalDoc } from './legalTexts'
 import './styles.css'
 import { applyStoredTheme } from './theme'
 import { installViewportFix } from './viewport'
+import { installA11y } from './a11y'
 
 registerSW({ immediate: true })
 installViewportFix()
+installA11y()
 applyStoredTheme()
 
 // opened from the link in the sign-up e-mail: only confirm, don't start the web app

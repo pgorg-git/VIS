@@ -1,3 +1,4 @@
+import { cleanSnapshot, readJsonFile } from '../sanitize'
 import { useEffect, useRef, useState } from 'react'
 import { openLegal } from '../components/Legal'
 import { VERSE_COUNT } from '../verses'
@@ -49,8 +50,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
 
   const importBackup = async (f: File) => {
     try {
-      const data = JSON.parse(await f.text())
-      if (data.app !== 'vis' || !Array.isArray(data.workouts)) throw new Error(t('Keine VIS-Sicherung', 'Not a VIS backup'))
+      // checked field by field: a backup file can come from anywhere
+      const data = cleanSnapshot(await readJsonFile(f))
       await store.importSnapshot(normalizeSnapshot(data, store.settings))
       toast(t('Sicherung wiederhergestellt', 'Backup restored'))
     } catch (e) {
@@ -371,7 +372,7 @@ function Toggle({ label, sub, on, set }: { label: string; sub: string; on: boole
   return (
     <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ flex: 1 }}>{label}<div className="faint" style={{ fontSize: 13 }}>{sub}</div></div>
-      <div className="segmented" style={{ width: 120, flexShrink: 0 }}>
+      <div className="segmented" role="group" aria-label={label} style={{ width: 120, flexShrink: 0 }}>
         <button className={!on ? 'on' : ''} onClick={() => set(false)}>{t('Aus', 'Off')}</button>
         <button className={on ? 'on' : ''} onClick={() => set(true)}>{t('An', 'On')}</button>
       </div>

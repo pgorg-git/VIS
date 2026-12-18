@@ -1,3 +1,4 @@
+import { checkImageFile, checkPixels } from '../sanitize'
 import { t } from '../i18n'
 import { useState } from 'react'
 import { pickFile } from '../files'
@@ -16,6 +17,7 @@ export function Avatar({ size = 64, onClick }: { size?: number; onClick?: () => 
 
 /** Center-crops and scales an image file to a square JPEG data URL. */
 export async function squareImage(file: File, size = 256): Promise<string> {
+  await checkImageFile(file)
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -24,6 +26,7 @@ export async function squareImage(file: File, size = 256): Promise<string> {
       i.onerror = () => reject(new Error(t('Bild konnte nicht gelesen werden', 'Could not read the image')))
       i.src = url
     })
+    checkPixels(img.naturalWidth, img.naturalHeight)
     const s = Math.min(img.naturalWidth, img.naturalHeight)
     const c = document.createElement('canvas')
     c.width = c.height = size

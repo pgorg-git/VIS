@@ -1860,3 +1860,33 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 
 /* "Passwort vergessen?" under the password field */
 .pw-forgot { display: block; margin: 8px 2px 0 auto; font-size: 13px; }
+
+/* ---- accessibility ---- */
+.app-main { display: contents; }
+.sheet:focus { outline: none; }
+/* only when the system asks for less motion (iPhone: Settings › Accessibility › Motion ›
+   Reduce Motion): animations and transitions end at once; everything else stays as it is */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* narrow screens – mostly a large iPhone text size (the app zooms the page, see
+   RootViewController.applyTextSize): keep all five tabs, names and macro values readable */
+@media (max-width: 359px) {
+  .tab { min-width: 0; flex: 1 1 0; padding: 4px 2px; font-size: 10px; }
+  .profile-head { gap: 10px; }
+  .profile-head .icon-btn { width: 38px !important; height: 38px !important; }
+  .profile-head .nm { overflow-wrap: break-word; }
+  .nut-macro-top { font-size: 12px; flex-wrap: wrap; column-gap: 6px; }
+  .nut-macro-top > :last-child { white-space: nowrap; }
+  .act-start .btn { min-width: 0; padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  .nut-actions { gap: 8px; }
+  .nut-actions .btn { min-width: 0; }
+  .nut-scan.big { width: 46px; }
+}

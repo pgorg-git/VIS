@@ -1,3 +1,4 @@
+import { cleanFriendStats, cleanText } from './sanitize'
 import { getSession, supabase } from './cloud'
 
 /**
@@ -38,12 +39,13 @@ export async function loadFriends(): Promise<FriendsData> {
   ])
   if (p.error) throw new Error(p.error.message)
   if (f.error) throw new Error(f.error.message)
-  const profiles = new Map((p.data ?? []).map((x) => [x.user_id as string, x as { user_id: string; name: string; code: string }]))
+  // names and stats are written by other people: cleaned before anything shows them
+  const profiles = new Map((p.data ?? []).map((x) => [x.user_id as string, { ...(x as { user_id: string; name: string; code: string }), name: cleanText(x.name, 40) || '?' }]))
   const mine = profiles.get(me)
   const rows = (f.data ?? []) as { id: number; requester: string; addressee: string; status: string; created_at: string }[]
   const friendIds = rows.filter((r) => r.status === 'accepted').map((r) => (r.requester === me ? r.addressee : r.requester))
   const st = friendIds.length ? await sb().from('friend_stats').select('user_id, stats, updated_at').in('user_id', friendIds) : { data: [], error: null }
-  const stats = new Map(((st.data ?? []) as { user_id: string; stats: FriendStats; updated_at: string }[]).map((x) => [x.user_id, x]))
+  const stats = new Map(((st.data ?? []) as { user_id: string; stats: unknown; updated_at: string }[]).map((x) => [x.user_id, { ...x, stats: cleanFriendStats(x.stats) as FriendStats | null }]))
   return {
     me: mine ? { name: mine.name, code: mine.code } : null,
     friends: rows.filter((r) => r.status === 'accepted').map((r) => {
@@ -59,7 +61,7 @@ export async function loadFriends(): Promise<FriendsData> {
 }
 
 export async function saveProfile(name: string) {
-  const { data, error } = await sb().rpc('friend_profile', { new_name: name.trim().slice(0, 40) })
+  const { data, error } = await sb().rpc('friend_profile', { new_name: cleanText(name, 40) })
   if (error) throw new Error(error.message)
   return ((data ?? []) as { name: string; code: string }[])[0]
 }
