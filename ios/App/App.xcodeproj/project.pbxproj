@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		C0DE00000000000000000042 /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000041 /* HealthPlugin.swift */; };
 		C0DE00000000000000000062 /* WidgetDataPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000061 /* WidgetDataPlugin.swift */; };
+		C0DE00000000000000000072 /* SignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000071 /* SignInPlugin.swift */; };
 		C0DE00000000000000000064 /* HomeWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000063 /* HomeWidgets.swift */; };
 		C0DE00000000000000000052 /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000051 /* AppIconPlugin.swift */; };
 		C0DE00000000000000000011 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000001 /* RootViewController.swift */; };
@@ -58,6 +59,7 @@
 /* Begin PBXFileReference section */
 		C0DE00000000000000000041 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000061 /* WidgetDataPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataPlugin.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000071 /* SignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInPlugin.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000063 /* HomeWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000065 /* RestWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RestWidget.entitlements; sourceTree = "<group>"; };
 		C0DE00000000000000000051 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPlugin.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 				C0DE00000000000000000041 /* HealthPlugin.swift */,
 				C0DE00000000000000000051 /* AppIconPlugin.swift */,
 				C0DE00000000000000000061 /* WidgetDataPlugin.swift */,
+				C0DE00000000000000000071 /* SignInPlugin.swift */,
 				C0DE00000000000000000043 /* App.entitlements */,
 				C0DE00000000000000000002 /* NativeTabsPlugin.swift */,
 				C0DE00000000000000000003 /* RestActivityPlugin.swift */,
@@ -279,6 +282,7 @@
 				C0DE00000000000000000013 /* RestActivityPlugin.swift in Sources */,
 				C0DE00000000000000000019 /* PushupCounterPlugin.swift in Sources */,
 				C0DE00000000000000000062 /* WidgetDataPlugin.swift in Sources */,
+				C0DE00000000000000000072 /* SignInPlugin.swift in Sources */,
 				C0DE00000000000000000014 /* RestActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
