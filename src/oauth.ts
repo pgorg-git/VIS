@@ -34,6 +34,8 @@ let cached: Promise<Record<Provider, boolean>> | null = null
 /** Which providers are switched on in Supabase (public auth settings). */
 export function enabledProviders(): Promise<Record<Provider, boolean>> {
   cached ??= (async () => {
+    // Android app: Google blocks logins in app web views and there is no native flow yet (LAUNCH.md)
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() !== 'ios') return { google: false, apple: false }
     const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
     const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
     if (!url || !key) return { google: false, apple: false }
