@@ -978,7 +978,13 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .coach-empty p { color: var(--text-2); font-size: 15px; line-height: 1.45; margin: 10px auto 18px; max-width: 300px; }
 .coach-ideas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .coach-ideas .chip { height: auto; padding: 9px 14px; line-height: 1.3; }
-.coach-msg { display: flex; flex-direction: column; margin: 10px 0; animation: rise-in .3s ease-out both; }
+.coach-msg { display: flex; flex-direction: column; margin: 10px 0; }
+/* new messages glide in softly from their side; the answer's cards follow a moment later */
+.coach-msg.new { animation: coach-in-l .38s cubic-bezier(.2,.8,.3,1) both; }
+.coach-msg.new.user { animation-name: coach-in-r; }
+.coach-msg.new .coach-tpl, .coach-msg.new .coach-all { animation: coach-in-l .38s cubic-bezier(.2,.8,.3,1) .15s both; }
+@keyframes coach-in-l { from { opacity: 0; transform: translate(-8px, 6px); } to { opacity: 1; transform: none; } }
+@keyframes coach-in-r { from { opacity: 0; transform: translate(8px, 6px); } to { opacity: 1; transform: none; } }
 .coach-msg.user { align-items: flex-end; }
 .coach-bubble { max-width: 86%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
 .coach-msg.user .coach-bubble { background: var(--chrome); color: var(--on-chrome, #0a0a0a); border-bottom-right-radius: 6px; }
