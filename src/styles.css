@@ -1968,3 +1968,46 @@ html[data-theme="light"] .nut-ring-card.aurora-host .eyebrow, html[data-theme="l
 .social-or { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--text-3, #888); }
 .social-or::before, .social-or::after { content: ''; flex: 1; height: 1px; background: var(--line, rgba(255,255,255,.12)); }
 html[data-theme="light"] .social-apple { background: #000; color: #fff; }
+
+/* ---- widget preview in the intro (iPhone home screen, see WidgetPreview.tsx) ----
+   1em = 16 pt of a 393 pt wide iPhone screen, so everything scales with the phone frame */
+.wg-home { position: absolute; inset: 0; font-size: calc(var(--w) * .0373); color: #fff; padding: 4.4em 1.45em 0; display: flex; flex-direction: column; gap: 1.4em;
+  background: radial-gradient(120% 60% at 20% 10%, #12513a 0%, rgba(18,81,58,0) 60%), radial-gradient(90% 50% at 90% 85%, #1d2f5c 0%, rgba(29,47,92,0) 70%), #050607; text-align: left; }
+.wg-status { position: absolute; top: 1.05em; left: 2.2em; font-size: 1em; }
+.wg { background: #0b0b0c; border-radius: 1.35em; padding: .95em; box-shadow: 0 .3em 1.2em rgba(0,0,0,.45); overflow: hidden; }
+.wg-medium { height: 9.9em; display: flex; gap: .75em; }
+.wg-pair { display: flex; gap: 1.4em; }
+.wg-small { width: 9.9em; height: 9.9em; display: flex; flex-direction: column; }
+.wg-map { flex: 0 0 52%; display: flex; align-items: center; }
+.wg-map .mm-chart { width: 100%; margin: 0; }
+.wg-map .mm-caps { display: none; }
+.wg-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .32em; }
+.wg-title { font-size: 1.05em; font-weight: 600; margin-bottom: .1em; }
+.wg-row { display: flex; justify-content: space-between; font-size: .75em; }
+.wg-dim { color: #a1a1a6; font-variant-numeric: tabular-nums; }
+.wg-head { display: flex; justify-content: space-between; align-items: center; font-size: .72em; font-weight: 600; color: #a1a1a6; }
+.wg-ico { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.wg-ring { position: relative; flex: 1; margin: .35em 0; }
+.wg-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.wg-track, .wg-fill { fill: none; stroke-width: 9; }
+.wg-track { stroke: rgba(255,255,255,.12); }
+.wg-fill { stroke: #22c784; stroke-linecap: round; }
+.wg-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.wg-ring-text b { font-size: 1.2em; }
+.wg-ring-text span { font-size: .52em; color: #a1a1a6; }
+.wg-foot { font-size: .62em; color: #a1a1a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-big { margin-top: .2em; }
+.wg-big b { font-size: 2.5em; line-height: 1; }
+.wg-big span { font-size: 1.2em; font-weight: 600; color: #a1a1a6; }
+.wg-bars { display: flex; gap: .25em; margin-top: .45em; }
+.wg-bars i { flex: 1; height: .38em; border-radius: 1em; background: rgba(255,255,255,.12); }
+.wg-bars i.on { background: #22c784; }
+.wg-spacer { flex: 1; }
+.wg-streak { font-size: .62em; font-weight: 600; }
+.wg-apps { display: flex; justify-content: space-between; padding: 0 .35em; }
+.wg-app { width: 3.85em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.wg-app img, .wg-app i { width: 3.85em; height: 3.85em; border-radius: .9em; display: block; }
+.wg-app span { font-size: .6em; }
+.wg-dock { position: absolute; left: .75em; right: .75em; bottom: .75em; height: 5.6em; border-radius: 2em; background: rgba(255,255,255,.16); display: flex; justify-content: space-around; align-items: center; padding: 0 .7em; }
+.wg-dock i { width: 3.85em; height: 3.85em; border-radius: .9em; background: rgba(255,255,255,.22); }
+

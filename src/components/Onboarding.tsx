@@ -5,6 +5,7 @@ import { haptic } from '../lib'
 import { openPaywall, usePlan } from './AiCredit'
 import { CloudCard } from './CloudCard'
 import { Aurora } from './ui'
+import { WidgetPhone } from './WidgetPreview'
 
 /**
  * Intro for new users: phones with real screens like the App Store images,
@@ -31,7 +32,7 @@ function Phone({ src, tilt = 0, className = '' }: { src: string; tilt?: number; 
   )
 }
 
-interface Section { key: string; shot: string; eyebrow: string; title: string; text: string; points: string[]; killer?: boolean }
+interface Section { key: string; shot: string; widgets?: boolean; eyebrow: string; title: string; text: string; points: string[]; killer?: boolean }
 const sections = (): Section[] => [
   {
     key: 'train', shot: 'home', eyebrow: t('Training', 'Training'),
@@ -86,6 +87,12 @@ const sections = (): Section[] => [
     title: t('Vom Rookie zum Shōgun', 'From rookie to Shōgun'),
     text: t('68 Achievements mit Sternen – ernste und welche zum Schmunzeln – und Ränge, die mit dir wachsen.', '68 achievements with stars – serious ones and some just for fun – and ranks that grow with you.'),
     points: [t('Feste Gewichtsziele für jede Muskelgruppe', 'Fixed weight goals for every muscle group'), t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image')],
+  },
+  {
+    key: 'widgets', shot: '', widgets: true, eyebrow: t('Widgets · iPhone', 'Widgets · iPhone'),
+    title: t('VIS auf dem Homescreen', 'VIS on your home screen'),
+    text: t('Sieh auf einen Blick, welche Muskeln noch Pause brauchen, wie viele Kalorien übrig sind und wie deine Trainingswoche läuft – ohne die App zu öffnen.', 'See at a glance which muscles still need rest, how many calories are left and how your training week is going – without opening the app.'),
+    points: [t('Erholungs-Karte, die sich stündlich aktualisiert', 'Recovery map that updates every hour'), t('Ernährung heute und Training diese Woche', 'Nutrition today and training this week'), t('Auch auf dem Sperrbildschirm', 'On the lock screen too'), t('Homescreen lange drücken › + › VIS', 'Long-press the home screen › + › VIS')],
   },
   {
     key: 'look', shot: 'look', eyebrow: t('Darstellung', 'Appearance'),
@@ -165,7 +172,7 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
             {sections().map((s, i) => (
               <section key={s.key} className={'ob-page ob-reveal' + (i % 2 ? ' flip' : '')}>
                 <div className={'ob-sec' + (s.killer ? ' killer' : '')}>
-                  <div className="ob-sec-phone"><Phone src={s.shot} tilt={i % 2 ? 6 : -6} /></div>
+                  <div className="ob-sec-phone">{s.widgets ? <WidgetPhone tilt={i % 2 ? 6 : -6} /> : <Phone src={s.shot} tilt={i % 2 ? 6 : -6} />}</div>
                   <div className="ob-sec-text">
                     <div className="ob-eyebrow"><i />{s.eyebrow}</div>
                     <h2>{s.title}</h2>
