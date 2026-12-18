@@ -142,6 +142,35 @@ private func recoveryColor(_ s: MuscleState?) -> Color? {
         : Color(red: 1, green: 96 / 255, blue: 72 / 255).opacity(0.45 + 0.5 * s.load)
 }
 
+// MARK: - VIS mark
+
+/// "VIS" in the chrome look of the app, small, at the bottom centre of every home-screen widget
+/// (not on the lock screen, where widgets are tiny and drawn in one colour).
+struct Branded<Content: View>: View {
+    @Environment(\.widgetFamily) var family
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        switch family {
+        case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge:
+            content
+                .padding(.bottom, 8)
+                .overlay(alignment: .bottom) {
+                    Text("VIS")
+                        .font(.system(size: 9, weight: .black))
+                        .tracking(2.6)
+                        .foregroundStyle(LinearGradient(
+                            colors: [Color(white: 0.96), Color(white: 0.62), Color(white: 0.9), Color(white: 0.55)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .offset(y: 6)
+                        .accessibilityHidden(true)
+                }
+        default:
+            content
+        }
+    }
+}
+
 // MARK: - timeline
 
 struct VISEntry: TimelineEntry {
@@ -257,7 +286,7 @@ struct RecoveryWidgetView: View {
 struct RecoveryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "VISRecovery", provider: VISProvider()) { entry in
-            RecoveryWidgetView(entry: entry)
+            Branded { RecoveryWidgetView(entry: entry) }
                 .containerBackground(Palette.bg, for: .widget)
         }
         .configurationDisplayName("Erholung")
@@ -344,7 +373,7 @@ private struct MacroBar: View {
 struct NutritionWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "VISNutrition", provider: VISProvider()) { entry in
-            NutritionWidgetView(entry: entry)
+            Branded { NutritionWidgetView(entry: entry) }
                 .containerBackground(Palette.bg, for: .widget)
         }
         .configurationDisplayName("Ernährung heute")
@@ -403,7 +432,7 @@ struct WeekWidgetView: View {
 struct WeekWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "VISWeek", provider: VISProvider()) { entry in
-            WeekWidgetView(entry: entry)
+            Branded { WeekWidgetView(entry: entry) }
                 .containerBackground(Palette.bg, for: .widget)
         }
         .configurationDisplayName("Training diese Woche")
