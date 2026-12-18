@@ -1973,7 +1973,13 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 
 /* ---- widget preview in the intro (WidgetPreview.tsx): the widgets alone, floating in 3D ----
    1em = 16 pt on the iPhone; the group is 21.1em wide and scales with --ww */
-.wg-stage { --ww: min(290px, 74vw, calc((100dvh - 400px) * 1.05)); display: flex; justify-content: center; }
+.wg-stage { --ww: min(290px, 74vw, calc((100dvh - 400px) * 1.05)); position: relative; display: grid; cursor: pointer; justify-items: center; }
+.wg-stage > .wg-stack { grid-area: 1 / 1; transition: opacity .9s ease; }
+.wg-stage > .wg-stack.light, .wg-stage.show-light > .wg-stack:not(.light) { opacity: 0; }
+.wg-stage.show-light > .wg-stack.light { opacity: 1; }
+/* soft green light behind the widgets, like the glow elsewhere in the app */
+.wg-glow { grid-area: 1 / 1; align-self: center; width: 135%; aspect-ratio: 1.15; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(34,199,132,.55), rgba(34,199,132,.2) 55%, rgba(34,199,132,0)); filter: blur(26px); animation: ob-pulse 5s ease-in-out infinite; }
 .wg-stack { width: var(--ww); font-size: calc(var(--ww) / 21.1); color: #fff; text-align: left; display: flex; flex-direction: column; gap: 1.2em;
   transform: perspective(1100px) rotateX(12deg) rotateY(-14deg) rotateZ(2.5deg); -webkit-font-smoothing: antialiased; }
 .wg-stage.flip .wg-stack { transform: perspective(1100px) rotateX(12deg) rotateY(14deg) rotateZ(-2.5deg); }
@@ -1985,7 +1991,7 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 .wg-medium { height: 9.9em; display: flex; gap: .75em; }
 .wg-pair { display: flex; gap: 1.3em; }
 .wg-small { width: 9.9em; height: 9.9em; display: flex; flex-direction: column; }
-.wg-map { flex: 0 0 52%; display: flex; align-items: center; }
+.wg-map { flex: 0 0 47%; display: flex; align-items: center; position: relative; left: -.4em; top: .3em; margin-bottom: .3em; }
 .wg-map .mm-chart { width: 100%; margin: 0; }
 .wg-map .mm-caps { display: none; }
 .wg-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .32em; }
@@ -2011,6 +2017,16 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 .wg-bars i.on { background: #22c784; }
 .wg-spacer { flex: 1; }
 .wg-streak { font-size: .62em; font-weight: 600; }
+/* white version (iPhone in light mode) */
+.wg-stack.light { color: #111; }
+.wg-stack.light .wg { background: linear-gradient(160deg, #ffffff, #f1f1f3 60%); border-color: rgba(0,0,0,.06);
+  box-shadow: 0 1.6em 2.6em rgba(0,0,0,.45), 0 .3em .8em rgba(0,0,0,.25), inset 0 1px 0 #fff; }
+.wg-stack.light .wg::after { background: linear-gradient(120deg, rgba(255,255,255,.6), rgba(255,255,255,0) 40%); }
+.wg-stack.light .wg-dim, .wg-stack.light .wg-head, .wg-stack.light .wg-foot, .wg-stack.light .wg-ring-text span, .wg-stack.light .wg-big span { color: #6e6e73; }
+.wg-stack.light .wg-track { stroke: rgba(0,0,0,.08); }
+.wg-stack.light .wg-bars i { background: rgba(0,0,0,.08); }
+.wg-stack.light .wg-bars i.on { background: #22c784; }
+.wg-stack.light .wg-brand { background: linear-gradient(135deg, #8e8e93, #2c2c2e 45%, #a1a1a6 70%, #3a3a3c); -webkit-background-clip: text; background-clip: text; }
 /* entrance like the phones: swings in and lands */
 .ob-reveal .wg-stage { opacity: 0; transform: translateY(50px); }
 .ob-reveal.in .wg-stage { opacity: 1; transform: none; transition: transform 1.05s cubic-bezier(.2,.9,.3,1) .05s, opacity .5s ease-out .05s; }
