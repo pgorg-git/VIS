@@ -6,6 +6,7 @@ import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { dateLabel } from '../lib'
 import { locale, t } from '../i18n'
 import { useStore } from '../store'
+import { signInWithProvider, useProviders, type Provider } from '../oauth'
 import { ConsentChecks, consentComplete, consentRecord, noConsent, openLegal } from './Legal'
 import { Sheet } from './ui'
 
@@ -27,6 +28,8 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
   const [del, setDel] = useState(false)
   /** "Passwort vergessen": null = normal sign-in, 'ask' = email form, 'sent' = mail is on its way */
   const [forgot, setForgot] = useState<null | 'ask' | 'sent'>(null)
+  /** sign in with password, or a new account (e-mail first, password after the link), or "link sent" */
+  const [mode, setMode] = useState<'in' | 'up' | 'upSent'>('in')
 
   const snapshot = useCallback((): Snapshot => snapshotOf(store), [store])
 
@@ -38,8 +41,10 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
   }, [])
 
   // first time signed in on this device: decide between cloud data and local data
+  // (waits for consent: accounts from Google / Apple give it in the ConsentGate first)
+  const consented = cloud.hasConsent(session)
   useEffect(() => {
-    if (!session || ready) return
+    if (!session || ready || !consented) return
     cloud.listBackups().then(async (list) => {
       if (list.length) setFound(list[0])
       else {
@@ -50,7 +55,7 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
         toast(t('Erstes Cloud-Backup erstellt', 'First cloud backup created'))
       }
     }, (e) => setErr(String(e.message ?? e)))
-  }, [session, ready, snapshot, toast])
+  }, [session, ready, consented, snapshot, toast])
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setErr(null)
@@ -98,30 +103,53 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
     )
   }
 
+  if (!session && mode === 'upSent') {
+    return (
+      <div className="card">
+        <div style={{ fontWeight: 650 }}>{t('Bestätige deine E-Mail', 'Confirm your email')}</div>
+        <p className="muted" style={{ fontSize: 14, lineHeight: 1.5, marginTop: 6 }}>{t(`Wir haben einen Link an ${email.trim()} geschickt. Öffne ihn und leg dort dein Passwort fest – danach meldest du dich hier mit E-Mail und Passwort an.`, `We sent a link to ${email.trim()}. Open it and set your password there – then sign in here with your email and password.`)}</p>
+        <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>{t('Keine Mail? Schau im Spam-Ordner nach. Hast du schon ein Konto, kommt keine neue Mail – dann melde dich an oder nutze „Passwort vergessen“.', 'No email? Check your spam folder. If you already have an account no new email is sent – sign in or use “Forgot password”.')}</p>
+        {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
+        <button className="btn btn-chrome btn-block" style={{ marginTop: 14 }} onClick={() => { setMode('in'); setErr(null) }}>{t('Zur Anmeldung', 'Go to sign-in')}</button>
+        <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(async () => { await cloud.signUp(email.trim(), consentRecord()); toast(t('Link nochmal gesendet', 'Link sent again')) })}>{t('Link nochmal senden', 'Send link again')}</button>
+      </div>
+    )
+  }
+
+  if (!session && mode === 'up') {
+    const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    return (
+      <div className="card">
+        <div style={{ fontWeight: 650 }}>{t('Neues Konto', 'New account')}</div>
+        <p className="faint" style={{ fontSize: 13, marginTop: 2 }}>{t('Mit Apple oder Google geht’s am schnellsten. Oder mit E-Mail: Du bekommst einen Link zum Bestätigen – dort legst du dein Passwort fest.', "Apple or Google is quickest. Or use your email: you'll get a link to confirm it – that's where you set your password.")}</p>
+        <SocialButtons onError={setErr} />
+        <label className="lbl">{t('E-Mail', 'Email')}</label>
+        <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <ConsentChecks value={consent} onChange={setConsent} />
+        {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
+        <button className="btn btn-chrome btn-block" style={{ marginTop: 14 }} disabled={busy || !mailOk || !consentComplete(consent)} onClick={() => run(async () => {
+          await cloud.signUp(email.trim(), consentRecord())
+          setMode('upSent')
+        })}>{busy ? t('Sende…', 'Sending…') : t('Bestätigungs-Link senden', 'Send confirmation link')}</button>
+        <button className="link pw-forgot" style={{ marginTop: 12 }} onClick={() => { setMode('in'); setErr(null) }}>{t('Schon ein Konto? Anmelden', 'Already have an account? Sign in')}</button>
+      </div>
+    )
+  }
+
   if (!session) {
     return (
       <div className="card">
         <div style={{ fontWeight: 650 }}>{t('Cloud-Backup', 'Cloud backup')}</div>
         <p className="faint" style={{ fontSize: 13, marginTop: 2 }}>{t('Melde dich an, damit alles automatisch in der Cloud gesichert wird – auch wenn du das Handy verlierst.', 'Sign in so everything is backed up to the cloud automatically – even if you lose your phone.')}</p>
+        <SocialButtons onError={setErr} />
         <label className="lbl">{t('E-Mail', 'Email')}</label>
         <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="lbl">{t('Passwort', 'Password')}</label>
         <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />
         <button className="link pw-forgot" onClick={() => { setForgot('ask'); setErr(null) }}>{t('Passwort vergessen?', 'Forgot password?')}</button>
-        <div className="eyebrow" style={{ marginTop: 16 }}>{t('Für ein neues Konto', 'For a new account')}</div>
-        <p className={'pw-rule' + (pw && pw.length < cloud.MIN_PASSWORD ? ' bad' : pw ? ' ok' : '')}>
-          {pw.length >= cloud.MIN_PASSWORD ? '✓ ' : ''}{t(`Passwort mit mindestens ${cloud.MIN_PASSWORD} Zeichen`, `Password with at least ${cloud.MIN_PASSWORD} characters`)}
-          {pw && pw.length < cloud.MIN_PASSWORD ? ` · ${t(`noch ${cloud.MIN_PASSWORD - pw.length}`, `${cloud.MIN_PASSWORD - pw.length} more`)}` : ''}
-        </p>
-        <ConsentChecks value={consent} onChange={setConsent} />
         {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
-        <div className="grid-2" style={{ marginTop: 14 }}>
-          <button className="btn btn-chrome" disabled={busy || !email || !pw} onClick={() => run(async () => { await cloud.signIn(email.trim(), pw); refreshPlan() })}>{t('Anmelden', 'Sign in')}</button>
-          <button className="btn btn-ghost" disabled={busy || !email || pw.length < cloud.MIN_PASSWORD || !consentComplete(consent)} onClick={() => run(async () => {
-            const r = await cloud.signUp(email.trim(), pw, consentRecord())
-            if (r.needsConfirm) setErr(t('Fast fertig: Öffne den Link in der Bestätigungs-Mail und melde dich dann hier an.', 'Almost done: open the link in the confirmation email, then sign in here.'))
-          })}>{t('Registrieren', 'Sign up')}</button>
-        </div>
+        <button className="btn btn-chrome btn-block" style={{ marginTop: 14 }} disabled={busy || !email || !pw} onClick={() => run(async () => { await cloud.signIn(email.trim(), pw); refreshPlan() })}>{t('Anmelden', 'Sign in')}</button>
+        <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => { setMode('up'); setErr(null) }}>{t('Neues Konto erstellen', 'Create new account')}</button>
       </div>
     )
   }
@@ -248,5 +276,33 @@ export function PasswordRecovery({ toast }: { toast: (t: string) => void }) {
       {err && <p style={{ color: 'var(--danger)', fontSize: 13, marginTop: 10 }}>{err}</p>}
       <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} disabled={busy || short || pw !== pw2} onClick={save}>{busy ? t('Speichere…', 'Saving…') : t('Passwort speichern', 'Save password')}</button>
     </Sheet>
+  )
+}
+
+/** "Continue with Apple / Google" – only the providers switched on in Supabase. */
+function SocialButtons({ onError }: { onError: (e: string | null) => void }) {
+  const on = useProviders()
+  const [busy, setBusy] = useState<Provider | null>(null)
+  if (!on.apple && !on.google) return null
+  const go = async (p: Provider) => {
+    setBusy(p); onError(null)
+    try { await signInWithProvider(p) } catch (e) { onError((e as Error).message) } finally { setBusy(null) }
+  }
+  return (
+    <div className="social">
+      {on.apple && (
+        <button className="btn btn-block social-apple" disabled={!!busy} onClick={() => go('apple')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M16.37 12.62c-.02-2.33 1.9-3.45 1.99-3.5-1.09-1.59-2.78-1.81-3.38-1.83-1.44-.15-2.81.85-3.54.85-.73 0-1.86-.83-3.06-.81-1.57.02-3.02.92-3.83 2.32-1.63 2.83-.42 7.03 1.17 9.33.78 1.12 1.7 2.39 2.91 2.34 1.17-.05 1.61-.76 3.02-.76 1.41 0 1.81.76 3.05.73 1.26-.02 2.05-1.14 2.82-2.27.89-1.3 1.25-2.56 1.27-2.63-.03-.01-2.43-.93-2.45-3.69zM14.05 5.78c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.72 1.4-.6.69-1.12 1.79-.98 2.85 1.04.08 2.1-.53 2.74-1.31z" /></svg>
+          {busy === 'apple' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Apple', 'Continue with Apple')}
+        </button>
+      )}
+      {on.google && (
+        <button className="btn btn-block social-google" disabled={!!busy} onClick={() => go('google')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.57-5.16 3.57-8.81z" /><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.27v3.1A12 12 0 0 0 12 24z" /><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z" /><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.43-3.43A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.88 8.87 4.77 12 4.77z" /></svg>
+          {busy === 'google' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Google', 'Continue with Google')}
+        </button>
+      )}
+      <div className="social-or"><span>{t('oder mit E-Mail', 'or with email')}</span></div>
+    </div>
   )
 }

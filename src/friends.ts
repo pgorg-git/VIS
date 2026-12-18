@@ -1,6 +1,6 @@
 import type { PeriodStats } from './challenges'
 import { cleanFriendStats, cleanText } from './sanitize'
-import { getSession, supabase } from './cloud'
+import { getSession, hasConsent, supabase } from './cloud'
 
 /**
  * Friends (migration 0014): a profile is a chosen name and a 6-letter code.
@@ -85,7 +85,8 @@ export async function removeFriend(userId: string) {
 /** Publishes the own summary for friends (only when something changed). */
 export async function publishStats(stats: FriendStats) {
   const s = await getSession()
-  if (!supabase || !s) return
+  // training stats are only shared once the account agreed to the current terms
+  if (!supabase || !s || !hasConsent(s)) return
   const json = JSON.stringify(stats)
   const key = 'vis.friendStats'
   try { if (localStorage.getItem(key) === json) return } catch { /* ignore */ }

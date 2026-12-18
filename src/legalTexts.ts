@@ -28,7 +28,7 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Trainings, Übungen, Vorlagen, Gewicht, Körpermaße, Phasen, Ernährungseinträge, Rezepte und Einstellungen werden lokal auf deinem Gerät gespeichert. Wenn du Apple Health oder Health Connect verbindest, liest bzw. schreibt VIS dort die von dir freigegebenen Werte; diese Verbindung läuft auf deinem Gerät.',
       ] },
       { h: '4. Konto und Cloud-Backup', p: [
-        'Für ein Konto verarbeiten wir deine E-Mail-Adresse und dein Passwort (nur verschlüsselt als Hash gespeichert). Zur Bestätigung der Adresse erhältst du eine E-Mail.',
+        'Für ein Konto verarbeiten wir deine E-Mail-Adresse und dein Passwort (nur verschlüsselt als Hash gespeichert). Zur Bestätigung der Adresse erhältst du eine E-Mail. Meldest du dich mit Apple oder Google an, bekommen wir von dort deine E-Mail-Adresse (bei Apple auf Wunsch eine anonyme Weiterleitungsadresse), deinen Namen und eine Konto-Kennung – kein Passwort. Für diese Anmeldung gelten zusätzlich die Datenschutzbestimmungen von Apple bzw. Google.',
         'Mit Konto wird bei Änderungen automatisch ein Backup deiner App-Daten (siehe Punkt 3) hochgeladen, damit du sie wiederherstellen und auf mehreren Geräten nutzen kannst.',
         'Speicherort ist die Datenbank unseres Dienstleisters Supabase (Supabase Inc., USA) in einem Rechenzentrum in der EU (Irland). Die Übertragung ist verschlüsselt; jedes Konto kann nur auf seine eigenen Daten zugreifen.',
         'Rechtsgrundlage: Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO); für Gesundheitsdaten deine ausdrückliche Einwilligung (Art. 9 Abs. 2 lit. a DSGVO).',
@@ -141,7 +141,7 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Workouts, exercises, templates, weight, body measurements, phases, food entries, recipes and settings are stored locally on your device. If you connect Apple Health or Health Connect, VIS reads or writes the values you allow; this connection runs on your device.',
       ] },
       { h: '4. Account and cloud backup', p: [
-        'For an account we process your email address and your password (stored only as a hash). You receive an email to confirm the address.',
+        'For an account we process your email address and your password (stored only as a hash). You receive an email to confirm the address. If you sign in with Apple or Google, we receive your email address from them (with Apple optionally an anonymous relay address), your name and an account ID – no password. Apple’s or Google’s privacy policy also applies to that sign-in.',
         'With an account, a backup of your app data (see section 3) is uploaded automatically when something changes, so you can restore it and use it on several devices.',
         'It is stored in the database of our provider Supabase (Supabase Inc., USA) in a data centre in the EU (Ireland). Transfers are encrypted; each account can only access its own data.',
         'Legal basis: performance of the contract (Art. 6(1)(b) GDPR); for health data your explicit consent (Art. 9(2)(a) GDPR).',
