@@ -36,7 +36,15 @@ export const appUrl = () => (/^https?:$/.test(location.protocol) && !/^(localhos
 let recovery = typeof location !== 'undefined' && /type=recovery/.test(location.hash)
 const recoverySubs = new Set<() => void>()
 const setRecovery = (v: boolean) => { recovery = v; recoverySubs.forEach((f) => f()) }
-supabase?.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') setRecovery(true) })
+supabase?.auth.onAuthStateChange((e, s) => {
+  if (e === 'PASSWORD_RECOVERY') setRecovery(true)
+  // remember how this device signed in last, for the "Zuletzt verwendet" tag
+  const p = s?.user.app_metadata?.provider
+  if (e === 'SIGNED_IN' && (p === 'apple' || p === 'google' || p === 'email')) LS.set('vis.lastAuth', p)
+})
+
+/** The sign-in method last used on this device ('apple' | 'google' | 'email'), or null. */
+export const lastAuth = (): string | null => LS.get('vis.lastAuth')
 export function usePasswordRecovery(): [boolean, () => void] {
   const on = useSyncExternalStore((f) => { recoverySubs.add(f); return () => recoverySubs.delete(f) }, () => recovery)
   return [on, () => setRecovery(false)]
@@ -209,6 +217,7 @@ export async function deleteAccount() {
   LS.set('vis.lastHash', null)
   LS.set('vis.cloudId', null)
   LS.set('vis.lastSync', null)
+  LS.set('vis.lastAuth', null)
 }
 
 export async function signOut() {

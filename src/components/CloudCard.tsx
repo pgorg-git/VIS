@@ -287,6 +287,8 @@ export function PasswordRecovery({ toast }: { toast: (t: string) => void }) {
 export function SocialButtons({ onError, onEmail }: { onError: (e: string | null) => void; onEmail?: () => void }) {
   const on = useProviders()
   const [busy, setBusy] = useState<Provider | null>(null)
+  const [last] = useState(cloud.lastAuth)
+  const tag = (m: string) => last === m && <span className="last-used">{t('Zuletzt verwendet', 'Last used')}</span>
   if (!on.apple && !on.google && !onEmail) return null
   const go = async (p: Provider) => {
     setBusy(p); onError(null)
@@ -297,19 +299,19 @@ export function SocialButtons({ onError, onEmail }: { onError: (e: string | null
       {on.apple && (
         <button className="btn btn-block social-apple" disabled={!!busy} onClick={() => go('apple')}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M16.37 12.62c-.02-2.33 1.9-3.45 1.99-3.5-1.09-1.59-2.78-1.81-3.38-1.83-1.44-.15-2.81.85-3.54.85-.73 0-1.86-.83-3.06-.81-1.57.02-3.02.92-3.83 2.32-1.63 2.83-.42 7.03 1.17 9.33.78 1.12 1.7 2.39 2.91 2.34 1.17-.05 1.61-.76 3.02-.76 1.41 0 1.81.76 3.05.73 1.26-.02 2.05-1.14 2.82-2.27.89-1.3 1.25-2.56 1.27-2.63-.03-.01-2.43-.93-2.45-3.69zM14.05 5.78c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.72 1.4-.6.69-1.12 1.79-.98 2.85 1.04.08 2.1-.53 2.74-1.31z" /></svg>
-          {busy === 'apple' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Apple', 'Continue with Apple')}
+          {busy === 'apple' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Apple', 'Continue with Apple')}{tag('apple')}
         </button>
       )}
       {on.google && (
         <button className="btn btn-block social-google" disabled={!!busy} onClick={() => go('google')}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.57-5.16 3.57-8.81z" /><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.87-3c-1.07.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.27v3.1A12 12 0 0 0 12 24z" /><path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.27a12 12 0 0 0 0 10.78l4-3.1z" /><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.43-3.43A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.27 6.61l4 3.1C6.22 6.88 8.87 4.77 12 4.77z" /></svg>
-          {busy === 'google' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Google', 'Continue with Google')}
+          {busy === 'google' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Google', 'Continue with Google')}{tag('google')}
         </button>
       )}
       {onEmail ? (
         <button className="btn btn-ghost btn-block social-mail" disabled={!!busy} onClick={onEmail}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>
-          {t('Weiter mit E-Mail', 'Continue with email')}
+          {t('Weiter mit E-Mail', 'Continue with email')}{tag('email')}
         </button>
       ) : (on.apple || on.google) && <div className="social-or"><span>{t('oder mit E-Mail', 'or with email')}</span></div>}
     </div>

@@ -1199,6 +1199,9 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .ob-auth { padding-top: 18px; }
 .ob-auth .social { margin-top: 0; }
 .ob-auth .social .btn { height: 52px; font-size: 16px; }
+.social .btn { position: relative; overflow: visible; }
+.last-used { position: absolute; top: -8px; right: 14px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .01em;
+  color: #04140c; background: linear-gradient(180deg, #7df5c3, #3fd69a); box-shadow: 0 2px 10px rgba(63,214,154,.35); pointer-events: none; }
 .social-mail { border: 1px solid var(--line, rgba(255,255,255,.16)); }
 .ob-fine .link { font-size: inherit; color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
 .ob-skip-link { display: block; margin: 8px auto 0; font-size: 12px; color: var(--text-2); }
