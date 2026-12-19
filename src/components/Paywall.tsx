@@ -257,7 +257,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           <Aurora soft />
           <div className="pw-spark" aria-hidden="true">✦</div>
           <h1>VIS Pro</h1>
-          <p>{t('Weniger tippen, mehr trainieren. Die KI erledigt das Eintragen und plant mit deinen Daten.', 'Less typing, more training. The AI does the logging and plans with your data.')}</p>
+          <p>{t('Optimier dein Training mit KI.', 'Optimise your training with AI.')}</p>
         </div>
         {reason === 'templates-locked' && (
           <div className="pw-reason">
