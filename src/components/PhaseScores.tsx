@@ -7,7 +7,7 @@ import { useStore } from '../store'
 import { avgCalories, calorieSteps } from '../types'
 import { scoreLabel } from '../weekly'
 import { LineChart } from './charts'
-import { ScoreGauge, ScorePill } from './ScoreGauge'
+import { ScoreGauge, ScoreParts, ScorePill } from './ScoreGauge'
 import { Icon, Sheet } from './ui'
 
 export function usePhaseScores() {
@@ -110,7 +110,6 @@ function stepsShort(ph: Parameters<typeof calorieSteps>[0]): string {
 
 /** Phase score details on one screen: gauge + key numbers side by side, then the parts (tap one for its tip). */
 export function PhaseScoreSheet({ p, onClose }: { p: PhaseScore; onClose: () => void }) {
-  const [tip, setTip] = useState<string | null>(null)
   const steps = calorieSteps(p.phase)
   const dKg = p.startKg != null && p.endKg != null ? p.endKg - p.startKg : null
   const sub = p.early ? t('erst kurz dabei – noch vorläufig', 'just started – still provisional') : p.phase.type === 'bulk' ? t('Zunahme & Kraft zählen am meisten', 'gain & strength count most') : p.phase.type === 'cut' ? t('Abnehmen & Kraft halten zählen am meisten', 'losing & keeping strength count most') : t('stabil bleiben & stärker werden', 'stay stable & get stronger')
@@ -135,20 +134,7 @@ export function PhaseScoreSheet({ p, onClose }: { p: PhaseScore; onClose: () => 
         {p.rate != null && <> · <b>{verdict(p)}</b></>}
         {steps.length > 1 && <div className="num">{t('Kalorien', 'Calories')}: {steps.map((x) => fmtInt(x.kcal)).join(' → ')}</div>}
       </div>
-      <div className="pss-parts">
-        {p.parts.map((x) => (
-          <button key={x.key} className={'pss-part' + (tip === x.key ? ' open' : '')} onClick={() => setTip(tip === x.key ? null : x.key)} aria-expanded={tip === x.key}>
-            <div className="pss-part-head">
-              <span className="pss-label">{x.label}</span>
-              <span className="pss-n num">{x.pts}<small>/{x.max}</small></span>
-              <span className="pss-chev" aria-hidden="true"><Icon.chevron /></span>
-            </div>
-            <div className="track"><div className="fill" style={{ width: `${(x.pts / x.max) * 100}%` }} /></div>
-            <div className="pss-detail">{x.detail}</div>
-            {tip === x.key && <div className="pss-tip">{x.tip}</div>}
-          </button>
-        ))}
-      </div>
+      <ScoreParts parts={p.parts} />
     </Sheet>
   )
 }

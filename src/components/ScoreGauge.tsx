@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTween } from '../anim'
 
 /** 240° arc gauge for a 0–99 score, chrome fill on a dark track. */
@@ -63,12 +63,36 @@ export function ScorePill({ score: target, size = 34, animate = false }: { score
   )
 }
 
-/** Gauge with a caption line below it (kept outside the arc). */
-export function ScoreGaugeWithSub({ sub, ...rest }: { score: number; size?: number; label?: string; sub: ReactNode }) {
+export interface ScorePart { key: string; label: string; pts: number; max: number; detail: ReactNode; tip?: ReactNode }
+
+/**
+ * The parts of a score as compact rows: name · bar · points, the detail below the
+ * bar. Parts with a tip open it on tap with a short height transition.
+ */
+export function ScoreParts({ parts }: { parts: ScorePart[] }) {
+  const [open, setOpen] = useState<string | null>(null)
+  // label column as wide as the longest name, so no name runs into its bar
+  const lw = Math.max(...parts.map((p) => p.label.length)) + 1
   return (
-    <div>
-      <ScoreGauge {...rest} />
-      <div className="gauge-caption">{sub}</div>
+    <div className="sp-list" style={{ ['--lw' as string]: `${(lw * 0.88).toFixed(1)}ch` }}>
+      {parts.map((p) => {
+        const on = open === p.key
+        const row = (
+          <>
+            <div className="sp-row">
+              <span className="sp-label">{p.label}</span>
+              <div className="track"><div className="fill" style={{ width: `${(p.pts / p.max) * 100}%` }} /></div>
+              <span className="sp-n num">{Math.round(p.pts)}<small>/{p.max}</small></span>
+              {p.tip != null && <span className="sp-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg></span>}
+            </div>
+            <div className="sp-detail">{p.detail}</div>
+            {p.tip != null && <div className={'sp-tip' + (on ? ' open' : '')}><div><p>{p.tip}</p></div></div>}
+          </>
+        )
+        return p.tip != null
+          ? <button key={p.key} className={'sp-part' + (on ? ' open' : '')} aria-expanded={on} onClick={() => setOpen(on ? null : p.key)}>{row}</button>
+          : <div key={p.key} className="sp-part">{row}</div>
+      })}
     </div>
   )
 }

@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { fmtInt, shortDate } from '../lib'
 import { useStore } from '../store'
 import { scoreLabel, weekScore } from '../weekly'
-import { ScoreGauge } from './ScoreGauge'
+import { ScoreGauge, ScoreParts } from './ScoreGauge'
 
 export function useWeekScore(weeksAgo = 0) {
   const { workouts, progress, weights, phases } = useStore()
@@ -43,18 +43,7 @@ export function WeeklyReport() {
         {t(`Woche ab ${shortDate(s.start)}${s.current ? ' · läuft' : ''}`, `Week of ${shortDate(s.start)}${s.current ? ' · in progress' : ''}`)}
         {prev.score > 0 && delta !== 0 && <> · <b className={delta > 0 ? 'good' : ''}>{delta > 0 ? '+' : '−'}{Math.abs(delta)} {t('zur Vorwoche', 'vs last week')}</b></>}
       </div>
-      <div className="pss-parts">
-        {s.parts.map((p) => (
-          <div key={p.key} className="pss-part">
-            <div className="pss-part-head">
-              <span className="pss-label">{p.label}</span>
-              <span className="pss-n num">{p.pts}<small>/{p.max}</small></span>
-            </div>
-            <div className="track"><div className="fill" style={{ width: `${(p.pts / p.max) * 100}%` }} /></div>
-            <div className="pss-detail">{p.detail}</div>
-          </div>
-        ))}
-      </div>
+      <ScoreParts parts={s.parts} />
     </div>
   )
 }
