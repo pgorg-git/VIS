@@ -1189,7 +1189,7 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .ob-perks span:nth-child(2) { animation-delay: .1s; }
 .ob-perks span:nth-child(3) { animation-delay: .2s; }
 .ob-card { text-align: left; margin-top: 14px; }
-.ob-fine { margin-top: 12px; font-size: 12px; line-height: 1.5; color: var(--text-3); }
+.ob-fine { margin-top: 10px; font-size: 10.5px; line-height: 1.45; color: var(--text-3); }
 /* one screen, no scrolling: head on top, the three sign-in buttons at the bottom */
 .ob-account.one { min-height: 100%; display: flex; flex-direction: column; }
 .ob-account.one .ob-account-head { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -1198,7 +1198,7 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .ob-auth .social .btn { height: 52px; font-size: 16px; }
 .social-mail { border: 1px solid var(--line, rgba(255,255,255,.16)); }
 .ob-fine .link { font-size: inherit; color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
-.ob-skip-link { display: block; margin: 10px auto 0; font-size: 13.5px; color: var(--text-2); }
+.ob-skip-link { display: block; margin: 8px auto 0; font-size: 12px; color: var(--text-2); }
 .ob-back { display: block; margin: 14px auto 0; font-size: 14px; color: var(--text-2); }
 .ob-err { color: var(--danger); font-size: 13px; margin-top: 10px; }
 @media (max-height: 740px) {
