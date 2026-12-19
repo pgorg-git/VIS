@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { fmtInt, shortDate } from '../lib'
 import { useStore } from '../store'
 import { scoreLabel, weekScore } from '../weekly'
-import { ScoreGaugeWithSub } from './ScoreGauge'
+import { ScoreGauge } from './ScoreGauge'
 
 export function useWeekScore(weeksAgo = 0) {
   const { workouts, progress, weights, phases } = useStore()
@@ -30,31 +30,30 @@ export function WeeklyReport() {
           <button className={ago === 1 ? 'on' : ''} onClick={() => setAgo(1)}>{t('Letzte', 'Last')}</button>
         </div>
       </div>
-      <ScoreGaugeWithSub
-        score={s.score}
-        label={scoreLabel(s.score)}
-        sub={
-          <>
-            {t(`Woche ab ${shortDate(s.start)}${s.current ? ' · läuft' : ''}`, `Week of ${shortDate(s.start)}${s.current ? ' · in progress' : ''}`)}
-            {prev.score > 0 && delta !== 0 && (
-              <span className={'week-delta' + (delta > 0 ? ' up' : '')}>{delta > 0 ? '+' : '−'}{Math.abs(delta)} {t('zur Vorwoche', 'vs last week')}</span>
-            )}
-          </>
-        }
-      />
-      <div className="score-parts">
+      <div className="pss-top">
+        <div className="pss-gauge"><ScoreGauge score={s.score} size={128} label={scoreLabel(s.score)} /></div>
+        <div className="pss-kpis">
+          <div><span>Workouts</span><b className="num">{s.workouts}</b></div>
+          <div><span>{t('Sätze', 'Sets')}</span><b className="num">{fmtInt(s.sets)}</b></div>
+          <div><span>{t('Volumen', 'Volume')}</span><b className="num">{fmtInt(s.volume / 1000)} <small>t</small></b></div>
+          {sleep && <div><span>{t('Schlaf', 'Sleep')}</span><b className="num">Ø {dec(sleep.hours, 1)} <small>h{sleep.hours < SHORT_SLEEP ? t(' · wenig', ' · short') : ''}</small></b></div>}
+        </div>
+      </div>
+      <div className="pss-caption">
+        {t(`Woche ab ${shortDate(s.start)}${s.current ? ' · läuft' : ''}`, `Week of ${shortDate(s.start)}${s.current ? ' · in progress' : ''}`)}
+        {prev.score > 0 && delta !== 0 && <> · <b className={delta > 0 ? 'good' : ''}>{delta > 0 ? '+' : '−'}{Math.abs(delta)} {t('zur Vorwoche', 'vs last week')}</b></>}
+      </div>
+      <div className="pss-parts">
         {s.parts.map((p) => (
-          <div key={p.key} className="score-part">
-            <span>{p.label}</span>
+          <div key={p.key} className="pss-part">
+            <div className="pss-part-head">
+              <span className="pss-label">{p.label}</span>
+              <span className="pss-n num">{p.pts}<small>/{p.max}</small></span>
+            </div>
             <div className="track"><div className="fill" style={{ width: `${(p.pts / p.max) * 100}%` }} /></div>
-            <span className="n">{p.pts}/{p.max}</span>
-            <span className="d">{p.detail}</span>
+            <div className="pss-detail">{p.detail}</div>
           </div>
         ))}
-      </div>
-      <div className="faint num" style={{ fontSize: 12, marginTop: 12, textAlign: 'center' }}>
-        {s.workouts} Workouts · {fmtInt(s.sets)} {t('Sätze', 'sets')} · {fmtInt(s.volume / 1000)} t {t('Volumen', 'volume')}
-        {sleep && <> · {t('Schlaf', 'sleep')} Ø {dec(sleep.hours, 1)} h{sleep.hours < SHORT_SLEEP ? t(' (wenig)', ' (short)') : ''}</>}
       </div>
     </div>
   )
