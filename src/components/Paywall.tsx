@@ -208,40 +208,40 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
   const expired = isPaid(s?.plan) && !s?.active
   const friend = !!s?.friend
 
-  const card = (k: 'free' | PaidPlan) => {
+  const card = (k: PaidPlan) => {
     const tier = PLAN_TIER[k]
-    const p = k === 'free' ? null : PLANS[k]
-    const price = p ? planPrice(k as PaidPlan, yearly, friend) : 0
-    const full = p ? planPrice(k as PaidPlan, yearly) : 0
-    const on = k !== 'free' && pick === k
+    const p = PLANS[k]
+    const price = planPrice(k, yearly, friend)
+    const full = planPrice(k, yearly)
+    const on = pick === k
     return (
-      <button
-        key={k} className={'pw-plan' + (on ? ' on' : '') + (k === 'free' ? ' free' : '')}
-        disabled={k === 'free'} onClick={() => { if (k !== 'free') { haptic(); setPick(k) } }}
-      >
-        <div className="pw-plan-top">
-          <span className={'pw-tier ' + tierClass(k)}>{tier.label}</span>
-          {current === k && <span className="pw-current">{t('Dein Plan', 'Your plan')}</span>}
-          {p && friend && current !== k && <span className="pw-current pw-friend">Friend −50 %</span>}
-          {k === 'ultra' && !friend && current !== 'ultra' && <span className="pw-current pw-best">{t('Beste Wahl', 'Best value')}</span>}
-        </div>
-        <div className="pw-price num">
-          {p && friend && <s className="pw-old">{fmtEuro(full)} €</s>}<Tween value={price} /> €{p && <span key={yearly ? 'y' : 'm'} className="pw-unit">/{yearly ? t('Jahr', 'year') : t('Monat', 'month')}</span>}
-        </div>
-        {p && (
-          <div className={'pw-save' + (yearly ? ' open' : '')}>
-            <div><div className="plan-offer-save num">{dec(planPrice(k as PaidPlan, true, friend) / 12, 2)} € {t('im Monat · 2 Monate gratis', 'a month · 2 months free')}</div></div>
+      <button key={k} className={'pw-plan' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { haptic(); setPick(k as PaidPlan) }}>
+        <div className="pw-row">
+          <span className="pw-radio" aria-hidden="true" />
+          <div className="pw-row-mid">
+            <div className="pw-plan-top">
+              <span className={'pw-tier ' + tierClass(k)}>{tier.label}</span>
+              {current === k && <span className="pw-tag">{t('Dein Plan', 'Your plan')}</span>}
+              {p && friend && current !== k && <span className="pw-tag pw-friend">Friend −50 %</span>}
+              {k === 'ultra' && !friend && current !== 'ultra' && <span className="pw-tag pw-best">{t('Beste Wahl', 'Best value')}</span>}
+            </div>
+            {p && <div className="pw-limit">{planLimit(k as PaidPlan)}</div>}
           </div>
-        )}
-        {p && <div className="pw-limit">{planLimit(k as PaidPlan)}</div>}
-        <div className="pw-desc">
-          {k === 'free' && t(`Training, Statistiken, Körper und Ernährung, bis zu ${FREE_TEMPLATES} Vorlagen. KI zum Ausprobieren: jeden Monat ${FREE_AI.plan}× Phasenplaner und ${FREE_AI.text}× Essen per Text eintragen (mit Account).`,
-            `Training, stats, body and nutrition, up to ${FREE_TEMPLATES} templates. AI to try: every month ${FREE_AI.plan}× phase planner and ${FREE_AI.text}× log food by text (with an account).`)}
-          {k === 'solo' && t('Alle KI-Funktionen, unbegrenzt Vorlagen und eigene App-Icons.', 'All AI features, unlimited templates and custom app icons.')}
-          {k === 'soloplus' && t('Alles aus Solo, mit mehr KI.', 'Everything in Solo, with more AI.')}
-          {k === 'ultra' && t('Alles aus Solo, doppelt so viel KI – und dein persönlicher KI-Coach.', 'Everything in Solo, twice the AI – and your personal AI coach.')}
+          <div className="pw-row-price num">
+            <div className="pw-price">{p && friend && <s className="pw-old">{fmtEuro(full)} €</s>}<Tween value={price} /> €<span key={yearly ? 'y' : 'm'} className="pw-unit">/{yearly ? t('Jahr', 'yr') : t('Monat', 'mo')}</span></div>
+            {p && yearly && <div className="pw-permonth">{dec(planPrice(k as PaidPlan, true, friend) / 12, 2)} € {t('im Monat', 'a month')}</div>}
+          </div>
         </div>
-        <div className="pw-backup">{t('Cloud-Versionen', 'Cloud versions')}: <b>{backupLabel(k)}</b></div>
+        <div className={'pw-save' + (on ? ' open' : '')}>
+          <div>
+            <div className="pw-desc">
+              {k === 'solo' && t('Alle KI-Funktionen, unbegrenzt Vorlagen und eigene App-Icons.', 'All AI features, unlimited templates and custom app icons.')}
+              {k === 'soloplus' && t('Alles aus Solo, mit mehr KI.', 'Everything in Solo, with more AI.')}
+              {k === 'ultra' && t('Alles aus Solo, doppelt so viel KI – und dein persönlicher KI-Coach.', 'Everything in Solo, twice the AI – and your personal AI coach.')}
+            </div>
+            <div className="pw-backup">{t('Cloud-Versionen', 'Cloud versions')}: <b>{backupLabel(k)}</b></div>
+          </div>
+        </div>
       </button>
     )
   }
@@ -259,14 +259,6 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           <h1>VIS Pro</h1>
           <p>{t('Weniger tippen, mehr trainieren. Die KI erledigt das Eintragen und plant mit deinen Daten.', 'Less typing, more training. The AI does the logging and plans with your data.')}</p>
         </div>
-        {reason === 'intro' && (
-          <div className="pw-reason pw-intro">
-            <b>{t('Wähle deinen Plan – oder bleib bei Free', 'Pick your plan – or stay on Free')}</b>
-            <span>{t(`VIS ist auch ohne Abo voll nutzbar: Training, Statistik, Körper und Ernährung. Dazu gibt es jeden Monat ${FREE_AI.plan}× Phasenplaner und ${FREE_AI.text}× Essen per Text eintragen gratis zum Ausprobieren. Ein Abo kannst du jederzeit später über dein Profil abschließen.`,
-              `VIS works fully without a subscription: training, stats, body and nutrition. Plus, every month ${FREE_AI.plan}× phase planner and ${FREE_AI.text}× log food by text for free to try. You can subscribe any time later from your profile.`)}</span>
-            <button className="btn btn-ghost btn-block" onClick={onClose}>{t('Mit Free starten', 'Start with Free')}</button>
-          </div>
-        )}
         {reason === 'templates-locked' && (
           <div className="pw-reason">
             <b>{t('Diese Vorlage ist gesperrt', 'This template is locked')}</b>
@@ -307,21 +299,20 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{FEATURES.find((f) => f.coach)!.icon}</svg>
             <b>{t('Dein KI-Coach', 'Your AI coach')}</b>
           </div>
-          <span>{COACH_TEXT()}</span>
           <div className="pw-killer-chips">
             {[t('Kennt deine Daten', 'Knows your data'), t('Trägt Essen ein', 'Logs food'), t('Baut Pläne', 'Builds plans'), t('Legt Rezepte an', 'Creates recipes')].map((c) => <i key={c}>{c}</i>)}
           </div>
         </div>
         <div className="pw-features">
           {FEATURES.filter((f) => !f.coach).map((f) => (
-            <div key={f.title} className="pw-feature">
+            <div key={f.title} className="pw-feature" title={f.text}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{f.icon}</svg>
-              <div><b>{f.title}</b><span>{f.text}</span></div>
+              <b>{f.title}</b>
             </div>
           ))}
         </div>
 
-        <div className={'pw-switch' + (yearly ? ' right' : '')} style={{ marginTop: 22 }}>
+        <div className={'pw-switch' + (yearly ? ' right' : '')} style={{ marginTop: 20 }}>
           <i aria-hidden="true" />
           <button className={!yearly ? 'on' : ''} onClick={() => { haptic(); setYearly(false) }}>{t('Monatlich', 'Monthly')}</button>
           <button className={yearly ? 'on' : ''} onClick={() => { haptic(); setYearly(true) }}>{t('Jährlich', 'Yearly')} <span className="pw-switch-save">−17 %</span></button>
@@ -330,7 +321,6 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           {card('ultra')}
           {card('soloplus')}
           {card('solo')}
-          {card('free')}
         </div>
 
         {current === pick ? (
@@ -342,7 +332,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
             doneLabel={t('Kommt mit dem App-Store-Start', 'Coming with the App Store launch')}
           />
         )}
-        {reason === 'intro' && <button className="btn btn-ghost btn-block" style={{ marginTop: 12 }} onClick={onClose}>{t('Weiter mit Free', 'Continue with Free')}</button>}
+        {reason === 'intro' && <button className="link pw-free-link" onClick={onClose}>{t('Weiter mit Free', 'Continue with Free')}</button>}
         <div className="pw-fine">
           {s && !s.signedIn
             ? t('Für VIS Pro brauchst du einen Account: Profil › Einstellungen › Cloud.', 'VIS Pro needs an account: Profile › Settings › Cloud.')
