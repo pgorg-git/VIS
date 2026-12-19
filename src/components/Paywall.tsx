@@ -112,16 +112,16 @@ const COACH_TEXT = () => t(
   'Your personal coach knows all your training, food and phases – and gets things done: logs food, builds templates and plans, creates exercises and recipes, adjusts your phase. All with one tap.',
 )
 
+// sorted by appeal: food logging first, then planning, then the extras
 const FEATURES: { icon: React.JSX.Element; title: string; text: string; coach?: boolean; templates?: boolean }[] = [
-  { icon: <path d="M4 8h3l2-3h6l2 3h3v11H4ZM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />, get title() { return t('Essen per Foto', 'Food by photo') }, get text() { return t('Teller fotografieren – Lebensmittel, Mengen und Makros stehen drin.', 'Snap your plate – foods, amounts and macros are filled in.') } },
-  { icon: <path d="M5 6h14M5 11h14M5 16h8M16 15l3 3-3 3" />, get title() { return t('Einfach hinschreiben', 'Just write it down') }, get text() { return t('„2 Semmeln mit Schinken" wird zu fertigen Einträgen.', '“2 rolls with ham” turns into ready entries.') } },
-  { icon: <path d="M6 4h12v16H6ZM9 8h6M9 11h6M9 14h3" />, get title() { return t('Nährwerttabelle scannen', 'Scan nutrition labels') }, get text() { return t('Packung fotografieren statt Werte abtippen.', 'Photograph the pack instead of typing values.') } },
-  { icon: <path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" />, get title() { return t('Was soll ich noch essen?', 'What should I still eat?') }, get text() { return t('Vorschläge aus deinen echten Mahlzeiten für die restlichen Makros.', 'Ideas from your real meals for the remaining macros.') } },
-  { icon: <path d="M3 18c3 0 4-9 7-9s3 6 5 6 3-9 6-9M3 21h18" />, get title() { return t('Phasenplaner', 'Phase planner') }, get text() { return t('Kalorien und Dauer für Bulk oder Cut aus deinen eigenen Daten.', 'Calories and duration for a bulk or cut from your own data.') } },
-  { icon: <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />, get title() { return t('Trainings importieren', 'Import workouts') }, get text() { return t('Strong, Hevy, FitNotes oder Notizen – deine Historie kommt mit.', 'Strong, Hevy, FitNotes or notes – your history comes along.') } },
-  { icon: <path d="M4 19h16M6 16l4-5 3 3 5-7M18 7h-3M18 7v3" />, get title() { return t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in') }, get text() { return t('Echter Verbrauch aus deinem Essen und Gewichtstrend – jede Woche ein passendes neues Kalorienziel.', 'Real expenditure from your food and weight trend – a fitting new calorie target every week.') } },
-  { templates: true, icon: <path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />, get title() { return t('Unbegrenzt Vorlagen', 'Unlimited templates') }, get text() { return t(`Free hat bis zu ${FREE_TEMPLATES} Vorlagen – mit jedem Abo so viele du willst.`, `Free has up to ${FREE_TEMPLATES} templates – with Solo and Ultra as many as you like.`) } },
-  { icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" />, get title() { return t('Eigene App-Icons', 'Custom app icons') }, get text() { return t('Ozean, Violett, Gold, Graphit und mehr – dein Icon am Home-Bildschirm.', 'Ocean, violet, gold, graphite and more – your icon on the home screen.') } },
+  { icon: <path d="M4 8h3l2-3h6l2 3h3v11H4ZM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />, get title() { return t('Essen per Foto', 'Food by photo') }, get text() { return t('Teller fotografieren – Makros sind drin.', 'Snap your plate – macros filled in.') } },
+  { icon: <path d="M5 6h14M5 11h14M5 16h8M16 15l3 3-3 3" />, get title() { return t('Essen per Text', 'Food by text') }, get text() { return t('Schreib „2 Semmeln mit Schinken“ – die KI trägt’s ein.', 'Type “2 rolls with ham” – the AI logs it.') } },
+  { icon: <path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" />, get title() { return t('Was soll ich noch essen?', 'What should I still eat?') }, get text() { return t('Ideen für deine restlichen Makros.', 'Ideas for your remaining macros.') } },
+  { icon: <path d="M4 19h16M6 16l4-5 3 3 5-7M18 7h-3M18 7v3" />, get title() { return t('Kalorien-Check-in', 'Calorie check-in') }, get text() { return t('Jede Woche ein passendes Kalorienziel.', 'A fitting calorie target every week.') } },
+  { icon: <path d="M3 18c3 0 4-9 7-9s3 6 5 6 3-9 6-9M3 21h18" />, get title() { return t('Phasenplaner', 'Phase planner') }, get text() { return t('Bulk oder Cut aus deinen eigenen Daten.', 'Bulk or cut from your own data.') } },
+  { icon: <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />, get title() { return t('Trainings importieren', 'Import workouts') }, get text() { return t('Aus Strong, Hevy, FitNotes oder Notizen.', 'From Strong, Hevy, FitNotes or notes.') } },
+  { templates: true, icon: <path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />, get title() { return t('Unbegrenzt Vorlagen', 'Unlimited templates') }, get text() { return t(`Free hat bis zu ${FREE_TEMPLATES}.`, `Free has up to ${FREE_TEMPLATES}.`) } },
+  { icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" />, get title() { return t('Eigene App-Icons', 'Custom app icons') }, get text() { return t('Dein Icon am Home-Bildschirm.', 'Your icon on the home screen.') } },
   { coach: true, icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" />, get title() { return t('KI-Coach · Ultra', 'AI coach · Ultra') }, get text() { return COACH_TEXT() } },
 ]
 
@@ -305,9 +305,9 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         </div>
         <div className="pw-features">
           {FEATURES.filter((f) => !f.coach).map((f) => (
-            <div key={f.title} className="pw-feature" title={f.text}>
+            <div key={f.title} className="pw-feature">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{f.icon}</svg>
-              <b>{f.title}</b>
+              <div><b>{f.title}</b><span>{f.text}</span></div>
             </div>
           ))}
         </div>
