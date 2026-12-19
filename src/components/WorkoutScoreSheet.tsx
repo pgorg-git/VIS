@@ -3,8 +3,8 @@ import { t } from '../i18n'
 import { fmtInt } from '../lib'
 import { useStore } from '../store'
 import { scoreLabel } from '../weekly'
-import { ScoreGauge, ScorePill } from './ScoreGauge'
-import { Icon, Sheet } from './ui'
+import { ScoreGauge, ScoreParts, ScorePill } from './ScoreGauge'
+import { Sheet } from './ui'
 
 const pct = (v: number) => `${Math.round(v * 100)} %`
 
@@ -34,7 +34,6 @@ export function WorkoutScoreButton({ id, size = 34 }: { id: string; size?: numbe
 
 export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { workoutScoreDetails, workouts } = useStore()
-  const [tip, setTip] = useState<string | null>(null)
   const d = workoutScoreDetails.get(id)
   const w = workouts.find((x) => x.id === id)
   if (!d || !w) return null
@@ -44,7 +43,7 @@ export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => 
 
   const parts = [
     {
-      label: t('Volumen', 'Volume'), pts: d.volPts, max: 40,
+      key: 'vol', label: t('Volumen', 'Volume'), pts: d.volPts, max: 40,
       detail: d.baseVol ? t(`${fmtInt(d.vol)} kg · ${pct(volRatio)} deines Schnitts`, `${fmtInt(d.vol)} kg · ${pct(volRatio)} of your average`) : t(`${fmtInt(d.vol)} kg · noch kein Vergleich`, `${fmtInt(d.vol)} kg · no comparison yet`),
       tip: d.baseVol
         ? d.volPts >= 39.5
@@ -53,12 +52,12 @@ export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => 
         : t('Sobald es Vergleichs-Workouts gibt, zählt dein Volumen gegen deinen Schnitt.', 'Once there are workouts to compare, your volume counts against your average.'),
     },
     {
-      label: t('Fortschritt', 'Progress'), pts: d.gainPts, max: 40,
+      key: 'gain', label: t('Fortschritt', 'Progress'), pts: d.gainPts, max: 40,
       detail: t(`${d.prs} ${d.prs === 1 ? 'Rekord' : 'Rekorde'} · ${d.ups} ${d.ups === 1 ? 'Fortschritt' : 'Fortschritte'} · `, `${d.prs} ${d.prs === 1 ? 'record' : 'records'} · ${d.ups} progress · `) + d.gainDetail,
       tip: d.gainPts >= 39.5 ? t('Volle Punkte.', 'Full points.') + ' ' + d.gainTip : d.gainTip,
     },
     {
-      label: t('Vollständigkeit', 'Completeness'), pts: d.fullPts, max: 20,
+      key: 'full', label: t('Vollständigkeit', 'Completeness'), pts: d.fullPts, max: 20,
       detail: t(`${d.trained} von ${d.planned} Übungen trainiert`, `${d.trained} of ${d.planned} exercises trained`),
       tip: d.fullPts >= 19.5 ? t('Alles durchgezogen.', 'Saw it all through.') : t('Jede ausgelassene Übung kostet Punkte – lieber leichter trainieren als auslassen.', 'Every skipped exercise costs points – better train lighter than skip.'),
     },
@@ -77,20 +76,7 @@ export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => 
         </div>
       </div>
       <div className="pss-caption">{t('max. 99 – 99 ist selten', 'max. 99 – 99 is rare')}</div>
-      <div className="pss-parts">
-        {parts.map((p) => (
-          <button key={p.label} className={'pss-part' + (tip === p.label ? ' open' : '')} onClick={() => setTip(tip === p.label ? null : p.label)} aria-expanded={tip === p.label}>
-            <div className="pss-part-head">
-              <span className="pss-label">{p.label}</span>
-              <span className="pss-n num">{Math.round(p.pts)}<small>/{p.max}</small></span>
-              <span className="pss-chev" aria-hidden="true"><Icon.chevron /></span>
-            </div>
-            <div className="track"><div className="fill" style={{ width: `${(p.pts / p.max) * 100}%` }} /></div>
-            <div className="pss-detail">{p.detail}</div>
-            {tip === p.label && <div className="pss-tip">{p.tip}</div>}
-          </button>
-        ))}
-      </div>
+      <ScoreParts parts={parts} />
     </Sheet>
   )
 }
