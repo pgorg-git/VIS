@@ -2067,10 +2067,11 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 .paywall .pw-killer-tag { margin-bottom: 6px; }
 .paywall .pw-killer b { font-size: 18px; }
 .paywall .pw-killer-chips { margin-top: 10px; }
-.paywall .pw-features { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.paywall .pw-feature { align-items: center; gap: 9px; padding: 10px 11px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
-.paywall .pw-feature svg { width: 19px; height: 19px; margin-top: 0; }
-.paywall .pw-feature b { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.paywall .pw-features { grid-template-columns: 1fr 1fr; gap: 16px 14px; margin-top: 20px; }
+.paywall .pw-feature { gap: 9px; }
+.paywall .pw-feature svg { width: 19px; height: 19px; margin-top: 1px; }
+.paywall .pw-feature b { font-size: 13.5px; font-weight: 650; line-height: 1.25; }
+.paywall .pw-feature span { font-size: 11.5px; line-height: 1.35; color: var(--text-3); margin-top: 3px; }
 .paywall .pw-plans { gap: 8px; margin-top: 10px; }
 .paywall .pw-plan { padding: 12px 14px; }
 .pw-row { display: flex; align-items: center; gap: 12px; }
@@ -2089,4 +2090,3 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 .pw-free-link { display: block; margin: 12px auto 0; font-size: 14px; color: var(--text-2); }
 .pw-tag.pw-friend { color: #5ef0b2; background: rgba(34,199,132,.12); }
 .paywall .pw-old { font-size: 13px; margin-right: 5px; }
-.paywall .pw-feature:last-child:nth-child(odd) { grid-column: 1 / -1; }
