@@ -119,7 +119,7 @@ const FEATURES: { icon: React.JSX.Element; title: string; text: string; coach?: 
   { icon: <path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" />, get title() { return t('Was soll ich noch essen?', 'What should I still eat?') }, get text() { return t('Ideen für deine restlichen Makros.', 'Ideas for your remaining macros.') } },
   { icon: <path d="M4 19h16M6 16l4-5 3 3 5-7M18 7h-3M18 7v3" />, get title() { return t('Kalorien-Check-in', 'Calorie check-in') }, get text() { return t('Jede Woche ein passendes Kalorienziel.', 'A fitting calorie target every week.') } },
   { icon: <path d="M3 18c3 0 4-9 7-9s3 6 5 6 3-9 6-9M3 21h18" />, get title() { return t('Phasenplaner', 'Phase planner') }, get text() { return t('Bulk oder Cut aus deinen eigenen Daten.', 'Bulk or cut from your own data.') } },
-  { icon: <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />, get title() { return t('Trainings importieren', 'Import workouts') }, get text() { return t('Aus Strong, Hevy, FitNotes oder Notizen.', 'From Strong, Hevy, FitNotes or notes.') } },
+  { icon: <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />, get title() { return t('Trainings importieren', 'Import workouts') }, get text() { return t('Deine Historie aus der alten App.', 'Your history from your old app.') } },
   { templates: true, icon: <path d="M5 4h10l4 4v12H5ZM15 4v4h4M8.5 12h7M8.5 15.5h7M8.5 8.5h3" />, get title() { return t('Unbegrenzt Vorlagen', 'Unlimited templates') }, get text() { return t(`Free hat bis zu ${FREE_TEMPLATES}.`, `Free has up to ${FREE_TEMPLATES}.`) } },
   { icon: <path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM8 8l4 9 4-9" />, get title() { return t('Eigene App-Icons', 'Custom app icons') }, get text() { return t('Dein Icon am Home-Bildschirm.', 'Your icon on the home screen.') } },
   { coach: true, icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" />, get title() { return t('KI-Coach · Ultra', 'AI coach · Ultra') }, get text() { return COACH_TEXT() } },
@@ -293,14 +293,12 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         {expired && <div className="hint" style={{ justifyContent: 'center' }}><span>{t('Dein Abo ist abgelaufen – verlängere es, um die KI weiter zu nutzen.', 'Your subscription has expired – renew it to keep using the AI.')}</span></div>}
 
         {/* the killer feature: the coach gets its own card above the list */}
-        <div className="pw-killer">
-          <div className="pw-killer-tag">✦ {t('Killer-Feature · Ultra', 'Killer feature · Ultra')}</div>
-          <div className="pw-killer-row">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{FEATURES.find((f) => f.coach)!.icon}</svg>
+        <div className="pw-killer pw-killer-slim">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{FEATURES.find((f) => f.coach)!.icon}</svg>
+          <div>
+            <div className="pw-killer-tag">✦ {t('Killer-Feature · Ultra', 'Killer feature · Ultra')}</div>
             <b>{t('Dein KI-Coach', 'Your AI coach')}</b>
-          </div>
-          <div className="pw-killer-chips">
-            {[t('Kennt deine Daten', 'Knows your data'), t('Trägt Essen ein', 'Logs food'), t('Baut Pläne', 'Builds plans'), t('Legt Rezepte an', 'Creates recipes')].map((c) => <i key={c}>{c}</i>)}
+            <span>{t('Kennt deine Daten, trägt Essen ein, baut Pläne und Rezepte.', 'Knows your data, logs food, builds plans and recipes.')}</span>
           </div>
         </div>
         <div className="pw-features">
