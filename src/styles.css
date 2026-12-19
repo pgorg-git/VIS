@@ -1260,7 +1260,7 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 .rank-ult.won .rank-ult-name { text-shadow: 0 0 18px rgba(var(--fg-rgb),.25); }
 
 /* workout extras: note + progression hint under the exercise name, warm-up sets, RIR, plates */
-.ex-extra { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+.ex-extra { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding-top: 1px; }
 .ex-note { font-size: 12px; color: var(--text-2); padding: 3px 9px; border-radius: 999px; background: rgba(var(--fg-rgb),.05); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ex-hint { font-size: 12px; font-weight: 700; color: #7ff0bf; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(79,227,166,.35); background: rgba(34,199,132,.07); }
 .ex-hint.flat { color: #f5c26b; border-color: rgba(245,194,107,.35); background: rgba(245,194,107,.06); }
