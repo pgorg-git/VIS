@@ -12,7 +12,8 @@ import { Sheet } from './ui'
 
 const when = (iso: string) => `${dateLabel(iso)} · ${new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`
 
-export function CloudCard({ toast }: { toast: (t: string) => void }) {
+/** `social={false}`: e-mail only (the Apple / Google buttons are shown elsewhere, e.g. in the intro). */
+export function CloudCard({ toast, social = true }: { toast: (t: string) => void; social?: boolean }) {
   const store = useStore()
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
@@ -121,8 +122,10 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
     return (
       <div className="card">
         <div style={{ fontWeight: 650 }}>{t('Neues Konto', 'New account')}</div>
-        <p className="faint" style={{ fontSize: 13, marginTop: 2 }}>{t('Mit Apple oder Google geht’s am schnellsten. Oder mit E-Mail: Du bekommst einen Link zum Bestätigen – dort legst du dein Passwort fest.', "Apple or Google is quickest. Or use your email: you'll get a link to confirm it – that's where you set your password.")}</p>
-        <SocialButtons onError={setErr} />
+        <p className="faint" style={{ fontSize: 13, marginTop: 2 }}>{social
+          ? t('Mit Apple oder Google geht’s am schnellsten. Oder mit E-Mail: Du bekommst einen Link zum Bestätigen – dort legst du dein Passwort fest.', "Apple or Google is quickest. Or use your email: you'll get a link to confirm it – that's where you set your password.")
+          : t('Du bekommst einen Link zum Bestätigen – dort legst du dein Passwort fest.', "You'll get a link to confirm your email – that's where you set your password.")}</p>
+        {social && <SocialButtons onError={setErr} />}
         <label className="lbl">{t('E-Mail', 'Email')}</label>
         <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <ConsentChecks value={consent} onChange={setConsent} />
@@ -141,7 +144,7 @@ export function CloudCard({ toast }: { toast: (t: string) => void }) {
       <div className="card">
         <div style={{ fontWeight: 650 }}>{t('Cloud-Backup', 'Cloud backup')}</div>
         <p className="faint" style={{ fontSize: 13, marginTop: 2 }}>{t('Melde dich an, damit alles automatisch in der Cloud gesichert wird – auch wenn du das Handy verlierst.', 'Sign in so everything is backed up to the cloud automatically – even if you lose your phone.')}</p>
-        <SocialButtons onError={setErr} />
+        {social && <SocialButtons onError={setErr} />}
         <label className="lbl">{t('E-Mail', 'Email')}</label>
         <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="lbl">{t('Passwort', 'Password')}</label>
@@ -279,11 +282,12 @@ export function PasswordRecovery({ toast }: { toast: (t: string) => void }) {
   )
 }
 
-/** "Continue with Apple / Google" – only the providers switched on in Supabase. */
-function SocialButtons({ onError }: { onError: (e: string | null) => void }) {
+/** "Continue with Apple / Google" – only the providers switched on in Supabase.
+ *  With `onEmail` a third "Continue with email" button replaces the "or with email" divider. */
+export function SocialButtons({ onError, onEmail }: { onError: (e: string | null) => void; onEmail?: () => void }) {
   const on = useProviders()
   const [busy, setBusy] = useState<Provider | null>(null)
-  if (!on.apple && !on.google) return null
+  if (!on.apple && !on.google && !onEmail) return null
   const go = async (p: Provider) => {
     setBusy(p); onError(null)
     try { await signInWithProvider(p) } catch (e) { onError((e as Error).message) } finally { setBusy(null) }
@@ -302,7 +306,12 @@ function SocialButtons({ onError }: { onError: (e: string | null) => void }) {
           {busy === 'google' ? t('Einen Moment…', 'One moment…') : t('Weiter mit Google', 'Continue with Google')}
         </button>
       )}
-      <div className="social-or"><span>{t('oder mit E-Mail', 'or with email')}</span></div>
+      {onEmail ? (
+        <button className="btn btn-ghost btn-block social-mail" disabled={!!busy} onClick={onEmail}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>
+          {t('Weiter mit E-Mail', 'Continue with email')}
+        </button>
+      ) : (on.apple || on.google) && <div className="social-or"><span>{t('oder mit E-Mail', 'or with email')}</span></div>}
     </div>
   )
 }

@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import { getLang, t } from '../i18n'
 import { haptic } from '../lib'
 import { openPaywall, usePlan } from './AiCredit'
-import { CloudCard } from './CloudCard'
+import * as cloud from '../cloud'
+import { CloudCard, SocialButtons } from './CloudCard'
+import { openLegal } from './Legal'
 import { Aurora } from './ui'
 import { WidgetStack } from './WidgetPreview'
 
@@ -11,7 +13,8 @@ import { WidgetStack } from './WidgetPreview'
  * Intro for new users: phones with real screens like the App Store images,
  * one feature per screen that snaps in like a short-video feed (the phone
  * swings in and lands), skip at the top, "Weiter" on the last screen.
- * After that an optional sign-up for the cloud backup. Can be opened again
+ * After that an optional sign-up for the cloud backup on one screen: Apple,
+ * Google or e-mail (the e-mail form only opens on tap). Can be opened again
  * from Settings (event "vis-onboarding").
  */
 const KEY = 'vis.onboarded'
@@ -138,6 +141,16 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
     onClose()
     if (first && !(plan?.plan && plan.active)) setTimeout(() => openPaywall('intro'), 250)
   }
+  // account step: signed in already (e.g. back from Apple / Google)? then show the account card
+  const [signedIn, setSignedIn] = useState(false)
+  const [mail, setMail] = useState(false)
+  const [authErr, setAuthErr] = useState<string | null>(null)
+  useEffect(() => {
+    if (!cloud.supabase) return
+    cloud.getSession().then((s) => setSignedIn(!!s))
+    const { data } = cloud.supabase.auth.onAuthStateChange((_e, s) => setSignedIn(!!s))
+    return () => data.subscription.unsubscribe()
+  }, [])
   const next = () => { haptic(true); setStep('account'); body.current?.scrollTo({ top: 0 }) }
 
   return createPortal(
@@ -190,20 +203,44 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
             </section>
           </>
         ) : (
-          <section className="ob-account">
-            <div className="ob-cloud" aria-hidden="true">
-              <svg viewBox="0 0 120 80"><path className="ob-cloud-line" d="M34 66h56a18 18 0 0 0 2-35.9A26 26 0 0 0 42.5 24 20 20 0 0 0 34 66Z" /><path className="ob-cloud-arrow" d="M60 56V36M51 44l9-9 9 9" /></svg>
+          <section className={'ob-account' + (mail || signedIn ? '' : ' one')}>
+            <div className="ob-account-head">
+              <div className="ob-cloud" aria-hidden="true">
+                <svg viewBox="0 0 120 80"><path className="ob-cloud-line" d="M34 66h56a18 18 0 0 0 2-35.9A26 26 0 0 0 42.5 24 20 20 0 0 0 34 66Z" /><path className="ob-cloud-arrow" d="M60 56V36M51 44l9-9 9 9" /></svg>
+              </div>
+              <h2 className="chrome-text">{t('Sichere deine Fortschritte', 'Keep your progress safe')}</h2>
+              {!(mail || signedIn) && (
+                <>
+                <p className="ob-account-text">{t('Mit einem kostenlosen Konto sichert VIS alles automatisch in der Cloud: Trainings, Essen, Gewicht und Rekorde. Neues Handy oder zweites Gerät? Einfach anmelden – alles ist wieder da.', 'With a free account VIS backs up everything to the cloud automatically: workouts, food, weight and records. New phone or a second device? Just sign in – everything is back.')}</p>
+                <div className="ob-perks">
+                  <span>☁︎ {t('Automatisches Backup', 'Automatic backup')}</span>
+                  <span>⇄ {t('Mehrere Geräte', 'Several devices')}</span>
+                  <span>✦ {t('Für KI-Funktionen nötig', 'Needed for AI features')}</span>
+                </div>
+                </>
+              )}
             </div>
-            <h2 className="chrome-text">{t('Sichere deine Fortschritte', 'Keep your progress safe')}</h2>
-            <p className="ob-account-text">{t('Mit einem kostenlosen Konto sichert VIS alles automatisch in der Cloud: Trainings, Essen, Gewicht und Rekorde. Neues Handy oder zweites Gerät? Einfach anmelden – alles ist wieder da.', 'With a free account VIS backs up everything to the cloud automatically: workouts, food, weight and records. New phone or a second device? Just sign in – everything is back.')}</p>
-            <div className="ob-perks">
-              <span>☁︎ {t('Automatisches Backup', 'Automatic backup')}</span>
-              <span>⇄ {t('Mehrere Geräte', 'Several devices')}</span>
-              <span>✦ {t('Für KI-Funktionen nötig', 'Needed for AI features')}</span>
-            </div>
-            <div className="ob-card"><CloudCard toast={toast} /></div>
-            <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={finish}>{t('Los geht’s', 'Let’s go')}</button>
-            <p className="ob-fine">{t('Optional – VIS funktioniert auch ganz ohne Konto, deine Daten bleiben dann nur auf diesem Gerät.', 'Optional – VIS works without an account too; your data then stays on this device only.')}</p>
+            {signedIn || mail ? (
+              <>
+                <div className="ob-card"><CloudCard toast={toast} social={false} /></div>
+                {signedIn
+                  ? <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={finish}>{t('Los geht’s', 'Let’s go')}</button>
+                  : <button className="link ob-back" onClick={() => setMail(false)}>{t('‹ Andere Anmeldung wählen', '‹ Choose another sign-in')}</button>}
+              </>
+            ) : (
+              <div className="ob-auth">
+                {cloud.cloudConfigured && <SocialButtons onError={setAuthErr} onEmail={() => { haptic(); setMail(true) }} />}
+                {authErr && <p className="ob-err">{authErr}</p>}
+                <p className="ob-fine">
+                  {t('Mit „Weiter“ akzeptierst du die ', 'By continuing you accept the ')}
+                  <button className="link" onClick={() => openLegal('terms')}>{t('Nutzungsbedingungen', 'Terms of Use')}</button>
+                  {t(' und bestätigst, die ', ' and confirm you have read the ')}
+                  <button className="link" onClick={() => openLegal('privacy')}>{t('Datenschutzerklärung', 'Privacy Policy')}</button>
+                  {t(' gelesen zu haben.', '.')}
+                </p>
+                <button className="link ob-skip-link" onClick={finish}>{t('Ohne Konto weiter', 'Continue without an account')}</button>
+              </div>
+            )}
           </section>
         )}
       </div>
