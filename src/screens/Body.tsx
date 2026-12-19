@@ -1,4 +1,5 @@
 import { t as tr } from '../i18n'
+import { Info } from '../components/InfoTitle'
 import { CheckinRow } from '../components/Checkin'
 import { weightTrend } from '../checkin'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -95,7 +96,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
       <div className="card chrome-edge" style={{ padding: 20 }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <div>
-            <div className="eyebrow">{tr('Aktuell', 'Current')}</div>
+            <div className="eyebrow"><Info k="weight">{tr('Aktuell', 'Current')}</Info></div>
             <div style={{ fontSize: 44, fontWeight: 750, letterSpacing: '-0.03em' }} className="num chrome-text">
               {last ? fmtKg(last.kg) : '–'}<span style={{ fontSize: 18, marginLeft: 4 }}>kg</span>
             </div>
@@ -145,7 +146,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
       <BodyCompCard onOpen={() => nav.push({ kind: 'measures' })} />
 
       <div className="section-title" ref={phaseRef} style={{ scrollMarginTop: 'calc(var(--safe-top) + 24px)' }}>
-        <h2>Phase</h2>
+        <h2><Info k="phase">Phase</Info></h2>
         <button className="link" onClick={() => setEditPhase({ id: uid(), type: current?.type === 'bulk' ? 'cut' : 'bulk', start: today(), calories: current?.calories ?? 2800 })}>{tr('Neue Phase', 'New phase')}</button>
       </div>
       {current ? (
@@ -197,7 +198,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
         </div>
       )}
 
-      <div className="section-title"><h2>{tr('Muskeln', 'Muscles')}</h2></div>
+      <div className="section-title"><h2><Info k="muscles">{tr('Muskeln', 'Muscles')}</Info></h2></div>
       <MuscleMap />
 
       <button className="card subtle-link" onClick={() => nav.push({ kind: 'measures' })}>
@@ -210,7 +211,7 @@ export function Body({ focus }: { focus?: 'phase' | null }) {
         <Icon.chevron />
       </button>
 
-      <div className="section-title"><h2>{tr('Einträge', 'Entries')}</h2></div>
+      <div className="section-title"><h2><Info k="entries">{tr('Einträge', 'Entries')}</Info></h2></div>
       {/* swipe an entry to the right: "Löschen" appears on the left */}
       <div className="card" style={{ padding: '4px 14px' }}>
         {[...weights].reverse().slice(0, 15).map((w) => (
@@ -408,7 +409,7 @@ function BodyCompCard({ onOpen }: { onOpen: () => void }) {
   return (
     <>
       <div className="section-title">
-        <h2>{hasMuscle ? tr('KFA & Muskelmasse', 'Body fat & muscle') : tr('Körperfett', 'Body fat')}</h2>
+        <h2><Info k="bodycomp">{hasMuscle ? tr('KFA & Muskelmasse', 'Body fat & muscle') : tr('Körperfett', 'Body fat')}</Info></h2>
         <button className="link" onClick={onOpen}>{tr('Messen', 'Measure')}</button>
       </div>
       <div className="card bodycomp">

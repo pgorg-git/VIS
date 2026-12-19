@@ -1,4 +1,5 @@
 import { dec, t as tr } from '../i18n'
+import { Info } from '../components/InfoTitle'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BarChart, LineChart } from '../components/charts'
 import { PhaseList } from '../components/PhaseScores'
@@ -300,7 +301,7 @@ export function Stats() {
           <Kpi label={tr('Ø Dauer', 'Avg duration')} value={k.avgDur ? k.avgDur / 60 : '–'} unit="min" sub={k.skipped ? `${k.skipped}× ${tr('ausgelassen', 'skipped')}` : tr('pro Workout', 'per workout')} />
         </div>
 
-        <RangeTitle title={tr('Trainingstage', 'Training days')} range={R.short} />
+        <RangeTitle k="training-days" title={tr('Trainingstage', 'Training days')} range={R.short} />
         <div className="card">
           {/* keyed by range: a new range starts scrolled to the newest week again */}
           <div className="heat" key={range}>
@@ -313,15 +314,15 @@ export function Stats() {
           </div>
         </div>
 
-        <RangeTitle title={tr(`Workouts pro ${per}`, `Workouts per ${per}`)} range={R.short} />
+        <RangeTitle k="workouts-per" title={tr(`Workouts pro ${per}`, `Workouts per ${per}`)} range={R.short} />
         <div className="card"><BarChart bars={weekly.map((w) => ({ label: w.label, value: w.count, tip: monthly ? w.label : tr(`Woche ab ${w.label}`, `Week of ${w.label}`) }))} unit="Workouts" /></div>
 
-        <RangeTitle title={tr(`Volumen pro ${per}`, `Volume per ${per}`)} range={R.short} />
+        <RangeTitle k="volume-per" title={tr(`Volumen pro ${per}`, `Volume per ${per}`)} range={R.short} />
         <div className="card"><BarChart bars={weekly.map((w) => ({ label: w.label, value: w.vol / 1000, tip: monthly ? w.label : tr(`Woche ab ${w.label}`, `Week of ${w.label}`) }))} yFmt={(v) => (v < 10 ? dec(v, 1) : String(Math.round(v)))} unit="t" /></div>
 
         {kcal.logged > 0 && (
           <>
-            <RangeTitle title={tr(`Kalorien pro ${per}`, `Calories per ${per}`)} range={R.short} />
+            <RangeTitle k="kcal-per" title={tr(`Kalorien pro ${per}`, `Calories per ${per}`)} range={R.short} />
             <div className="card">
               <BarChart bars={kcal.bars} yFmt={(v) => fmtInt(v)} unit={tr('kcal / Tag', 'kcal / day')} />
               <div className="pr-row num"><span className="muted">{tr('Ø pro erfasstem Tag', 'Avg per logged day')}</span><b>{fmtInt(kcal.avg)} kcal</b></div>
@@ -331,7 +332,7 @@ export function Stats() {
           </>
         )}
 
-        <RangeTitle title={tr('Fortschritt & Rekorde', 'Progress & records')} range={R.short} />
+        <RangeTitle k="progress" title={tr('Fortschritt & Rekorde', 'Progress & records')} range={R.short} />
         <div className="grid-3">
           <Kpi label={tr('Rekorde', 'Records')} value={prog.prs} small />
           <Kpi label={tr('Fortschritte', 'Progress')} value={prog.ups} small />
@@ -353,7 +354,7 @@ export function Stats() {
         </div>
         {prog.top.length > 0 && (
           <div className="card" style={{ marginTop: 12, padding: '4px 14px' }}>
-            <div className="eyebrow" style={{ padding: '10px 0 2px' }}>{tr('Am meisten verbessert', 'Most improved')}</div>
+            <div className="eyebrow" style={{ padding: '10px 0 2px' }}><Info k="most-improved">{tr('Am meisten verbessert', 'Most improved')}</Info></div>
             {prog.top.map(([id, p]) => (
               <button key={id} className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => nav.push({ kind: 'exercise', id })}>
                 <div className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{exerciseById.get(id)?.name ?? id}</div>
@@ -374,24 +375,24 @@ export function Stats() {
           </button>
         )}
 
-        <RangeTitle title={tr('Sätze pro Muskelgruppe', 'Sets per muscle group')} range={R.short} />
+        <RangeTitle k="muscle-sets" title={tr('Sätze pro Muskelgruppe', 'Sets per muscle group')} range={R.short} />
         <div className="card">
           {muscles.map(([m, n]) => (
             <div className="bar-row" key={m}><span>{muscleLabel(m)}</span><div className="track"><div className="fill" style={{ width: `${(n / maxMuscle) * 100}%` }} /></div><span className="n">{n}</span></div>
           ))}
         </div>
 
-        <RangeTitle title="Splits" range={R.short} />
+        <RangeTitle k="splits" title="Splits" range={R.short} />
         <div className="card">
           {splits.map(([m, n]) => (
             <div className="bar-row" key={m}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m}</span><div className="track"><div className="fill" style={{ width: `${(n / maxSplit) * 100}%` }} /></div><span className="n">{n}</span></div>
           ))}
         </div>
 
-        <RangeTitle title={tr('Wochentage', 'Weekdays')} range={R.short} />
+        <RangeTitle k="weekdays" title={tr('Wochentage', 'Weekdays')} range={R.short} />
         <div className="card"><BarChart bars={weekday} unit="Workouts" height={140} /></div>
 
-        <RangeTitle title={tr('Längste Workouts', 'Longest workouts')} range={R.short} />
+        <RangeTitle k="longest" title={tr('Längste Workouts', 'Longest workouts')} range={R.short} />
         <div className="card" style={{ padding: '4px 14px' }}>
           {[...inRange].filter((w) => w.durationSec).sort((a, b) => (b.durationSec ?? 0) - (a.durationSec ?? 0)).slice(0, 5).map((w) => (
             <button className="list-row" style={{ width: '100%', textAlign: 'left' }} key={w.id} onClick={() => nav.push({ kind: 'workout', id: w.id })}>
@@ -402,7 +403,7 @@ export function Stats() {
           ))}
         </div>
 
-        <RangeTitle title={tr('Größtes Volumen', 'Biggest volume')} range={R.short} />
+        <RangeTitle k="biggest-volume" title={tr('Größtes Volumen', 'Biggest volume')} range={R.short} />
         <div className="card" style={{ padding: '4px 14px' }}>
           {[...inRange].sort((a, b) => workoutVolume(b) - workoutVolume(a)).slice(0, 5).map((w) => (
             <button className="list-row" style={{ width: '100%', textAlign: 'left' }} key={w.id} onClick={() => nav.push({ kind: 'workout', id: w.id })}>
@@ -419,7 +420,7 @@ export function Stats() {
 
       <PhaseList />
 
-      <div className="section-title"><h2>{tr('Übung im Detail', 'Exercise in detail')}</h2><button className="link" onClick={() => nav.push({ kind: 'exercises' })}>{tr('Alle Übungen', 'All exercises')}</button></div>
+      <div className="section-title"><h2><Info k="exercise-detail">{tr('Übung im Detail', 'Exercise in detail')}</Info></h2><button className="link" onClick={() => nav.push({ kind: 'exercises' })}>{tr('Alle Übungen', 'All exercises')}</button></div>
       <div className="chips">
         {ranked.slice(0, 40).map((e) => <button key={e.id} className={'chip' + (e.id === ex ? ' on' : '')} onClick={() => setExId(e.id)}>{e.name}</button>)}
       </div>
@@ -428,7 +429,7 @@ export function Stats() {
           <div className="card" style={{ marginTop: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
               <div>
-                <div className="faint" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase' }}>{tr('Geschätztes 1RM', 'Estimated 1RM')}</div>
+                <div className="faint" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase' }}><Info k="e1rm">{tr('Geschätztes 1RM', 'Estimated 1RM')}</Info></div>
                 <div style={{ fontSize: 26, fontWeight: 700 }} className="num">{fmtKg(Math.round(exStats.best.e * 10) / 10)} <span className="muted" style={{ fontSize: 14 }}>{tr('kg Bestwert', 'kg best')}</span></div>
               </div>
               {exStats.change != null && (
@@ -448,11 +449,11 @@ export function Stats() {
             <Kpi label={tr('Sätze', 'Sets')} value={fmtInt(exStats.sets)} sub={`${exStats.sessions} ${tr('Einheiten', 'sessions')}`} small />
           </div>
           <div className="card" style={{ marginTop: 12 }}>
-            <div className="faint" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 6 }}>{tr('Volumen pro Einheit', 'Volume per session')}</div>
+            <div className="faint" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 6 }}><Info k="vol-session">{tr('Volumen pro Einheit', 'Volume per session')}</Info></div>
             <LineChart points={exStats.volSeries} yFmt={(v) => fmtInt(v)} unit="kg" />
           </div>
           <div className="card" style={{ marginTop: 12 }}>
-            <div className="faint" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 4 }}>{tr('Rekorde nach Wiederholungen', 'Records by reps')}</div>
+            <div className="faint" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.08em', textTransform: 'uppercase', marginBottom: 4 }}><Info k="rep-records">{tr('Rekorde nach Wiederholungen', 'Records by reps')}</Info></div>
             {exStats.repPR.map(([r, p]) => (
               <div className="pr-row num" key={r}><span className="muted">{r} {tr('Wdh', 'reps')}</span><span><b>{fmtKg(p.w)} kg</b> <span className="faint">· {shortDate(p.date)} {p.date.slice(2, 4)}</span></span></div>
             ))}
@@ -466,8 +467,8 @@ export function Stats() {
 }
 
 /** section title inside the range section, tagged with the range it shows */
-function RangeTitle({ title, range }: { title: string; range: string }) {
-  return <div className="section-title"><h2>{title}</h2><span className="range-tag">{range}</span></div>
+function RangeTitle({ k, title, range }: { k: string; title: string; range: string }) {
+  return <div className="section-title"><h2><Info k={k}>{title}</Info></h2><span className="range-tag">{range}</span></div>
 }
 
 function Kpi({ label, value, unit, sub, small, fmt = fmtInt }: { label: string; value: string | number; unit?: string; sub?: string; small?: boolean; fmt?: (v: number) => string }) {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Info } from './InfoTitle'
 import { dec, t } from '../i18n'
 import { dateLabel, fmtInt, shortDate } from '../lib'
 import { phaseName, scorePhases, type PhaseScore } from '../phaseScore'
@@ -56,7 +57,7 @@ export function PhaseList() {
 
   return (
     <>
-      <div className="section-title"><h2>{t('Phasen', 'Phases')}</h2>{avg != null && <span className="faint" style={{ fontSize: 13 }}>{t('Ø Score', 'Avg score')} {avg}</span>}</div>
+      <div className="section-title"><h2><Info k="phases">{t('Phasen', 'Phases')}</Info></h2>{avg != null && <span className="faint" style={{ fontSize: 13 }}>{t('Ø Score', 'Avg score')} {avg}</span>}</div>
       <div className="card">
         <div className="eyebrow" style={{ marginBottom: 6 }}>{t('Kalorien-Verlauf', 'Calorie history')}</div>
         <LineChart points={kcal} bands={bands} unit={t('kcal/Tag', 'kcal/day')} yFmt={(v) => fmtInt(v)} height={170} />

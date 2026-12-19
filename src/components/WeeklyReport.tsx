@@ -1,4 +1,5 @@
 import { dec, t } from '../i18n'
+import { Info } from './InfoTitle'
 import { SHORT_SLEEP, sleepAverage, useSleep } from '../health'
 import { useMemo, useState } from 'react'
 import { fmtInt, shortDate } from '../lib'
@@ -23,7 +24,7 @@ export function WeeklyReport() {
   return (
     <div className="card chrome-edge score-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div className="eyebrow">{t('Wochenscore', 'Week score')}</div>
+        <div className="eyebrow"><Info k="week-score">{t('Wochenscore', 'Week score')}</Info></div>
         <div className="segmented" style={{ width: 190 }}>
           <button className={ago === 0 ? 'on' : ''} onClick={() => setAgo(0)}>{t('Diese', 'This')}</button>
           <button className={ago === 1 ? 'on' : ''} onClick={() => setAgo(1)}>{t('Letzte', 'Last')}</button>
