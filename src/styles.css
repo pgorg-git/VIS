@@ -2057,3 +2057,36 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 /* entrance like the phones: swings in and lands */
 .ob-reveal .wg-stage { opacity: 0; transform: translateY(50px); }
 .ob-reveal.in .wg-stage { opacity: 1; transform: none; transition: transform 1.05s cubic-bezier(.2,.9,.3,1) .05s, opacity .5s ease-out .05s; }
+
+/* plans page, compact: features as a 2-column grid, plans as rows (details only on the picked one) */
+.paywall .pw-hero { padding-top: 10px; }
+.paywall .pw-hero h1 { font-size: 34px; margin: 2px 0 6px; }
+.paywall .pw-hero p { font-size: 14px; }
+.paywall .pw-spark { font-size: 24px; }
+.paywall .pw-killer { margin-top: 16px; padding: 14px 16px; }
+.paywall .pw-killer-tag { margin-bottom: 6px; }
+.paywall .pw-killer b { font-size: 18px; }
+.paywall .pw-killer-chips { margin-top: 10px; }
+.paywall .pw-features { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.paywall .pw-feature { align-items: center; gap: 9px; padding: 10px 11px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.paywall .pw-feature svg { width: 19px; height: 19px; margin-top: 0; }
+.paywall .pw-feature b { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.paywall .pw-plans { gap: 8px; margin-top: 10px; }
+.paywall .pw-plan { padding: 12px 14px; }
+.pw-row { display: flex; align-items: center; gap: 12px; }
+.pw-radio { width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--line-strong, rgba(255,255,255,.25)); transition: border-color .25s, box-shadow .25s; }
+.pw-plan.on .pw-radio { border: 6px solid #4fe3a6; box-shadow: 0 0 10px rgba(63,214,154,.45); }
+.pw-row-mid { flex: 1; min-width: 0; }
+.pw-row-price { text-align: right; flex-shrink: 0; }
+.paywall .pw-price { font-size: 21px; margin-top: 0; white-space: nowrap; }
+.pw-permonth { font-size: 11.5px; color: var(--good); font-weight: 600; margin-top: 1px; }
+.pw-tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; color: var(--text-2); background: rgba(var(--fg-rgb),.08); white-space: nowrap; }
+.pw-tag.pw-best { color: #04140c; background: linear-gradient(180deg, #7df5c3, #3fd69a); }
+.paywall .pw-limit { font-size: 12px; margin-top: 5px; }
+.paywall .pw-plan .pw-save > div > :first-child { margin-top: 8px; }
+.paywall .pw-desc { font-size: 12.5px; }
+.paywall .pw-backup { font-size: 11.5px; margin-top: 3px; }
+.pw-free-link { display: block; margin: 12px auto 0; font-size: 14px; color: var(--text-2); }
+.pw-tag.pw-friend { color: #5ef0b2; background: rgba(34,199,132,.12); }
+.paywall .pw-old { font-size: 13px; margin-right: 5px; }
+.paywall .pw-feature:last-child:nth-child(odd) { grid-column: 1 / -1; }
