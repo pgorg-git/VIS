@@ -2099,7 +2099,7 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 /* tappable headings in Statistik / Körper and their explanation card over a blurred background */
 .info-t { display: inline-flex; align-items: center; gap: .35em; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .info-t:active { opacity: .7; }
-.info-i { width: .78em; height: .78em; min-width: 11px; min-height: 11px; flex-shrink: 0; opacity: .38; }
+.info-i { width: .8em; height: .8em; min-width: 12px; min-height: 12px; flex-shrink: 0; color: var(--text-3); margin-left: -.1em; }
 .info-back { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 24px;
   background: rgba(0,0,0,.38); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); animation: fade .25s ease-out; }
 .info-pop { width: 100%; max-width: 360px; padding: 22px 20px 18px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line);
@@ -2108,3 +2108,28 @@ html[data-theme="light"] .social-apple { background: #000; color: #fff; }
 .info-pop p { margin: 0 0 18px; font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
 @keyframes info-in { from { opacity: 0; transform: scale(.92) translateY(8px); } }
 html[data-theme="light"] .info-back { background: rgba(255,255,255,.35); }
+
+/* phase score sheet: one screen – gauge + numbers side by side, compact parts, tip on tap */
+.pss-top { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; margin-top: 10px; }
+.pss-gauge { width: 128px; }
+.pss-kpis { display: grid; gap: 8px; min-width: 0; }
+.pss-kpis > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.pss-kpis > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.pss-kpis span { font-size: 12.5px; color: var(--text-3); }
+.pss-kpis b { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.pss-kpis small { font-size: 11.5px; font-weight: 500; color: var(--text-3); }
+.pss-caption { text-align: center; font-size: 12px; color: var(--text-3); margin: 6px 0 12px; line-height: 1.5; }
+.pss-caption b { color: var(--text-2); font-weight: 600; }
+.pss-parts { display: grid; gap: 6px; }
+.pss-part { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.pss-part-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.pss-label { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.pss-n { font-size: 14px; font-weight: 700; }
+.pss-n small { font-size: 11.5px; font-weight: 500; color: var(--text-3); }
+.pss-chev { display: flex; color: var(--text-3); transition: transform .25s; }
+.pss-chev svg { width: 15px; height: 15px; }
+.pss-part.open .pss-chev { transform: rotate(90deg); }
+.pss-part .track { height: 5px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.pss-part .fill { height: 100%; border-radius: 3px; background: var(--chrome); }
+.pss-detail { font-size: 11.5px; color: var(--text-3); margin-top: 6px; }
+.pss-tip { font-size: 12.5px; line-height: 1.45; color: var(--text-2); margin-top: 6px; animation: fade .25s ease-out; }

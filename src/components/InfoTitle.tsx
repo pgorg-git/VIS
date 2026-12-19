@@ -84,7 +84,7 @@ export function Info({ k, children }: { k: string; children: ReactNode }) {
     <>
       <button type="button" className="info-t" onClick={() => { haptic(); setOpen(true) }} aria-haspopup="dialog">
         {children}
-        <svg className="info-i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.01" /></svg>
+        <svg className="info-i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
       </button>
       {open && <InfoPop k={k} onClose={() => setOpen(false)} />}
     </>

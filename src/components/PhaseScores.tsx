@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Info } from './InfoTitle'
 import { dec, t } from '../i18n'
-import { dateLabel, fmtInt, shortDate } from '../lib'
+import { fmtInt, shortDate } from '../lib'
 import { phaseName, scorePhases, type PhaseScore } from '../phaseScore'
 import { useStore } from '../store'
 import { avgCalories, calorieSteps } from '../types'
 import { scoreLabel } from '../weekly'
 import { LineChart } from './charts'
-import { ScoreGaugeWithSub, ScorePill } from './ScoreGauge'
+import { ScoreGauge, ScorePill } from './ScoreGauge'
 import { Icon, Sheet } from './ui'
 
 export function usePhaseScores() {
@@ -108,43 +108,45 @@ function stepsShort(ph: Parameters<typeof calorieSteps>[0]): string {
   return k.length > 2 ? `${k[0]} → … → ${k[k.length - 1]}` : k.join(' → ')
 }
 
+/** Phase score details on one screen: gauge + key numbers side by side, then the parts (tap one for its tip). */
 export function PhaseScoreSheet({ p, onClose }: { p: PhaseScore; onClose: () => void }) {
+  const [tip, setTip] = useState<string | null>(null)
+  const steps = calorieSteps(p.phase)
+  const dKg = p.startKg != null && p.endKg != null ? p.endKg - p.startKg : null
+  const sub = p.early ? t('erst kurz dabei – noch vorläufig', 'just started – still provisional') : p.phase.type === 'bulk' ? t('Zunahme & Kraft zählen am meisten', 'gain & strength count most') : p.phase.type === 'cut' ? t('Abnehmen & Kraft halten zählen am meisten', 'losing & keeping strength count most') : t('stabil bleiben & stärker werden', 'stay stable & get stronger')
   return (
     <Sheet onClose={onClose}>
       <h3><span className={'phase-dot phase-' + p.phase.type} style={{ marginRight: 8 }} />{phaseName(p.phase.type)}{t('-Score', ' score')}</h3>
       <p className="faint" style={{ fontSize: 13 }}>
-        {dateLabel(p.phase.start)} · {fmtWeeks(p.weeks)}{p.current ? t(' · läuft noch', ' · still running') : ''} · {p.workouts} Workouts
+        {t('seit', 'since')} {shortDate(p.phase.start)} · {fmtWeeks(p.weeks)}{p.current ? t(' · läuft', ' · running') : ''} · {p.workouts} Workouts
       </p>
-      <div className="grid-3" style={{ marginTop: 12 }}>
-        <div className="card kpi" style={{ padding: 10 }}><div className="label">{calorieSteps(p.phase).length > 1 ? t('Ø Kalorien', 'Avg calories') : t('Kalorien', 'Calories')}</div><div className="value" style={{ fontSize: 17 }}>{fmtInt(avgCalories(p.phase, p.end))}</div><div className="sub">{t('kcal/Tag', 'kcal/day')}</div></div>
-        <div className="card kpi" style={{ padding: 10 }}><div className="label">{t('Gewicht', 'Weight')}</div><div className="value" style={{ fontSize: 17 }}>{p.startKg != null && p.endKg != null ? `${p.endKg - p.startKg > 0 ? '+' : ''}${dec(p.endKg - p.startKg)}` : '–'}</div><div className="sub">{p.startKg != null && p.endKg != null ? `${dec(p.startKg)} → ${dec(p.endKg)} kg` : 'kg'}</div></div>
-        <div className="card kpi" style={{ padding: 10 }}><div className="label">{t('Tempo', 'Pace')}</div><div className="value" style={{ fontSize: 17 }}>{p.rate != null ? `${p.rate > 0 ? '+' : ''}${dec(p.rate, 2)}` : '–'}</div><div className="sub">{p.rate != null ? `${t('kg/Woche', 'kg/week')} · ${verdict(p)}` : t('kg/Woche', 'kg/week')}</div></div>
-      </div>
-      {calorieSteps(p.phase).length > 1 && (
-        <div style={{ marginTop: 4 }}>
-          {calorieSteps(p.phase).map((x, i) => (
-            <div key={x.from} className="hint"><span>{i === 0 ? t('ab Start', 'from start') : t(`ab ${shortDate(x.from)}`, `from ${shortDate(x.from)}`)}: <b>{fmtInt(x.kcal)} kcal</b></span></div>
-          ))}
+      <div className="pss-top">
+        <div className="pss-gauge">
+          <ScoreGauge score={p.score} size={128} label={scoreLabel(p.score)} />
         </div>
-      )}
-      <div style={{ margin: '6px auto 0', maxWidth: 220 }}>
-        <ScoreGaugeWithSub
-          score={p.score}
-          label={scoreLabel(p.score)}
-          sub={p.early ? t('erst kurz dabei – noch vorläufig', 'just started – still provisional') : p.phase.type === 'bulk' ? t('Zunahme & Kraft zählen am meisten', 'gain & strength count most') : p.phase.type === 'cut' ? t('Abnehmen & Kraft halten zählen am meisten', 'losing & keeping strength count most') : t('stabil bleiben & stärker werden', 'stay stable & get stronger')}
-        />
+        <div className="pss-kpis">
+          <div><span>{steps.length > 1 ? t('Ø Kalorien', 'Avg calories') : t('Kalorien', 'Calories')}</span><b className="num">{fmtInt(avgCalories(p.phase, p.end))} <small>kcal</small></b></div>
+          <div><span>{t('Gewicht', 'Weight')}</span><b className="num">{dKg != null ? `${dKg > 0 ? '+' : ''}${dec(dKg)}` : '–'} <small>kg</small></b></div>
+          <div><span>{t('Tempo', 'Pace')}</span><b className="num">{p.rate != null ? `${p.rate > 0 ? '+' : ''}${dec(p.rate, 2)}` : '–'} <small>{t('kg/Wo.', 'kg/wk')}</small></b></div>
+        </div>
       </div>
-      <div className="score-parts" style={{ marginTop: 8 }}>
+      <div className="pss-caption">
+        {sub}
+        {p.rate != null && <> · <b>{verdict(p)}</b></>}
+        {steps.length > 1 && <div className="num">{t('Kalorien', 'Calories')}: {steps.map((x) => fmtInt(x.kcal)).join(' → ')}</div>}
+      </div>
+      <div className="pss-parts">
         {p.parts.map((x) => (
-          <div key={x.key} className="ws-part">
-            <div className="score-part">
-              <span>{x.label}</span>
-              <div className="track"><div className="fill" style={{ width: `${(x.pts / x.max) * 100}%` }} /></div>
-              <span className="n">{x.pts}/{x.max}</span>
-              <span className="d">{x.detail}</span>
+          <button key={x.key} className={'pss-part' + (tip === x.key ? ' open' : '')} onClick={() => setTip(tip === x.key ? null : x.key)} aria-expanded={tip === x.key}>
+            <div className="pss-part-head">
+              <span className="pss-label">{x.label}</span>
+              <span className="pss-n num">{x.pts}<small>/{x.max}</small></span>
+              <span className="pss-chev" aria-hidden="true"><Icon.chevron /></span>
             </div>
-            <div className="ws-tip">{x.tip}</div>
-          </div>
+            <div className="track"><div className="fill" style={{ width: `${(x.pts / x.max) * 100}%` }} /></div>
+            <div className="pss-detail">{x.detail}</div>
+            {tip === x.key && <div className="pss-tip">{x.tip}</div>}
+          </button>
         ))}
       </div>
     </Sheet>
