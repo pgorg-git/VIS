@@ -3,8 +3,8 @@ import { t } from '../i18n'
 import { fmtInt } from '../lib'
 import { useStore } from '../store'
 import { scoreLabel } from '../weekly'
-import { ScoreGaugeWithSub, ScorePill } from './ScoreGauge'
-import { Sheet } from './ui'
+import { ScoreGauge, ScorePill } from './ScoreGauge'
+import { Icon, Sheet } from './ui'
 
 const pct = (v: number) => `${Math.round(v * 100)} %`
 
@@ -34,6 +34,7 @@ export function WorkoutScoreButton({ id, size = 34 }: { id: string; size?: numbe
 
 export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { workoutScoreDetails, workouts } = useStore()
+  const [tip, setTip] = useState<string | null>(null)
   const d = workoutScoreDetails.get(id)
   const w = workouts.find((x) => x.id === id)
   if (!d || !w) return null
@@ -67,20 +68,27 @@ export function WorkoutScoreSheet({ id, onClose }: { id: string; onClose: () => 
     <Sheet onClose={onClose}>
       <h3>{t('Workout-Score', 'Workout score')}</h3>
       <p className="faint" style={{ fontSize: 13 }}>{w.name} · {t('im Vergleich zu deinem eigenen Verlauf', 'compared with your own history')}</p>
-      <div style={{ margin: '6px auto 0', maxWidth: 220 }}>
-        <ScoreGaugeWithSub score={d.score} label={scoreLabel(d.score)} sub={t('max. 99 – 99 ist selten', 'max. 99 – 99 is rare')} />
+      <div className="pss-top">
+        <div className="pss-gauge"><ScoreGauge score={d.score} size={128} label={scoreLabel(d.score)} /></div>
+        <div className="pss-kpis">
+          <div><span>{t('Volumen', 'Volume')}</span><b className="num">{fmtInt(d.vol)} <small>kg</small></b></div>
+          <div><span>{t('Rekorde', 'Records')}</span><b className="num">{d.prs}</b></div>
+          <div><span>{t('Fortschritte', 'Progress')}</span><b className="num">{d.ups}</b></div>
+        </div>
       </div>
-      <div className="score-parts" style={{ marginTop: 8 }}>
+      <div className="pss-caption">{t('max. 99 – 99 ist selten', 'max. 99 – 99 is rare')}</div>
+      <div className="pss-parts">
         {parts.map((p) => (
-          <div key={p.label} className="ws-part">
-            <div className="score-part">
-              <span>{p.label}</span>
-              <div className="track"><div className="fill" style={{ width: `${(p.pts / p.max) * 100}%` }} /></div>
-              <span className="n">{Math.round(p.pts)}/{p.max}</span>
-              <span className="d">{p.detail}</span>
+          <button key={p.label} className={'pss-part' + (tip === p.label ? ' open' : '')} onClick={() => setTip(tip === p.label ? null : p.label)} aria-expanded={tip === p.label}>
+            <div className="pss-part-head">
+              <span className="pss-label">{p.label}</span>
+              <span className="pss-n num">{Math.round(p.pts)}<small>/{p.max}</small></span>
+              <span className="pss-chev" aria-hidden="true"><Icon.chevron /></span>
             </div>
-            <div className="ws-tip">{p.tip}</div>
-          </div>
+            <div className="track"><div className="fill" style={{ width: `${(p.pts / p.max) * 100}%` }} /></div>
+            <div className="pss-detail">{p.detail}</div>
+            {tip === p.label && <div className="pss-tip">{p.tip}</div>}
+          </button>
         ))}
       </div>
     </Sheet>
