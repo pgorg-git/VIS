@@ -2149,3 +2149,18 @@ html[data-theme="light"] .info-back { background: rgba(255,255,255,.35); }
 .sp-tip > div { overflow: hidden; min-height: 0; }
 .sp-tip.open { grid-template-rows: 1fr; opacity: 1; }
 .sp-tip p { margin: 0; padding-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+
+/* AI food result: ring + bars on top, items scroll in their own box, the page itself does not scroll */
+.fullsheet-body.dish-body { display: flex; flex-direction: column; overflow: hidden; min-height: 0; padding-bottom: calc(var(--safe-bottom) + 16px); }
+.dish-body .ai-quote { flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dish-top { display: flex; align-items: center; gap: 16px; padding: 10px 2px 14px; flex-shrink: 0; }
+.dish-top .nut-ring { width: 120px; height: 120px; }
+.dish-top .nut-ring svg { width: 120px; height: 120px; }
+.dish-top .nut-ring-txt b { font-size: 24px; }
+.dish-top .nut-left { font-size: 11px; }
+.dish-list { flex: 0 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 2px 14px; }
+.photo-over .dish-list { background: rgba(var(--bg-rgb),.42); }
+.dish-list .nut-entry:first-child { border-top: 0; }
+.dish-note { flex-shrink: 0; font-size: 12px; line-height: 1.4; margin: 10px 2px 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dish-body .btn { flex-shrink: 0; }
+.dish-body .dish-add { margin-top: auto; }
