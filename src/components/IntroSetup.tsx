@@ -15,6 +15,8 @@ import { Icon } from './ui'
 type Key = 'tabs' | 'rest' | 'meals' | 'body' | 'theme'
 
 const ios = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios'
+// tabBar only exists in the iOS app's settings
+type WithTabBar = { tabBar?: 'native' | 'web' }
 const RESTS = [60, 90, 120, 150, 180, 240]
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
@@ -25,7 +27,7 @@ export function IntroSetup({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0)
   const key = keys[i]
 
-  const [tabBar, setTabBar] = useState<'native' | 'web'>(s.tabBar === 'web' ? 'web' : 'native')
+  const [tabBar, setTabBar] = useState<'native' | 'web'>((s as WithTabBar).tabBar === 'web' ? 'web' : 'native')
   const [rest, setRest] = useState(s.restSec || 180)
   const [meals, setMeals] = useState(!!s.mealSections)
   const [theme, setTheme] = useState<'dark' | 'light'>(s.theme === 'light' ? 'light' : 'dark')
@@ -38,7 +40,7 @@ export function IntroSetup({ onDone }: { onDone: () => void }) {
   const num = (v: string) => Number(v.replace(',', '.')) || 0
   const save = () => {
     const cur = store.settings
-    if (key === 'tabs') store.saveSettings({ ...cur, tabBar })
+    if (key === 'tabs') store.saveSettings({ ...cur, tabBar } as WithTabBar & typeof cur)
     if (key === 'rest') store.saveSettings({ ...cur, restSec: rest })
     if (key === 'meals') store.saveSettings({ ...cur, mealSections: meals })
     if (key === 'theme') store.saveSettings({ ...cur, theme })
