@@ -9,6 +9,20 @@ const L = process.argv[2] === 'en' ? 'en' : 'de'
 // `node intro.js de friends` makes only that screen
 const ONLY = process.argv[3]
 const OUT = path.join(__dirname, 'raw-intro-' + L)
+const WIDTH = 540
+const RECTS = {}
+// css-px rect of an element (optionally the first one containing `text`, then `.closest(up)`)
+const rect = async (page, name, sel, text, up, nth = 0) => {
+  const r = await page.evaluate(([sel, text, up, nth]) => {
+    let el = [...document.querySelectorAll(sel)].filter((e) => !text || e.textContent.includes(text))[nth]
+    if (el && up) el = el.closest(up)
+    if (!el) return null
+    const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }
+  }, [sel, text, up, nth])
+  console.log('rect', name, JSON.stringify(r))
+  if (r) RECTS[name] = { ...r, scale: 1179 / WIDTH }
+}
+const saveRects = () => fs.writeFileSync(path.join(OUT, 'rects.json'), JSON.stringify(RECTS, null, 1))
 fs.mkdirSync(OUT, { recursive: true })
 
 const COACH_EN = [
@@ -20,6 +34,10 @@ const COACH_EN = [
     { a: { kind: 'template' }, title: 'New template: Push Day', detail: 'Bench Press (Barbell) ×3 · Incline Chest Fly (Dumbbell) ×2 · Lateral Raise (Machine) ×3 · Triceps Pushdown ×2' },
   ] },
 ]
+const PHOTO = {
+  de: { items: [['Basmatireis, gekocht', 250, 325, 6.8, 70, 0.8], ['Hühnerbrust, gebraten', 180, 297, 56, 0, 6.5], ['Brokkoli', 120, 41, 3.4, 3.2, 0.5], ['Olivenöl', 10, 88, 0, 0, 10]], comment: 'Öl zum Braten geschätzt.', dish: 'Reis mit Huhn und Brokkoli' },
+  en: { items: [['Basmati rice, cooked', 250, 325, 6.8, 70, 0.8], ['Chicken breast, fried', 180, 297, 56, 0, 6.5], ['Broccoli', 120, 41, 3.4, 3.2, 0.5], ['Olive oil', 10, 88, 0, 0, 10]], comment: 'Frying oil estimated.', dish: 'Rice with chicken and broccoli' },
+}[process.argv[2] === 'en' ? 'en' : 'de']
 const T = {
   de: {
     coach: require('./ai-coach.json'),
@@ -85,7 +103,7 @@ const setLang = (page, l) => page.evaluate(async (l) => {
 
 ;(async () => {
   // wider than a real phone, so the small phones in the intro show more and look less zoomed in
-  const { browser, page } = await open(480)
+  const { browser, page } = await open(WIDTH)
   await load(page)
   await dropActive(page)
   await setLang(page, L)
@@ -93,15 +111,22 @@ const setLang = (page, l) => page.evaluate(async (l) => {
   await page.addStyleTag({ content: '.plan-badge{display:none!important}' })
 
   if (ONLY === 'friends') { await friends(page); await browser.close(); return }
+  if (ONLY === 'photo') { await photo(page); saveRects(); await browser.close(); return }
 
-  await tab(page, 2); await top(page); await shot(page, 'home')
-  await tab(page, 3); await top(page); await shot(page, 'food')
+  await tab(page, 2); await top(page); await shot(page, 'home'); await rect(page, 'next', '.card.tpl.tpl-next')
+  await tab(page, 3); await top(page); await shot(page, 'food'); await rect(page, 'foodday', '.nut-ring-card')
   await tab(page, 0); await top(page); await shot(page, 'stats')
-  await tab(page, 4); await top(page); await shot(page, 'profile')
+  await page.evaluate(() => { const h = [...document.querySelectorAll('h2')].find((x) => /Wochentage|Weekdays/.test(x.textContent)); h?.scrollIntoView({ block: 'center' }) }); await sleep(900)
+  await page.evaluate(() => { const h = [...document.querySelectorAll('.section-title')].find((x) => /Wochentage|Weekdays/.test(x.textContent)); h?.nextElementSibling?.setAttribute('data-crop', 'wd') })
+  await shot(page, 'stats-days'); await rect(page, 'weekdays', '[data-crop=wd]')
+  await top(page)
+  await tab(page, 4); await top(page); await shot(page, 'profile'); await rect(page, 'rank', '.rank-card'); await rect(page, 'ach', '.ach-grid')
   await tab(page, 1)
   await page.evaluate((h) => [...document.querySelectorAll('h2')].find((x) => x.textContent === h)?.scrollIntoView({ block: 'start' }), T.muscles)
   await page.evaluate(() => { const s = document.querySelector('.screen'); if (s) s.scrollBy(0, -70); else window.scrollBy(0, -70) })
   await shot(page, 'body-muscles')
+  await clickText(page, '.chip', L === 'en' ? 'Recovery' : 'Erholung'); await sleep(900)
+  await shot(page, 'body-recovery'); await rect(page, 'recovery', '.card.mm')
 
   await friends(page)
 
@@ -126,7 +151,7 @@ const setLang = (page, l) => page.evaluate(async (l) => {
   await page.evaluate((m) => localStorage.setItem('vis.coach.v1', JSON.stringify(m)), T.coach)
   await tab(page, 2)
   await page.click('.coach-btn'); await sleep(900)
-  await shot(page, 'coach')
+  await shot(page, 'coach'); await rect(page, 'coachcard', '.coach-tpl', '', '', 1)
   await page.evaluate(() => localStorage.removeItem('vis.coach.v1'))
 
   // AI food entry from text
@@ -144,6 +169,7 @@ const setLang = (page, l) => page.evaluate(async (l) => {
   await sleep(500)
   await page.click('.ai-row'); await sleep(1500)
   await shot(page, 'ai-food')
+  await photo(page)
 
   await workout(page)
 
@@ -152,16 +178,17 @@ const setLang = (page, l) => page.evaluate(async (l) => {
     const s = await db.loadAll()
     await db.saveSettings({ ...s.settings, lang: 'de', appIcon: 'default' })
   })
+  saveRects()
   await browser.close()
 })().catch((e) => { console.error(e); process.exit(1) })
 
 // friends: running challenges and the ranking (staged, no account needed)
 async function friends(page) {
-  await page.evaluate((f, m) => { window.__mockFriends = f; window.__mockMine = m }, FRIENDS, MINE)
+  await page.evaluate(([f, m]) => { window.__mockFriends = f; window.__mockMine = m }, [FRIENDS, MINE])
   await tab(page, 4); await top(page)
   await page.evaluate(() => document.querySelector('.friends-btn').click()); await sleep(1200)
   await page.evaluate(() => { const b = document.querySelector('.fullsheet-body'); const h = [...document.querySelectorAll('.section-title h2')].find((x) => /Challenges/i.test(x.textContent)); if (b && h) b.scrollTo(0, h.offsetTop - 135) })
-  await shot(page, 'friends')
+  await shot(page, 'friends'); await rect(page, 'challenge', '.fr-ch', '', '', 1)
   await load(page)
 }
 
@@ -186,6 +213,34 @@ async function workout(page) {
   })
   await load(page)
   await page.evaluate(() => [...document.querySelectorAll('.hero')][0]?.click()); await sleep(1200)
-  await shot(page, 'workout')
+  await shot(page, 'workout'); await rect(page, 'exercise', '.ex-card')
   await dropActive(page)
+}
+
+// photo recognition: a drawn plate (rice, chicken, broccoli) under the blur, the result on top
+async function photo(page) {
+  await load(page)
+  await page.evaluate((f) => {
+    window.__mockAi = async () => {
+      await new Promise((r) => setTimeout(r, 300))
+      return { items: f.items.map(([name, grams, kcal, protein, carbs, fat]) => ({ name, grams, kcal, protein, carbs, fat })), comment: f.comment, dish: f.dish }
+    }
+  }, PHOTO)
+  await tab(page, 3)
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 1600
+    const g = c.getContext('2d')
+    let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+    const wood = g.createLinearGradient(0, 0, 900, 1600); wood.addColorStop(0, '#6b4a2f'); wood.addColorStop(1, '#3a2617'); g.fillStyle = wood; g.fillRect(0, 0, 900, 1600)
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(470, 830, 400, 400, 0, 0, 7); g.fill()
+    g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(450, 800, 390, 0, 7); g.fill()
+    g.fillStyle = '#e6e1d6'; g.beginPath(); g.arc(450, 800, 300, 0, 7); g.fill()
+    for (let i = 0; i < 1600; i++) { const a = rnd() * 7, r = rnd() * 150; g.fillStyle = rnd() < .5 ? '#fbf8f0' : '#efe7d2'; g.beginPath(); g.ellipse(340 + Math.cos(a) * r, 700 + Math.sin(a) * r * .8, 9, 4, a, 0, 7); g.fill() }
+    for (let i = 0; i < 5; i++) { g.save(); g.translate(560 + i * 18, 760 + i * 52); g.rotate(-.5); const cg = g.createLinearGradient(-90, 0, 90, 0); cg.addColorStop(0, '#c98a45'); cg.addColorStop(.5, '#e7b878'); cg.addColorStop(1, '#a86a2c'); g.fillStyle = cg; g.beginPath(); g.roundRect(-95, -26, 190, 52, 24); g.fill(); g.restore() }
+    for (let i = 0; i < 9; i++) { const x = 330 + rnd() * 200, y = 930 + rnd() * 120; g.fillStyle = '#5f7f3a'; g.fillRect(x - 6, y, 12, 40); for (let k = 0; k < 7; k++) { g.fillStyle = rnd() < .5 ? '#2f6b2a' : '#3f8a35'; g.beginPath(); g.arc(x + (rnd() - .5) * 40, y + (rnd() - .5) * 30, 16 + rnd() * 8, 0, 7); g.fill() } }
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', .9))
+    window.__photo(new File([blob], 'plate.jpg', { type: 'image/jpeg' }))
+  })
+  await sleep(2600)
+  await shot(page, 'ai-photo')
 }

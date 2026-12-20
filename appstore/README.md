@@ -37,9 +37,11 @@ profile ("Max", 15 weeks of training) in a separate browser profile.
 ## Screens for the in-app intro (Settings › Anleitung)
 
 Same demo profile and server. `node intro.js de` / `node intro.js en` write
-`raw-intro-<lang>/` (not committed), `python -I appstore/generator/intro_webp.py`
-turns them into `public/intro/<lang>/*.webp` (540 wide, the exact shape of the phone
-frame, so every screen fills its phone). Besides the hooks above it needs
+`raw-intro-<lang>/` (not committed) plus `rects.json` (where the highlighted cards sit),
+`python -I appstore/generator/intro_webp.py appstore/generator public/intro` turns them into
+`public/intro/<lang>/*.webp` (540 wide, the exact shape of the phone frame) and the cut-outs
+`hl-*.webp` that float over the phones. The photo screen needs one more temporary hook:
+`window.__photo = (file) => setPhoto({ file, note: '' })` in `Nutrition.tsx`. Besides the hooks above it needs
 `window.__mockFriends` / `window.__mockMine` in `Friends.tsx` → `load()` and `mine` (staged friends and challenges; `node intro.js de friends` makes only that screen), `requireAi` letting
 `__mockAi` through and the icon picker as paid – none of them may be committed.
 The browser profile lives in the system temp folder (`vis-store-profile`), outside the
