@@ -222,7 +222,7 @@ function DishRing({ kcal, target, eaten }: { kcal: number; target: number | null
       <div className="nut-ring-txt">
         <b className="num"><Num value={kcal} format={fmtInt} /></b>
         <span className="faint">{target ? t(`von ${fmtInt(target)}`, `of ${fmtInt(target)}`) : 'kcal'}</span>
-        {left != null && <span className="nut-left num">{left >= 0 ? t(`danach ${fmtInt(left)} übrig`, `${fmtInt(left)} left after`) : t(`danach ${fmtInt(-left)} drüber`, `${fmtInt(-left)} over after`)}</span>}
+        {left != null && <span className="nut-left dish-left num">{t('danach', 'after')}<br />{left >= 0 ? t(`${fmtInt(left)} übrig`, `${fmtInt(left)} left`) : t(`${fmtInt(-left)} drüber`, `${fmtInt(-left)} over`)}</span>}
       </div>
     </div>
   )

@@ -2166,3 +2166,4 @@ html[data-theme="light"] .info-back { background: rgba(255,255,255,.35); }
 .dish-note { flex-shrink: 0; font-size: 12px; line-height: 1.4; margin: 10px 2px 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .dish-body .btn { flex-shrink: 0; }
 .dish-body .dish-add { margin-top: auto; }
+.dish-top .dish-left { max-width: 92px; text-align: center; line-height: 1.25; white-space: nowrap; }
