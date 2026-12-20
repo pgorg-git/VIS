@@ -2,8 +2,12 @@ import { t } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { foodAi, shrink } from '../foodAi'
-import { fmtInt, haptic, uid } from '../lib'
-import { fmtG, sum, type Macros } from '../nutrition'
+import { fmtInt, haptic, today, uid } from '../lib'
+import { Num, useTween } from '../anim'
+import { sportBonus } from '../activities'
+import { dayTotals, fmtG, kcalTarget, macroTargets, sum, type Macros } from '../nutrition'
+import { progressColors } from '../progressColors'
+import { useStore } from '../store'
 import type { Food } from '../types'
 import { CreditPill, useCredit } from './AiCredit'
 import { AiWait, Icon, Tap } from './ui'
@@ -45,6 +49,12 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
   const [comment, setComment] = useState('')
   const [dish, setDish] = useState('')
   const { credit } = useCredit()
+  // today's goal: the ring and bars fill up to what the whole dish has, out of the day
+  const store = useStore()
+  const day = today()
+  const base = kcalTarget(store.phases, day)
+  const goal = macroTargets(base == null ? null : base + sportBonus(store.activities, day, store.settings.sportKcal), store.weights)
+  const eaten = dayTotals(store.foodLog, day).kcal
 
   const toRows = (items: AiItem[]): Row[] => {
     const known = source.kind === 'text' ? new Map(source.known.map((k) => [k.id, k])) : new Map<string, KnownFood>()
@@ -119,8 +129,8 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
           <div className="grow" style={{ fontWeight: 700, fontSize: 18 }}>{source.kind === 'photo' ? t('Foto erkennen', 'Recognise photo') : t('Mit KI eintragen', 'Log with AI')}</div>
           <CreditPill credit={credit} />
         </div>
-        <div className="fullsheet-body">
-          {url && !over && <img className={'photo-preview' + (state === 'loading' ? ' busy' : '')} src={url} alt="" />}
+        <div className={'fullsheet-body' + (state === 'result' && !err ? ' dish-body' : '')}>
+          {url && !over && !(state === 'result' && !err) && <img className={'photo-preview' + (state === 'loading' ? ' busy' : '')} src={url} alt="" />}
           {source.kind === 'text' && <div className="ai-quote">„{source.text}“</div>}
 
           {source.kind === 'photo' && state === 'input' ? (
@@ -145,7 +155,15 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
             </>
           ) : (
             <>
-              <div className="card" style={{ padding: '2px 14px', marginTop: 12 }}>
+              <div className="dish-top">
+                <DishRing kcal={total.kcal} target={goal.kcal} eaten={eaten} />
+                <div className="nut-macros">
+                  <DishBar label={t('Eiweiß', 'Protein')} v={total.p} t={goal.p} share={total.kcal ? (total.p * 4) / total.kcal : 0} />
+                  <DishBar label={t('Kohlenhydrate', 'Carbs')} v={total.c} t={goal.c} share={total.kcal ? (total.c * 4) / total.kcal : 0} />
+                  <DishBar label={t('Fett', 'Fat')} v={total.f} t={goal.f} share={total.kcal ? (total.f * 9) / total.kcal : 0} />
+                </div>
+              </div>
+              <div className="dish-list">
                 {rows.map((r, i) => {
                   const m = macros(r)
                   return (
@@ -162,14 +180,8 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
                   )
                 })}
               </div>
-              <div className="grid-3 nut-sum">
-                <div><b className="num">{fmtInt(total.kcal)}</b><span>kcal</span></div>
-                <div><b className="num">{fmtG(total.p)}</b><span>{t('Eiweiß', 'Protein')}</span></div>
-                <div><b className="num">{fmtG(total.c)} / {fmtG(total.f)}</b><span>{t('KH / Fett', 'Carbs / fat')}</span></div>
-              </div>
-              {comment && <div className="hint"><span>{comment}</span></div>}
-              <div className="hint"><span>{source.kind === 'photo' ? t('Schätzung – Mengen bei Bedarf anpassen.', 'Estimate – adjust amounts if needed.') : t('Mengen bei Bedarf anpassen.', 'Adjust amounts if needed.')}</span></div>
-              <Tap className="btn btn-chrome btn-block" style={{ marginTop: 16 }} onClick={() => rows.length && add()}>{t('Alles hinzufügen', 'Add all')}</Tap>
+              <div className="dish-note faint">{comment ? comment + ' ' : ''}{source.kind === 'photo' ? t('Schätzung – Mengen bei Bedarf anpassen.', 'Estimate – adjust amounts if needed.') : t('Mengen bei Bedarf anpassen.', 'Adjust amounts if needed.')}</div>
+              <Tap className="btn btn-chrome btn-block dish-add" onClick={() => rows.length && add()}>{t('Alles hinzufügen', 'Add all')}</Tap>
               {source.kind === 'photo' && <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setState('input')}>{t('Nochmal erkennen', 'Recognise again')}</button>}
             </>
           )}
@@ -186,5 +198,44 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
         </div>
       : <div className="fullsheet">{content}</div>,
     document.body,
+  )
+}
+
+/** The dish's kcal as a ring, filling up to its share of today's goal. */
+function DishRing({ kcal, target, eaten }: { kcal: number; target: number | null; eaten: number }) {
+  const r = 52
+  const c = 2 * Math.PI * r
+  const raw = target ? kcal / target : 1
+  const frac = useTween(Math.min(1, raw), { from: 0, ms: 900 })
+  const col = progressColors(target ? raw : 0.5)
+  const left = target != null ? Math.round(target - eaten - kcal) : null
+  return (
+    <div className="nut-ring">
+      <svg viewBox="0 0 120 120" width="132" height="132">
+        <defs>
+          <linearGradient id="dishRing" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor={col.to} /><stop offset=".55" stopColor={col.from} /><stop offset="1" stopColor={col.to} /></linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.08)' }} strokeWidth="9" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="url(#dishRing)" strokeWidth="9" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 60 60)" />
+      </svg>
+      <div className="nut-ring-txt">
+        <b className="num"><Num value={kcal} format={fmtInt} /></b>
+        <span className="faint">{target ? t(`von ${fmtInt(target)}`, `of ${fmtInt(target)}`) : 'kcal'}</span>
+        {left != null && <span className="nut-left num">{left >= 0 ? t(`danach ${fmtInt(left)} übrig`, `${fmtInt(left)} left after`) : t(`danach ${fmtInt(-left)} drüber`, `${fmtInt(-left)} over after`)}</span>}
+      </div>
+    </div>
+  )
+}
+
+/** A macro of the dish out of today's goal; without a goal, its share of the dish's kcal. */
+function DishBar({ label, v, t: goal, share }: { label: string; v: number; t: number | null; share: number }) {
+  const w = useTween(Math.min(100, (goal ? v / goal : share) * 100), { from: 0, ms: 800 })
+  const col = goal ? progressColors(v / goal) : null
+  return (
+    <div className="nut-macro">
+      <div className="nut-macro-top"><span>{label}</span><span className="num faint"><Num value={v} />{goal ? ` / ${goal}` : ''} g</span></div>
+      <div className="track"><div className="fill" style={{ width: `${w}%`, background: col ? `linear-gradient(90deg, ${col.from}, ${col.to})` : undefined }} /></div>
+    </div>
   )
 }
