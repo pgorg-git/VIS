@@ -32,7 +32,7 @@ export function widgetPayload(s: Store, now = new Date()) {
   // recovery: the raw fatigue hits, the widget lets them fade hour by hour
   const hits = recoveryHits(s.workouts, s.exerciseById, now.getTime())
   const groups = [...new Set(hits.map((h) => h.g))].map((g) => ({
-    g, label: muscleLabel(g), hours: hoursFor(g),
+    g, label: muscleLabel(g), hours: hoursFor(g, s.settings.recoverySpeed),
     hits: hits.filter((h) => h.g === g).map((h) => [h.at, Math.round(h.w * 100) / 100]),
   }))
 
