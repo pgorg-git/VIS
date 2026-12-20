@@ -8,12 +8,18 @@ import { CloudCard, SocialButtons } from './CloudCard'
 import { openLegal } from './Legal'
 import { Aurora } from './ui'
 import { WidgetStack } from './WidgetPreview'
+import { IntroSetup } from './IntroSetup'
+import { reducedMotion } from '../anim'
+import { BASICS } from '../data/foods'
+import { KFC } from '../data/kfc'
+import { MCDONALDS } from '../data/mcdonalds'
 
 /**
  * Intro for new users: phones with real screens like the App Store images,
  * one feature per screen that snaps in like a short-video feed (the phone
- * swings in and lands), skip at the top, "Weiter" on the last screen.
- * After that an optional sign-up for the cloud backup on one screen: Apple,
+ * swings in and lands), only short points, cut-outs of the screens floating
+ * over the phones; skip at the top, "Weiter" on the last screen. Then a few
+ * settings with a live preview (IntroSetup), then an optional sign-up for the cloud backup on one screen: Apple,
  * Google or e-mail (the e-mail form only opens on tap). Can be opened again
  * from Settings (event "vis-onboarding").
  */
@@ -22,9 +28,9 @@ export const onboarded = () => { try { return localStorage.getItem(KEY) === '1' 
 export const setOnboarded = () => { try { localStorage.setItem(KEY, '1') } catch { /* ignore */ } }
 export const openOnboarding = () => window.dispatchEvent(new Event('vis-onboarding'))
 
-const img = (name: string) => `${import.meta.env.BASE_URL}intro/${getLang() === 'en' ? 'en' : 'de'}/${name}.webp`
+export const img = (name: string) => `${import.meta.env.BASE_URL}intro/${getLang() === 'en' ? 'en' : 'de'}/${name}.webp`
 
-function Phone({ src, tilt = 0, className = '' }: { src: string; tilt?: number; className?: string }) {
+export function Phone({ src, tilt = 0, className = '' }: { src: string; tilt?: number; className?: string }) {
   return (
     <div className={'ob-phone ' + className} style={{ ['--tilt' as string]: `${tilt}deg` }}>
       <div className="ob-bezel"><div className="ob-screen">
@@ -35,78 +41,133 @@ function Phone({ src, tilt = 0, className = '' }: { src: string; tilt?: number; 
   )
 }
 
-interface Section { key: string; shot: string; widgets?: boolean; eyebrow: string; title: string; text: string; points: string[]; killer?: boolean }
+/** small extras that float over a phone, like the widgets: cut-outs of the real screens or drawn bits */
+type Extra = 'next' | 'record' | 'weekdays' | 'photo' | 'coach' | 'recovery' | 'challenge' | 'awards'
+interface Section { key: string; shot: string; shot2?: string; widgets?: boolean; extra?: Extra; eyebrow: string; title: string; points: string[]; killer?: boolean }
 const sections = (): Section[] => [
   {
-    key: 'train', shot: 'home', eyebrow: t('Training', 'Training'),
+    key: 'train', shot: 'home', extra: 'next', eyebrow: t('Training', 'Training'),
     title: t('Dein Plan im Rhythmus', 'Your plan, in rhythm'),
-    text: t('Leg Vorlagen an, bring sie in eine Reihenfolge – auf der Trainingsseite steht immer nur das nächste Workout.', 'Create templates and put them in order – the training page always shows just the next workout.'),
-    points: [t('Gewicht, Phase, Kalorien und Wochenscore in einer Box', 'Weight, phase, calories and week score in one box'), t('Vorlagen per Drag & Drop', 'Templates with drag & drop'), t('„Schlau sortieren“ aus deinem Verlauf', '“Sort smartly” from your history')],
+    points: [t('Vorlagen anlegen und in eine Reihenfolge bringen', 'Create templates and put them in order'), t('Oben steht immer dein nächstes Workout', 'Your next workout is always on top'), t('Gewicht, Phase und Kalorien auf einen Blick', 'Weight, phase and calories at a glance')],
   },
   {
-    key: 'workout', shot: 'workout', eyebrow: t('Im Gym', 'At the gym'),
+    key: 'workout', shot: 'workout', extra: 'record', eyebrow: t('Im Gym', 'At the gym'),
     title: t('Jeder Satz zählt', 'Every set counts'),
-    text: t('Gewicht und Wiederholungen tippen, abhaken, Pause läuft. Der Pokal zeigt Rekorde, der Pfeil Fortschritt gegenüber dem letzten Mal.', 'Tap weight and reps, check the set, the rest timer runs. The trophy marks records, the arrow progress over last time.'),
-    points: [t('Pausen-Timer mit Mitteilung', 'Rest timer with notification'), t('Scheibenrechner bei Langhantel-Übungen', 'Plate calculator for barbell lifts'), t('Aufwärmsätze mit einem Tipp', 'Warm-up sets with one tap'), t('Dezenter Tipp, wann mehr Gewicht dran ist', 'A subtle hint when it’s time for more weight')],
+    points: [t('Gewicht und Wiederholungen tippen, abhaken', 'Tap weight and reps, check the set'), t('Pausen-Timer startet von selbst', 'The rest timer starts by itself'), t('Pokal = Rekord, Pfeil = besser als letztes Mal', 'Trophy = record, arrow = better than last time'), t('Hinweis, wann mehr Gewicht drauf kann', 'A hint when it’s time for more weight')],
   },
   {
-    key: 'stats', shot: 'stats', eyebrow: t('Statistik', 'Stats'),
+    key: 'stats', shot: 'stats', extra: 'weekdays', eyebrow: t('Statistik', 'Stats'),
     title: t('Sieh deinen Fortschritt', 'See your progress'),
-    text: t('Wochenscore aus Training, Volumen, Fortschritt, Konstanz und Körper – mit Verlauf und Diagrammen für jede Übung.', 'Week score from training, volume, progress, consistency and body – with history and charts for every exercise.'),
-    points: [t('Rekorde und 1RM pro Übung', 'Records and 1RM per exercise'), t('Volumen und Sätze pro Woche', 'Volume and sets per week'), t('Dezenter Hinweis, wenn eine Deload-Woche guttut', 'A subtle hint when a deload week would help'), t('Im Dezember dein Jahresrückblick', 'Your year in review every December')],
+    points: [t('Wochenscore aus Training, Volumen, Fortschritt, Konstanz und Körper', 'Week score from training, volume, progress, consistency and body'), t('Rekorde und 1RM für jede Übung', 'Records and 1RM for every exercise'), t('An welchen Tagen du am meisten trainierst', 'Which days you train the most'), t('Im Dezember dein Jahresrückblick', 'Your year in review every December')],
   },
   {
-    key: 'food', shot: 'food', eyebrow: t('Ernährung', 'Nutrition'),
-    title: t('Kalorien ohne Stress', 'Calories made easy'),
-    text: t('Barcode scannen, suchen, Favoriten und eigene Rezepte. Ziel und Makros kommen aus deiner Phase – die Tagesbox oben lässt sich zur Seite wischen: Ring, Makro-Ringe, Zahlen und die letzten 7 Tage.', 'Scan barcodes, search, favourites and your own recipes. Target and macros come from your phase – swipe the day box sideways: ring, macro rings, numbers and the last 7 days.'),
-    points: [t('Ziel erreicht? Die Box leuchtet grün', 'Target reached? The box glows green'), t('Millionen Produkte per Barcode', 'Millions of products by barcode'), t('Menge vom letzten Mal wird vorgeschlagen', 'Last amount is suggested'), t('Ess-Streak ab 70 % deines Ziels', 'Eating streak from 70 % of your target'), t('Wöchentlicher Kalorien-Check-in (ab Solo)', 'Weekly calorie check-in (from Solo)')],
+    key: 'food', shot: 'food', shot2: 'ai-photo', extra: 'photo', eyebrow: t('Ernährung · KI', 'Nutrition · AI'),
+    title: t('Foto machen – die KI zählt', 'Snap a photo – AI does the math'),
+    points: [
+      t('Foto vom Teller: Kalorien und Makros in Sekunden', 'Photo of your plate: calories and macros in seconds'),
+      t('Oder schreiben: „2 Semmeln mit Schinken“', 'Or type: “2 eggs and a toast”'),
+      t(`${BASICS.length + MCDONALDS.length + KFC.length} Gerichte fix drin – Basics, McDonald’s, KFC`, `${BASICS.length + MCDONALDS.length + KFC.length} foods built in – basics, McDonald’s, KFC`),
+      t('Millionen Produkte per Barcode-Scan', 'Millions of products by barcode scan'),
+      t('Ziel und Makros passend zu deiner Phase', 'Target and macros that match your phase'),
+    ],
   },
   {
-    key: 'ai', shot: 'ai-food', eyebrow: t('KI', 'AI'),
-    title: t('Foto oder Text – die KI zählt', 'Photo or text – AI does the math'),
-    text: t('Teller fotografieren oder „2 Eier und ein Toast“ schreiben: Lebensmittel, Mengen und Makros stehen sofort drin.', 'Snap your plate or write “2 eggs and a toast”: foods, amounts and macros are filled in right away.'),
-    points: [t('Nährwerttabelle abfotografieren', 'Photograph nutrition labels'), t('Vorschläge für die restlichen Makros', 'Ideas for the remaining macros')],
-  },
-  {
-    key: 'coach', shot: 'coach', eyebrow: t('KI-Coach · Ultra', 'AI coach · Ultra'), killer: true,
+    key: 'coach', shot: 'coach', extra: 'coach', eyebrow: t('KI-Coach · Ultra', 'AI coach · Ultra'), killer: true,
     title: t('Dein Coach kennt deine Daten', 'Your coach knows your data'),
-    text: t('Frag nach deiner Woche, lass dir Pläne bauen, Essen eintragen oder Rezepte anlegen – der Coach erledigt es mit einem Tipp.', 'Ask about your week, have plans built, food logged or recipes created – the coach does it with one tap.'),
-    points: [t('Vorlagen, Übungen, Rezepte anlegen', 'Creates templates, exercises, recipes'), t('Gewicht und Phase eintragen', 'Logs weight and phase')],
+    points: [t('Kennt dein Training, Essen und Gewicht', 'Knows your training, food and weight'), t('Baut Vorlagen, trägt Essen ein, legt Rezepte an', 'Builds templates, logs food, creates recipes'), t('Ein Tipp auf „Übernehmen“ – erledigt', 'One tap on “Apply” – done')],
   },
   {
-    key: 'body', shot: 'body-muscles', eyebrow: t('Körper', 'Body'),
+    key: 'body', shot: 'body-muscles', extra: 'recovery', eyebrow: t('Körper', 'Body'),
     title: t('Sieh, was du trainierst', 'See what you train'),
-    text: t('Gewicht mit Bulk- und Cut-Phasen, Körpermaße und eine Heatmap, die jeden Muskel zeigt – auch die, die du liegen lässt.', 'Weight with bulk and cut phases, measurements and a heat map that shows every muscle – including the ones you skip.'),
-    points: [t('Gewichts-Trendlinie ohne Tagesschwankungen', 'Weight trend line without daily swings'), t('Phasenplaner mit KI', 'Phase planner with AI'), t('Heatmap vorne und hinten – mit Erholung: welcher Muskel noch Pause braucht', 'Heat map front and back – with recovery: which muscle still needs rest'), t('Apple Health und Health Connect, auch Schlaf', 'Apple Health and Health Connect, sleep too')],
+    points: [t('Heatmap: welche Muskeln du wie oft trainierst', 'Heat map: which muscles you train and how often'), t('Erholung: welcher Muskel noch Pause braucht', 'Recovery: which muscle still needs rest'), t('Gewicht mit Trendlinie und Bulk-/Cut-Phasen', 'Weight with trend line and bulk / cut phases'), t('Apple Health und Health Connect, auch Schlaf', 'Apple Health and Health Connect, sleep too')],
   },
   {
-    key: 'friends', shot: 'friends', eyebrow: t('Freunde', 'Friends'),
+    key: 'friends', shot: 'friends', extra: 'challenge', eyebrow: t('Freunde', 'Friends'),
     title: t('Fordere deine Freunde heraus', 'Challenge your friends'),
-    text: t('Im Profil oben das Freunde-Symbol: Code teilen, Anfragen annehmen und eine Woche oder einen Monat gegeneinander antreten – wer gewinnt, sieht man live.', 'The friends icon at the top of your profile: share your code, accept requests and go head to head for a week or a month – the score updates live.'),
-    points: [t('Gym-Besuche, Rekorde, Fortschritt oder Score', 'Gym visits, records, progress or score'), t('Wöchentliche Rangliste mit Ess-Streak', 'Weekly ranking with eating streak'), t('Nur dein Name und deine Summen – nie deine E-Mail', 'Only your name and totals – never your e-mail')],
+    points: [t('Duelle um Gym-Besuche, Rekorde, Fortschritt oder Score', 'Duels on gym visits, records, progress or score'), t('Jede Woche eine Rangliste', 'A ranking every week'), t('Freunde sehen nur Namen und Summen', 'Friends only see your name and totals')],
   },
   {
-    key: 'awards', shot: 'profile', eyebrow: 'Achievements',
+    key: 'awards', shot: 'profile', extra: 'awards', eyebrow: 'Achievements',
     title: t('Vom Rookie zum Shōgun', 'From rookie to Shōgun'),
-    text: t('68 Achievements mit Sternen – ernste und welche zum Schmunzeln – und Ränge, die mit dir wachsen.', '68 achievements with stars – serious ones and some just for fun – and ranks that grow with you.'),
-    points: [t('Feste Gewichtsziele für jede Muskelgruppe', 'Fixed weight goals for every muscle group'), t('Ehrenhalle im Profil', 'Hall of fame in your profile'), t('Teilen als Bild', 'Share as an image')],
+    points: [t('68 Achievements mit bis zu 5 Sternen', '68 achievements with up to 5 stars'), t('Ränge, die mit dir wachsen', 'Ranks that grow with you'), t('Als Bild teilen', 'Share as an image')],
   },
   {
     key: 'widgets', shot: '', widgets: true, eyebrow: t('Widgets · iPhone', 'Widgets · iPhone'),
     title: t('VIS auf dem Homescreen', 'VIS on your home screen'),
-    text: t('Sieh auf einen Blick, welche Muskeln noch Pause brauchen, wie viele Kalorien übrig sind und wie deine Trainingswoche läuft – ohne die App zu öffnen.', 'See at a glance which muscles still need rest, how many calories are left and how your training week is going – without opening the app.'),
-    points: [t('Erholungs-Karte, die sich stündlich aktualisiert', 'Recovery map that updates every hour'), t('Ernährung heute und Training diese Woche', 'Nutrition today and training this week'), t('Auch auf dem Sperrbildschirm', 'On the lock screen too'), t('Homescreen lange drücken › + › VIS', 'Long-press the home screen › + › VIS')],
-  },
-  {
-    key: 'look', shot: 'look', eyebrow: t('Darstellung', 'Appearance'),
-    title: t('Hell, dunkel, dein Icon', 'Light, dark, your icon'),
-    text: t('VIS gibt es dunkel und hell. Ab Solo wählst du dein App-Icon: Ozean, Violett, Rosé, Glut, Gold, Graphit, Smaragd, Noir, Chrome und mehr.', 'VIS comes in dark and light. From Solo up you pick your app icon: ocean, violet, rosé, ember, gold, graphite, emerald, noir, chrome and more.'),
-    points: [t('Einstellungen › Darstellung', 'Settings › Appearance'), t('Alles Zusätzliche einzeln abschaltbar', 'Every extra can be switched off')],
+    points: [t('Erholung, Kalorien und Trainingswoche ohne App öffnen', 'Recovery, calories and training week without opening the app'), t('Auch auf dem Sperrbildschirm', 'On the lock screen too'), t('Homescreen lange drücken › + › VIS', 'Long-press the home screen › + › VIS')],
   },
 ]
 
+const Cut = ({ name, className = '' }: { name: string; className?: string }) => (
+  <div className={'ob-cut ' + className}><img src={img('hl-' + name)} alt="" draggable={false} /></div>
+)
+
+/** the order of the templates: the glow walks 1 → 2 → 3 */
+function OrderStrip() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    if (reducedMotion()) return
+    const id = setInterval(() => setI((v) => (v + 1) % 3), 1400)
+    return () => clearInterval(id)
+  }, [])
+  const names = ['Upper', 'Lower', 'Upper']
+  return (
+    <div className="ob-order" aria-hidden="true">
+      {names.map((n, k) => (
+        <span key={k} className={'ob-order-i' + (k === i ? ' on' : '')}><b>{k + 1}</b>{n}{k < 2 && <i>›</i>}</span>
+      ))}
+    </div>
+  )
+}
+
+function Weekdays() {
+  const days = getLang() === 'en' ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+  const v = [11, 7, 3, 12, 6, 9, 2]
+  const max = Math.max(...v)
+  return (
+    <div className="ob-card-x ob-wd" aria-hidden="true">
+      <div className="ob-wd-head">{t('Wochentage', 'Weekdays')}<span>{t('6 Monate', '6 months')}</span></div>
+      <div className="ob-wd-bars">
+        {v.map((x, k) => (
+          <div key={k} className="ob-wd-col">
+            <div className={'ob-wd-bar' + (x === max ? ' top' : '')} style={{ ['--h' as string]: `${(x / max) * 100}%`, ['--i' as string]: k }} />
+            <span>{days[k]}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Extras({ kind }: { kind: Extra }) {
+  switch (kind) {
+    case 'next': return <div className="ob-extras"><Cut name="next" className="a" /><OrderStrip /></div>
+    case 'record': return (
+      <div className="ob-extras">
+        <Cut name="exercise" className="a" />
+        <span className="ob-tag rec"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" /></svg>{t('Neuer Rekord', 'New record')}</span>
+      </div>
+    )
+    case 'weekdays': return <div className="ob-extras"><Weekdays /></div>
+    case 'photo': return (
+      <div className="ob-extras photo">
+        <span className="ob-tag cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z" /><circle cx="12" cy="13" r="3.5" /></svg>{t('Foto erkannt', 'Photo recognised')}</span>
+      </div>
+    )
+    case 'coach': return <div className="ob-extras"><Cut name="coachcard" className="a" /></div>
+    case 'recovery': return (
+      <div className="ob-extras">
+        <Cut name="recovery" className="a tall" />
+        <span className="ob-tag rest">{t('Erholung', 'Recovery')}</span>
+      </div>
+    )
+    case 'challenge': return <div className="ob-extras"><Cut name="challenge" className="a" /></div>
+    case 'awards': return <div className="ob-extras"><Cut name="ach" className="a" /></div>
+  }
+}
+
 export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s: string) => void }) {
-  const [step, setStep] = useState<'tour' | 'account'>('tour')
+  const [step, setStep] = useState<'tour' | 'setup' | 'account'>('tour')
   const body = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(0)
 
@@ -132,7 +193,7 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
     const p = Math.round(el.scrollTop / Math.max(1, el.clientHeight))
     if (p !== page) { setPage(p); haptic() }
   }
-  const pages = sections().length + 2
+  const pages = sections().length + 1
   // only the first time: afterwards the plans page, where Free is a real choice
   const [first] = useState(() => !onboarded())
   const plan = usePlan()
@@ -151,15 +212,16 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
     const { data } = cloud.supabase.auth.onAuthStateChange((_e, s) => setSignedIn(!!s))
     return () => data.subscription.unsubscribe()
   }, [])
-  const next = () => { haptic(true); setStep('account'); body.current?.scrollTo({ top: 0 }) }
+  const next = () => { haptic(true); setStep('setup'); body.current?.scrollTo({ top: 0 }) }
+  const toAccount = () => { setStep('account'); body.current?.scrollTo({ top: 0 }) }
 
   return createPortal(
     <div className="ob">
       {step === 'tour' && <div className="ob-progress" style={{ transform: `scaleX(${progress})` }} />}
       <div className="ob-top">
         <span className="ob-brand chrome-text">VIS</span>
-        <button className="ob-skip" onClick={() => { haptic(); if (step === 'tour') next(); else finish() }}>
-          {step === 'tour' ? t('Überspringen', 'Skip') : t('Später', 'Later')}
+        <button className="ob-skip" onClick={() => { haptic(); if (step === 'tour') next(); else if (step === 'setup') toAccount(); else finish() }}>
+          {step === 'account' ? t('Später', 'Later') : t('Überspringen', 'Skip')}
         </button>
       </div>
       {step === 'tour' && (
@@ -178,30 +240,33 @@ export function Onboarding({ onClose, toast }: { onClose: () => void; toast: (s:
                 <Phone src="coach" tilt={12} className="ob-side right" />
               </div>
               <h1 className="ob-hero-title"><span className="chrome-text">{t('Training. Ernährung.', 'Training. Nutrition.')}</span><br /><span className="ob-em">{t('Mit KI.', 'Powered by AI.')}</span></h1>
-              <p className="ob-hero-text">{t('Willkommen bei VIS. Wisch nach oben – in einer Minute kennst du alles.', 'Welcome to VIS. Swipe up – in a minute you know it all.')}</p>
               <div className="ob-scroll-hint" aria-hidden="true"><span /></div>
             </section>
 
-            {sections().map((s, i) => (
+            {sections().map((s, i, all) => (
               <section key={s.key} className={'ob-page ob-reveal' + (i % 2 ? ' flip' : '')}>
                 <div className={'ob-sec' + (s.killer ? ' killer' : '')}>
-                  <div className="ob-sec-phone">{s.widgets ? <WidgetStack flip={i % 2 === 1} /> : <Phone src={s.shot} tilt={i % 2 ? 6 : -6} />}</div>
+                  <div className={'ob-sec-phone' + (s.shot2 ? ' two' : '')}>
+                    {s.widgets ? <WidgetStack flip={i % 2 === 1} /> : (
+                      <>
+                        <Phone src={s.shot} tilt={s.shot2 ? -8 : i % 2 ? 6 : -6} className={s.shot2 ? 'back' : ''} />
+                        {s.shot2 && <Phone src={s.shot2} tilt={7} className="front" />}
+                      </>
+                    )}
+                    {s.extra && <Extras kind={s.extra} />}
+                  </div>
                   <div className="ob-sec-text">
                     <div className="ob-eyebrow"><i />{s.eyebrow}</div>
                     <h2>{s.title}</h2>
-                    <p>{s.text}</p>
                     <ul>{s.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                    {i === all.length - 1 && <button className="btn btn-chrome btn-block ob-next" onClick={next}>{t('Weiter', 'Continue')}</button>}
                   </div>
                 </div>
               </section>
             ))}
-
-            <section className="ob-page ob-end ob-reveal">
-              <h2 className="chrome-text">{t('Bereit?', 'Ready?')}</h2>
-              <p>{t('Die Einführung findest du jederzeit wieder unter Profil › Einstellungen – dort lässt sich auch alles Zusätzliche einzeln ausschalten.', 'You can open this intro again any time under Profile › Settings – where every extra can be switched off, too.')}</p>
-              <button className="btn btn-chrome btn-block ob-next" onClick={next}>{t('Weiter', 'Continue')}</button>
-            </section>
           </>
+        ) : step === 'setup' ? (
+          <IntroSetup onDone={toAccount} />
         ) : (
           <section className={'ob-account' + (mail || signedIn ? '' : ' one')}>
             <div className="ob-account-head">
