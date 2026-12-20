@@ -118,13 +118,13 @@ export function MuscleGlyph({ group, locked = false }: { group: string; locked?:
 }
 
 export function MuscleMap() {
-  const { workouts, exerciseById } = useStore()
+  const { workouts, exerciseById, settings } = useStore()
   const [p, setP] = useState(0)
   const [sel, setSel] = useState<string | null>(null)
   // the last chip switches the chart to recovery: which muscles still need rest
   const rec = p === PERIODS.length
   const period = PERIODS[Math.min(p, PERIODS.length - 1)]
-  const recovery = useMemo(() => (rec ? recoveryState(workouts, exerciseById) : new Map()), [rec, workouts, exerciseById])
+  const recovery = useMemo(() => (rec ? recoveryState(workouts, exerciseById, settings.recoverySpeed) : new Map()), [rec, workouts, exerciseById, settings.recoverySpeed])
   const resting = [...recovery.entries()].filter(([, r]) => r.readyIn > 0).sort((a, b) => b[1].readyIn - a[1].readyIn)
 
   const sets = useMemo(() => {

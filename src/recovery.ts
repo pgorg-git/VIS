@@ -10,7 +10,10 @@ import type { Exercise, Workout } from './types'
  * triceps). Not a medical measure, a guide for "what can I train today".
  */
 const FAST = new Set(['Schultern', 'Waden', 'Bauch', 'Unterarme', 'Nacken'])
-export const hoursFor = (g: string) => (FAST.has(g) ? 48 : 72)
+/** Settings › Erholung: 'fast' ×0.75 (54 / 36 h), 'slow' ×1.33 (96 / 64 h), else standard. */
+export type RecoverySpeed = 'fast' | 'normal' | 'slow'
+const FACTOR: Record<RecoverySpeed, number> = { fast: 0.75, normal: 1, slow: 4 / 3 }
+export const hoursFor = (g: string, speed?: RecoverySpeed) => Math.round((FAST.has(g) ? 48 : 72) * (FACTOR[speed ?? 'normal'] ?? 1))
 /**
  * Shape shared with the iOS widget, which fades the hits itself:
  * load(t) = Σ w · max(0, 1 − (t − at) / hours) / FULL_LOAD, ready once load ≤ READY.
@@ -27,10 +30,10 @@ export interface Recovery {
   readyIn: number
 }
 
-/** The last real workout per muscle group in the last 4 days, as one hit each. */
+/** The last real workout per muscle group in the last 5 days, as one hit each. */
 export function recoveryHits(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()) {
   const last = new Map<string, number>()
-  const since = now - 4 * 864e5
+  const since = now - 5 * 864e5
   for (const wo of workouts) {
     if (wo.status !== 'done') continue
     const at = new Date(wo.startedAt).getTime() + (wo.durationSec ?? 3600) * 1000
@@ -48,12 +51,13 @@ export function recoveryHits(workouts: Workout[], exerciseById: Map<string, Exer
   return [...last].map(([g, at]) => ({ g, at, w: 1 }))
 }
 
-export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exercise>, now = Date.now()): Map<string, Recovery> {
+export function recoveryState(workouts: Workout[], exerciseById: Map<string, Exercise>, speed?: RecoverySpeed, now = Date.now()): Map<string, Recovery> {
   const out = new Map<string, Recovery>()
   for (const h of recoveryHits(workouts, exerciseById, now)) {
-    const left = hoursFor(h.g) - (now - h.at) / 36e5
+    const hours = hoursFor(h.g, speed)
+    const left = hours - (now - h.at) / 36e5
     if (left <= 0) continue
-    out.set(h.g, { load: Math.min(1, left / hoursFor(h.g)), readyIn: Math.ceil(left) })
+    out.set(h.g, { load: Math.min(1, left / hours), readyIn: Math.ceil(left) })
   }
   return out
 }

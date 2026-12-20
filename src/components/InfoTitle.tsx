@@ -69,8 +69,8 @@ const INFO: Record<string, () => [string, string]> = {
     'Deine aktuelle Phase: Bulk (aufbauen), Cut (abnehmen) oder Erhalt, mit Kalorienziel. Passt dein Gewichtstempo nicht zur Phase, schlägt VIS eine Anpassung vor. Der Score zeigt, wie gut die Phase gerade läuft.',
     'Your current phase: bulk (gain), cut (lose) or maintain, with a calorie target. If your weight pace doesn’t fit the phase, VIS suggests an adjustment. The score shows how well the phase is going.')],
   'muscles': () => [t('Muskeln', 'Muscles'), t(
-    'Die Körperkarte zeigt, welche Muskeln du im gewählten Zeitraum wie oft trainiert hast – je kräftiger das Grün, desto mehr Sätze. Unter „Erholung“ siehst du, welche Muskeln noch Pause brauchen (meist 48–72 Stunden). Das ist ein Richtwert, keine medizinische Messung.',
-    'The body map shows which muscles you trained how much in the chosen period – the stronger the green, the more sets. Under “Recovery” you see which muscles still need rest (usually 48–72 hours). A guide, not a medical measurement.')],
+    'Die Körperkarte zeigt, welche Muskeln du im gewählten Zeitraum wie oft trainiert hast – je kräftiger das Grün, desto mehr Sätze. Unter „Erholung“ siehst du, welche Muskeln noch Pause brauchen (meist 48–72 Stunden, in den Einstellungen anpassbar). Das ist ein Richtwert, keine medizinische Messung.',
+    'The body map shows which muscles you trained how much in the chosen period – the stronger the green, the more sets. Under “Recovery” you see which muscles still need rest (usually 48–72 hours, adjustable in Settings). A guide, not a medical measurement.')],
   'entries': () => [t('Einträge', 'Entries'), t(
     'Deine letzten Gewichtseinträge. Nach rechts wischen zum Löschen. Einträge aus Apple Health oder Health Connect sind als „importiert“ markiert.',
     'Your latest weight entries. Swipe right to delete. Entries from Apple Health or Health Connect are marked “imported”.')],

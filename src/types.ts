@@ -130,6 +130,8 @@ export interface Settings {
   exerciseNotes?: Record<string, string>
   /** small hints in the workout: next weight step, plateau (default on) */
   progressHints?: boolean
+  /** how fast muscles recover (muscle map, iOS widget): standard 72 / 48 h */
+  recoverySpeed?: 'fast' | 'normal' | 'slow'
   /** total volume in the workout header while training (default on) */
   liveVolume?: boolean
   /** reps in reserve per set (default off) */

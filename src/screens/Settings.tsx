@@ -225,6 +225,25 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
           <Toggle label={t('Bibelvers', 'Bible verse')} sub={t(`Ein zufälliger Vers dezent über der ersten Übung – ${VERSE_COUNT} Verse`, `A random verse shown quietly above the first exercise – ${VERSE_COUNT} verses`)}
             on={!!store.settings.verse} set={(v) => store.saveSettings({ ...store.settings, verse: v })} />
         
+          <div className="faint set-group-sub">{t('Erholung', 'Recovery')}</div>
+          <div className="card">
+            <div className="segmented" role="group" aria-label={t('Wie schnell du regenerierst', 'How fast you recover')}>
+              {(['fast', 'normal', 'slow'] as const).map((k) => (
+                <button key={k} className={(store.settings.recoverySpeed ?? 'normal') === k ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, recoverySpeed: k })}>
+                  {k === 'fast' ? t('Schneller', 'Faster') : k === 'slow' ? t('Langsamer', 'Slower') : 'Standard'}
+                </button>
+              ))}
+            </div>
+            <div className="faint" style={{ fontSize: 13, marginTop: 8 }}>
+              {(store.settings.recoverySpeed ?? 'normal') === 'fast'
+                ? t('Muskeln sind nach 54 h wieder bereit (Schultern, Waden, Bauch, Unterarme, Nacken nach 36 h).', 'Muscles are ready again after 54 h (shoulders, calves, abs, forearms, neck after 36 h).')
+                : store.settings.recoverySpeed === 'slow'
+                  ? t('Muskeln sind nach 96 h wieder bereit (Schultern, Waden, Bauch, Unterarme, Nacken nach 64 h).', 'Muscles are ready again after 96 h (shoulders, calves, abs, forearms, neck after 64 h).')
+                  : t('Muskeln sind nach 72 h wieder bereit (Schultern, Waden, Bauch, Unterarme, Nacken nach 48 h).', 'Muscles are ready again after 72 h (shoulders, calves, abs, forearms, neck after 48 h).')}
+              {' '}{t('Gilt für die Erholung in der Muskelkarte und im Widget.', 'Used for recovery in the muscle map and the widget.')}
+            </div>
+          </div>
+        
           <div className="section-title"><h2>{t('Ernährung', 'Nutrition')}</h2></div>
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ flex: 1 }}>{t('Mahlzeiten aufteilen', 'Split into meals')}<div className="faint" style={{ fontSize: 13 }}>{t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}</div></div>
