@@ -34,7 +34,7 @@ export function useMyFriendStats(): fr.FriendStats {
     }
     const stars = ach.reduce((n, a) => n + a.stars, 0)
     const eat = eatStreak(store.foodLog, store.phases)
-    const periods = Object.fromEntries(ch.publishedKeys().map((k) => [k, ch.periodStats(k, store.workouts, store.progress.byId, store.weights, store.phases)]))
+    const periods = Object.fromEntries(ch.publishedKeys().map((k) => [k, ch.periodStats(k, store.workouts, store.progress.byId, store.weights, store.phases, store.foodLog)]))
     return {
       name: store.settings.name ?? '',
       weekScore: week.score, weekWorkouts: week.workouts, totalWorkouts: done.length, streakWeeks: streak, eatStreak: eat.hasTarget ? eat.days : 0,

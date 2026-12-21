@@ -2,7 +2,7 @@ import { getSession, supabase } from './cloud'
 import { t } from './i18n'
 import { fmtInt, fmtKg, isRealSet, localIso, weekKey } from './lib'
 import type { WorkoutProgress } from './progress'
-import type { Phase, WeightEntry, Workout } from './types'
+import type { FoodEntry, Phase, WeightEntry, Workout } from './types'
 import { weekScore } from './weekly'
 
 /**
@@ -12,7 +12,7 @@ import { weekScore } from './weekly'
  * nobody sees anything but the totals.
  */
 
-export type Metric = 'workouts' | 'records' | 'progress' | 'volume' | 'sets' | 'score'
+export type Metric = 'workouts' | 'records' | 'progress' | 'volume' | 'sets' | 'score' | 'weighins' | 'fooddays'
 export type PeriodKind = 'week' | 'month'
 
 export interface PeriodStats {
@@ -26,6 +26,10 @@ export interface PeriodStats {
   progress: number
   /** week: week score; month: average week score */
   score: number
+  /** days with a weigh-in (missing in older app versions) */
+  weighins?: number
+  /** days with food logged (missing in older app versions) */
+  fooddays?: number
 }
 
 export const METRICS: { id: Metric; label: () => string; hint: () => string }[] = [
@@ -35,6 +39,8 @@ export const METRICS: { id: Metric; label: () => string; hint: () => string }[] 
   { id: 'score', label: () => t('Score', 'Score'), hint: () => t('Wochenscore (Monat: Schnitt)', 'Week score (month: average)') },
   { id: 'volume', label: () => t('Volumen', 'Volume'), hint: () => t('Bewegte Kilos', 'Kilos moved') },
   { id: 'sets', label: () => t('Sätze', 'Sets'), hint: () => t('Harte Arbeitssätze', 'Hard working sets') },
+  { id: 'weighins', label: () => t('Wiegen', 'Weigh-ins'), hint: () => t('Tage mit eingetragenem Gewicht', 'Days with a weigh-in') },
+  { id: 'fooddays', label: () => t('Essen tracken', 'Food tracking'), hint: () => t('Tage mit eingetragenem Essen', 'Days with food logged') },
 ]
 export const metricLabel = (m: Metric) => METRICS.find((x) => x.id === m)?.label() ?? m
 export function fmtMetric(m: Metric, v: number | undefined) {
@@ -91,10 +97,16 @@ export function periodStats(
   progress: Map<string, WorkoutProgress>,
   weights: WeightEntry[],
   phases: Phase[],
+  foodLog: FoodEntry[] = [],
   now = new Date(),
 ): PeriodStats {
   const [from, to] = periodRange(key)
-  const out: PeriodStats = { workouts: 0, sets: 0, volume: 0, records: 0, progress: 0, score: 0 }
+  const inside = (d: string) => d >= from && d < to
+  const out: PeriodStats = {
+    workouts: 0, sets: 0, volume: 0, records: 0, progress: 0, score: 0,
+    weighins: new Set(weights.filter((w) => inside(w.date)).map((w) => w.date)).size,
+    fooddays: new Set(foodLog.filter((e) => inside(e.date)).map((e) => e.date)).size,
+  }
   for (const w of workouts) {
     const day = w.startedAt.slice(0, 10)
     if (w.status !== 'done' || day < from || day >= to) continue
