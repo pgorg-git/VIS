@@ -1,4 +1,4 @@
-import { dec, t as tr } from '../i18n'
+import { dec, getLang, t as tr } from '../i18n'
 import { Info } from '../components/InfoTitle'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BarChart, LineChart } from '../components/charts'
@@ -182,7 +182,12 @@ export function Stats() {
       const s = per.get(key) ?? 0
       cells.push({ date: key, lvl: s === 0 ? 0 : s < 12 ? 1 : s < 20 ? 2 : 3 })
     }
-    return cells
+    // fill up the current week, so every column is Monday to Sunday (the rest of this week stays empty)
+    while (cells.length % 7) cells.push({ date: 'f' + cells.length, lvl: -1 })
+    // newest week first: the grid runs right to left, each column top to bottom Mo … So
+    const weeks: typeof cells[] = []
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
+    return weeks.reverse().flat()
   }, [inRange, start])
 
   // exercise deep dive: independent of the range, whole history, most used first
@@ -304,8 +309,11 @@ export function Stats() {
         <RangeTitle k="training-days" title={tr('Trainingstage', 'Training days')} range={R.short} />
         <div className="card">
           {/* keyed by range: a new range starts scrolled to the newest week again */}
-          <div className="heat" key={range}>
-            {[...heat].reverse().map((c) => <div key={c.date} className={c.lvl ? 'l' + c.lvl : ''} title={`${dateLabel(c.date)}`} />)}
+          <div className="heat-wrap">
+            <div className="heat-days" aria-hidden="true">{(getLang() === 'en' ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']).map((d) => <span key={d}>{d}</span>)}</div>
+            <div className="heat" key={range}>
+              {heat.map((c) => <div key={c.date} className={c.lvl < 0 ? 'fut' : c.lvl ? 'l' + c.lvl : ''} title={c.lvl < 0 ? undefined : dateLabel(c.date)} />)}
+            </div>
           </div>
           <div className="legend" style={{ justifyContent: 'flex-end' }}>
             <span>{tr('weniger', 'less')}</span>
