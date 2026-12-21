@@ -4,6 +4,7 @@ import { fmtInt, fmtKg, isRealSet, localIso, weekKey } from './lib'
 import type { WorkoutProgress } from './progress'
 import type { FoodEntry, Phase, WeightEntry, Workout } from './types'
 import { weekScore } from './weekly'
+import { dayTotals, kcalTarget } from './nutrition'
 
 /**
  * Friend challenges (migration 0025): one friend challenges another for the
@@ -12,7 +13,7 @@ import { weekScore } from './weekly'
  * nobody sees anything but the totals.
  */
 
-export type Metric = 'workouts' | 'records' | 'progress' | 'volume' | 'sets' | 'score' | 'weighins' | 'fooddays'
+export type Metric = 'workouts' | 'records' | 'progress' | 'volume' | 'sets' | 'score' | 'weighins' | 'kcalfit'
 export type PeriodKind = 'week' | 'month'
 
 export interface PeriodStats {
@@ -28,8 +29,8 @@ export interface PeriodStats {
   score: number
   /** days with a weigh-in (missing in older app versions) */
   weighins?: number
-  /** days with food logged (missing in older app versions) */
-  fooddays?: number
+  /** how close the days were to the calorie goal on average, 0–100 % (finished days with food logged) */
+  kcalfit?: number
 }
 
 export const METRICS: { id: Metric; label: () => string; hint: () => string }[] = [
@@ -40,11 +41,12 @@ export const METRICS: { id: Metric; label: () => string; hint: () => string }[] 
   { id: 'volume', label: () => t('Volumen', 'Volume'), hint: () => t('Bewegte Kilos', 'Kilos moved') },
   { id: 'sets', label: () => t('Sätze', 'Sets'), hint: () => t('Harte Arbeitssätze', 'Hard working sets') },
   { id: 'weighins', label: () => t('Wiegen', 'Weigh-ins'), hint: () => t('Tage mit eingetragenem Gewicht', 'Days with a weigh-in') },
-  { id: 'fooddays', label: () => t('Essen tracken', 'Food tracking'), hint: () => t('Tage mit eingetragenem Essen', 'Days with food logged') },
+  { id: 'kcalfit', label: () => t('Kalorienziel', 'Calorie goal'), hint: () => t('Im Schnitt am nächsten am kcal-Ziel', 'Closest to the kcal goal on average') },
 ]
 export const metricLabel = (m: Metric) => METRICS.find((x) => x.id === m)?.label() ?? m
 export function fmtMetric(m: Metric, v: number | undefined) {
   if (v == null) return '–'
+  if (m === 'kcalfit') return `${fmtInt(v)} %`
   if (m === 'volume') return v >= 1000 ? `${fmtKg(Math.round(v / 100) / 10)} t` : `${fmtInt(v)} kg`
   return fmtInt(v)
 }
@@ -91,6 +93,21 @@ export function publishedKeys(now = new Date()) {
   return keys
 }
 
+/**
+ * How close the eaten kcal were to the goal: 100 % minus the average miss (over or
+ * under) of the finished days in the period that have food and a goal. 0 without such days.
+ */
+export function kcalFit(foodLog: FoodEntry[], phases: Phase[], from: string, to: string, now = new Date()) {
+  const today = localIso(now).slice(0, 10)
+  const days = [...new Set(foodLog.map((e) => e.date))].filter((d) => d >= from && d < to && d < today)
+  const misses = days.flatMap((d) => {
+    const goal = kcalTarget(phases, d)
+    return goal ? [Math.abs(dayTotals(foodLog, d).kcal - goal) / goal] : []
+  })
+  if (!misses.length) return 0
+  return Math.max(0, Math.round(100 - (misses.reduce((a, b) => a + b, 0) / misses.length) * 100))
+}
+
 export function periodStats(
   key: string,
   workouts: Workout[],
@@ -105,7 +122,7 @@ export function periodStats(
   const out: PeriodStats = {
     workouts: 0, sets: 0, volume: 0, records: 0, progress: 0, score: 0,
     weighins: new Set(weights.filter((w) => inside(w.date)).map((w) => w.date)).size,
-    fooddays: new Set(foodLog.filter((e) => inside(e.date)).map((e) => e.date)).size,
+    kcalfit: kcalFit(foodLog, phases, from, to, now),
   }
   for (const w of workouts) {
     const day = w.startedAt.slice(0, 10)
