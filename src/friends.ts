@@ -98,9 +98,10 @@ export async function publishStats(stats: FriendStats) {
 export async function incomingCount(): Promise<number> {
   const s = await getSession()
   if (!supabase || !s) return 0
-  const [f, c] = await Promise.all([
+  const [f, c, r] = await Promise.all([
     sb().from('friendships').select('id', { count: 'exact', head: true }).eq('addressee', s.user.id).eq('status', 'pending'),
     sb().from('friend_challenges').select('id', { count: 'exact', head: true }).eq('opponent', s.user.id).eq('status', 'pending'),
+    sb().from('recipe_shares').select('id', { count: 'exact', head: true }).eq('receiver', s.user.id),
   ])
-  return (f.count ?? 0) + (c.count ?? 0)
+  return (f.count ?? 0) + (c.count ?? 0) + (r.count ?? 0)
 }

@@ -10,6 +10,7 @@ import { fmtG, forGrams, recipeRawWeight, recipeTotal, recipeWeight, scale } fro
 import { useStore } from '../store'
 import type { Food, Recipe, RecipeItem } from '../types'
 import { CameraIcon, FoodPicker } from './Nutrition'
+import { ShareRecipe } from '../components/ShareRecipe'
 
 /** Create / edit a recipe: ingredients with grams, optional cooked weight. */
 export function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClose: () => void }) {
@@ -19,6 +20,7 @@ export function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClo
   const [edit, setEdit] = useState<number | null>(null)
   const [cooked, setCooked] = useState(r.cookedWeight ? String(r.cookedWeight) : '')
   const [confirmDel, setConfirmDel] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   // recipe from a screenshot (another app, a website …): the AI reads ingredients, grams and nutrition
   const shot = useRef<HTMLInputElement>(null)
@@ -115,12 +117,14 @@ export function RecipeEditor({ recipe, onClose }: { recipe: Recipe | null; onClo
         </div>
         <div className="hint"><span>{tr('Beim Eintragen wählst du die Menge vom fertigen Gericht in g oder als ¼ / ½ / ganz. Wiegst du gekocht ab, hier das Gewicht nach dem Kochen eintragen.', 'When logging you pick the amount of the finished dish in g or as ¼ / ½ / whole. If you weigh it cooked, enter the weight after cooking here.')}</span></div>
 
+        {recipe && <button className="btn btn-ghost btn-block" style={{ marginTop: 18 }} onClick={() => { haptic(); setSharing(true) }}>{tr('Mit Freund teilen', 'Share with a friend')}</button>}
         {recipe && (
           confirmDel
-            ? <button className="btn btn-danger btn-block" style={{ marginTop: 18 }} onClick={() => { store.deleteRecipe(r.id); onClose() }}>{tr('Wirklich löschen', 'Really delete')}</button>
-            : <button className="btn btn-ghost btn-block" style={{ marginTop: 18 }} onClick={() => setConfirmDel(true)}>{tr('Rezept löschen', 'Delete recipe')}</button>
+            ? <button className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={() => { store.deleteRecipe(r.id); onClose() }}>{tr('Wirklich löschen', 'Really delete')}</button>
+            : <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setConfirmDel(true)}>{tr('Rezept löschen', 'Delete recipe')}</button>
         )}
       </div>
+      {sharing && <ShareRecipe recipe={recipe ?? r} onClose={() => setSharing(false)} />}
 
       {picking && (
         <FoodPicker
