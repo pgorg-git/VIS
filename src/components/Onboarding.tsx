@@ -84,7 +84,7 @@ const sections = (): Section[] => [
   {
     key: 'friends', shot: 'friends', extra: 'challenge', eyebrow: t('Freunde', 'Friends'),
     title: t('Fordere deine Freunde heraus', 'Challenge your friends'),
-    points: [t('Duelle um Gym-Besuche, Rekorde, Score, Wiegen oder Essen-Tracking', 'Duels on gym visits, records, score, weigh-ins or food tracking'), t('Jede Woche eine Rangliste', 'A ranking every week'), t('Freunde sehen nur Namen und Summen', 'Friends only see your name and totals')],
+    points: [t('Duelle um Gym-Besuche, Rekorde, Score, Wiegen oder Kalorienziel', 'Duels on gym visits, records, score, weigh-ins or calorie goal'), t('Jede Woche eine Rangliste', 'A ranking every week'), t('Freunde sehen nur Namen und Summen', 'Friends only see your name and totals')],
   },
   {
     key: 'awards', shot: 'profile', extra: 'awards', eyebrow: 'Achievements',
