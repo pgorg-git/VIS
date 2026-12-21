@@ -2332,3 +2332,9 @@ html[data-theme="light"] .ncb { background: rgba(255,255,255,.82); box-shadow: 0
 .fr-share-out { font-size: 12.5px; margin-top: 6px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .fr-share-out .link { font-size: 12.5px; }
 .share-row { cursor: default; }
+/* AI food result: gram wheel for the whole dish */
+.dish-wheel { position: relative; flex-shrink: 0; margin: 0 0 10px; }
+.dish-wheel .hwheel { margin: 0 -16px; height: 46px; }
+.dish-wheel .hwheel-item { height: 46px; font-size: 15px; }
+.dish-wheel .hwheel-item span { white-space: nowrap; }
+.dish-wheel-l { display: block; margin: 0 0 2px 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); pointer-events: none; }

@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { foodAi, shrink } from '../foodAi'
 import { fmtInt, haptic, today, uid } from '../lib'
@@ -10,7 +10,7 @@ import { progressColors } from '../progressColors'
 import { useStore } from '../store'
 import type { Food } from '../types'
 import { CreditPill, useCredit } from './AiCredit'
-import { AiWait, Icon, Tap } from './ui'
+import { AiWait, HWheel, Icon, Tap } from './ui'
 
 /**
  * AI food entry with a review list before anything is added:
@@ -108,6 +108,19 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
   const g = (r: Row) => Math.max(0, Number(r.grams.replace(',', '.')) || 0)
   const macros = (r: Row): Macros => ({ kcal: r.per.kcal * g(r), p: r.per.p * g(r), c: r.per.c * g(r), f: r.per.f * g(r) })
   const total = sum(rows.map(macros))
+  // the gram wheel: the whole dish; turning it scales every item in proportion
+  const dishG = rows.reduce((a, r) => a + g(r), 0)
+  const [wheelKey, setWheelKey] = useState(0)
+  const wheelVals = useMemo(() => {
+    const top = Math.max(1000, Math.ceil((dishG * 3) / 100) * 100)
+    return Array.from({ length: top / 10 }, (_, i) => (i + 1) * 10)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wheelKey, rows.length])
+  const scaleTo = (target: number) => {
+    if (!dishG || Math.abs(target - Math.round(dishG / 10) * 10) < 1) return
+    const k = target / dishG
+    setRows((rs) => rs.map((r) => ({ ...r, grams: String(Math.max(1, Math.round(g(r) * k))) })))
+  }
 
   const add = () => {
     onAdd(rows.filter((r) => g(r) > 0).map((r) => ({
@@ -163,6 +176,10 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
                   <DishBar label={t('Fett', 'Fat')} v={total.f} t={goal.f} share={total.kcal ? (total.f * 9) / total.kcal : 0} />
                 </div>
               </div>
+              <div className="dish-wheel">
+                <span className="dish-wheel-l">{t('Ganzes Gericht', 'Whole dish')}</span>
+                <HWheel key={wheelKey} values={wheelVals} value={Math.max(10, Math.round(dishG / 10) * 10)} onChange={scaleTo} format={(v) => `${v} g`} />
+              </div>
               <div className="dish-list">
                 {rows.map((r, i) => {
                   const m = macros(r)
@@ -173,9 +190,9 @@ export function FoodPhoto({ source, onClose, onAdd }: { source: Source; onClose:
                         <div className="faint num" style={{ fontSize: 12 }}>{r.food ? (r.recipeId ? t('Rezept · ', 'recipe · ') : t('bekannt · ', 'known · ')) : ''}{fmtInt(m.kcal)} kcal · {fmtG(m.p)} {t('E', 'P')} · {fmtG(m.c)} {t('K', 'C')} · {fmtG(m.f)} F</div>
                       </div>
                       <input className="input num photo-g" inputMode="decimal" value={r.grams} onFocus={(e) => e.target.select()}
-                        onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} />
+                        onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, grams: e.target.value } : x)))} onBlur={() => setWheelKey((k) => k + 1)} />
                       <span className="faint" style={{ fontSize: 13 }}>g</span>
-                      <button className="photo-x" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={t(`${r.name} entfernen`, `Remove ${r.name}`)}>×</button>
+                      <button className="photo-x" onClick={() => { setRows(rows.filter((_, j) => j !== i)); setWheelKey((k) => k + 1) }} aria-label={t(`${r.name} entfernen`, `Remove ${r.name}`)}>×</button>
                     </div>
                   )
                 })}
