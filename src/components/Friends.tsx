@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import { rankFor } from '../achievements'
 import * as ch from '../challenges'
 import * as fr from '../friends'
+import * as rs from '../recipeShare'
+import { recipeTotal } from '../nutrition'
 import { t } from '../i18n'
-import { haptic, weekKey } from '../lib'
+import { fmtInt, haptic, weekKey } from '../lib'
 import { useStore } from '../store'
 import { eatStreak } from '../screens/Nutrition'
 import { useAchievements } from '../screens/Profile'
@@ -85,6 +87,7 @@ function Friends({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [cmp, setCmp] = useState<fr.Friend | null>(null)
   const [challenges, setChallenges] = useState<ch.Challenge[]>([])
+  const [shares, setShares] = useState<rs.RecipeShare[]>([])
   const [me, setMe] = useState<string | null>(null)
   // new challenge sheet: true = pick a friend there, or a friend preselected
   const [newCh, setNewCh] = useState<fr.Friend | true | null>(null)
@@ -94,9 +97,10 @@ function Friends({ onClose }: { onClose: () => void }) {
       const s = await fr.signedIn()
       setSigned(s)
       if (s) {
-        const [d, c, id] = await Promise.all([fr.loadFriends(), ch.loadChallenges().catch(() => []), ch.myId()])
+        const [d, c, id, sh] = await Promise.all([fr.loadFriends(), ch.loadChallenges().catch(() => []), ch.myId(), rs.loadShares().catch(() => [])])
         setData(d)
         setChallenges(c)
+        setShares(sh)
         setMe(id)
       }
     } catch (e) { setErr((e as Error).message) }
@@ -181,6 +185,36 @@ function Friends({ onClose }: { onClose: () => void }) {
               </>
             )}
 
+            {shares.some((x) => x.receiver === me) && (
+              <>
+                <div className="section-title"><h2>{t('Rezepte für dich', 'Recipes for you')}</h2></div>
+                {shares.filter((x) => x.receiver === me).map((x) => {
+                  const from = data.friends.find((f) => f.userId === x.sender)?.name ?? '?'
+                  return (
+                    <div key={x.id} className="card fr-share">
+                      <div className="fr-share-top">
+                        <span className="fr-avatar">{from.slice(0, 1).toUpperCase()}</span>
+                        <div className="grow">
+                          <b>{x.recipe.name}</b>
+                          <small className="faint">{t(`von ${from}`, `from ${from}`)} · {x.recipe.items.length} {t('Zutaten', 'ingredients')} · {fmtInt(recipeTotal(x.recipe).kcal)} kcal</small>
+                        </div>
+                      </div>
+                      <div className="fr-share-items faint">{x.recipe.items.map((i) => i.food.name).join(' · ')}</div>
+                      <div className="fr-share-btns">
+                        <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => rs.shareDone(x.id))}>{t('Ablehnen', 'Decline')}</button>
+                        <button className="btn btn-chrome btn-sm" disabled={busy} onClick={() => run(async () => {
+                          store.saveRecipe(x.recipe)
+                          await rs.shareDone(x.id)
+                          haptic(true)
+                          setMsg(t(`„${x.recipe.name}“ ist jetzt bei deinen Rezepten ✓`, `“${x.recipe.name}” is now in your recipes ✓`))
+                        })}>{t('Annehmen', 'Accept')}</button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </>
+            )}
+
             {data.friends.length > 0 && (
               <>
                 <div className="section-title">
@@ -218,6 +252,12 @@ function Friends({ onClose }: { onClose: () => void }) {
               {!data.friends.length && <div className="faint" style={{ fontSize: 13, padding: '10px 4px' }}>{t('Noch keine Freunde – teil deinen Code oder gib den eines Freundes ein.', 'No friends yet – share your code or enter a friend’s.')}</div>}
             </div>
             {outgoing.length > 0 && <div className="faint" style={{ fontSize: 12.5, marginTop: 8 }}>{t('Wartet auf Antwort', 'Waiting for an answer')}: {outgoing.map((r) => r.name).join(', ')}</div>}
+            {shares.filter((x) => x.sender === me).map((x) => (
+              <div key={x.id} className="faint fr-share-out">
+                {t(`Rezept „${x.recipe.name}“ an ${data.friends.find((f) => f.userId === x.receiver)?.name ?? '?'} – wartet`, `Recipe “${x.recipe.name}” to ${data.friends.find((f) => f.userId === x.receiver)?.name ?? '?'} – waiting`)}
+                <button className="link" disabled={busy} onClick={() => run(() => rs.shareDone(x.id))}>{t('Zurückziehen', 'Withdraw')}</button>
+              </div>
+            ))}
           </>
         )}
         {err && <div className="hint" style={{ color: 'var(--danger)', marginTop: 10 }}><span>{err}</span></div>}
