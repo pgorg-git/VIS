@@ -2338,3 +2338,9 @@ html[data-theme="light"] .ncb { background: rgba(255,255,255,.82); box-shadow: 0
 .dish-wheel .hwheel-item { height: 46px; font-size: 15px; }
 .dish-wheel .hwheel-item span { white-space: nowrap; }
 .dish-wheel-l { display: block; margin: 0 0 2px 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); pointer-events: none; }
+/* light mode: stars, friend avatars and locked medals were all black */
+html[data-theme="light"] .stars svg { fill: #d1d1d6; }
+html[data-theme="light"] .stars svg.on { fill: #2c2c2e; filter: none; }
+html[data-theme="light"] .fr-avatar { background: linear-gradient(180deg, #ffffff, #e5e5ea); color: #1c1c1e; border-color: rgba(0,0,0,.1); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+html[data-theme="light"] .medal { filter: drop-shadow(0 5px 10px rgba(0,0,0,.18)); }
+html[data-theme="light"] .medal.locked { opacity: .38; filter: grayscale(1); }
