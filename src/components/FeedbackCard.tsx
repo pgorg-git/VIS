@@ -4,6 +4,7 @@ import { getSession, supabase } from '../cloud'
 import { haptic } from '../lib'
 import { useStore } from '../store'
 import { Tap } from './ui'
+import { Seg } from './glass'
 
 /** Settings: send a problem or an idea straight to the developer (signed-in users only). */
 export function FeedbackCard({ toast }: { toast: (t: string) => void }) {
@@ -50,10 +51,7 @@ export function FeedbackCard({ toast }: { toast: (t: string) => void }) {
     <>
       <div className="section-title"><h2>Feedback</h2></div>
       <div className="card">
-        <div className="segmented">
-          <button className={kind === 'problem' ? 'on' : ''} onClick={() => setKind('problem')}>Problem</button>
-          <button className={kind === 'idea' ? 'on' : ''} onClick={() => setKind('idea')}>{t('Idee', 'Idea')}</button>
-        </div>
+        <Seg label={t('Art', 'Kind')} value={kind} onChange={setKind} options={[{ value: 'problem', label: 'Problem' }, { value: 'idea', label: t('Idee', 'Idea') }]} />
         <textarea
           className="input plan-text" rows={4} style={{ marginTop: 12 }} value={text} maxLength={4000}
           onChange={(e) => setText(e.target.value)}

@@ -25,6 +25,7 @@ import { useStore } from '../store'
 import { MEALS, type Activity, type Food, type FoodEntry, type Meal, type Phase, type Recipe } from '../types'
 import { RecipeEditor } from './RecipeEditor'
 import { progressColors } from '../progressColors'
+import { Seg } from '../components/glass'
 
 const addDays = (iso: string, d: number) => {
   const t = new Date(iso + 'T12:00:00')
@@ -695,10 +696,8 @@ export function FoodPicker({ title, onPick, onPickMany, onClose, noRecipes, star
 
       <div className="fullsheet-body">
         {!term && !noRecipes && view !== 'favs' && (
-          <div className="segmented" style={{ marginBottom: 10 }}>
-            <button className={view === 'recent' ? 'on' : ''} onClick={() => setView('recent')}>{tr('Zuletzt', 'Recent')}</button>
-            <button className={view === 'recipes' ? 'on' : ''} onClick={() => setView('recipes')}>{tr('Rezepte', 'Recipes')}</button>
-          </div>
+          <Seg label={tr('Liste', 'List')} style={{ marginBottom: 10 }} value={view === 'recipes' ? 'recipes' : 'recent'} onChange={setView}
+            options={[{ value: 'recent', label: tr('Zuletzt', 'Recent') }, { value: 'recipes', label: tr('Rezepte', 'Recipes') }]} />
         )}
         {!term && view === 'favs' ? (
           <>

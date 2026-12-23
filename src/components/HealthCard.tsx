@@ -5,6 +5,7 @@ import {
 } from '../health'
 import { dec, t } from '../i18n'
 import { fmtInt, haptic } from '../lib'
+import { GlassSwitch } from './glass'
 
 /**
  * Settings › Health apps. In the iOS app: Apple Health, in the Android app: Health
@@ -53,10 +54,7 @@ export function HealthCard() {
   const opt = (k: keyof Omit<HealthSettings, 'on'>, label: string, sub: string) => (
     <div className="list-row" key={k} style={{ alignItems: 'center', gap: 10 }}>
       <div className="grow">{label}<div className="faint" style={{ fontSize: 12 }}>{sub}</div></div>
-      <div className="segmented" style={{ width: 110, flexShrink: 0 }}>
-        <button className={!s[k] ? 'on' : ''} onClick={() => save({ ...s, [k]: false })}>{t('Aus', 'Off')}</button>
-        <button className={s[k] ? 'on' : ''} onClick={() => { save({ ...s, [k]: true }); window.dispatchEvent(new CustomEvent('vis-health-sync')) }}>{t('An', 'On')}</button>
-      </div>
+      <GlassSwitch label={label} on={!!s[k]} set={(v) => { save({ ...s, [k]: v }); if (v) window.dispatchEvent(new CustomEvent('vis-health-sync')) }} />
     </div>
   )
   const via = kind === 'apple'

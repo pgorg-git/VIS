@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { haptic } from '../lib'
 import { FREE_AI, FREE_TEMPLATES, PLANS, fmtEuro, isPaid, openPaywall, planLimit, planPrice, useCredit, usePlan, type PaidPlan, type Plan } from './AiCredit'
 import { Aurora, Icon, Sheet } from './ui'
+import { Seg, SlideConfirm } from './glass'
 
 /** plan badges: chrome pills for Free and Solo, a cut emerald for Ultra, Fam and Dev */
 const PLAN_TIER: Record<Plan, { label: string; gem: boolean }> = {
@@ -125,72 +126,6 @@ const FEATURES: { icon: React.JSX.Element; title: string; text: string; coach?: 
   { coach: true, icon: <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM12 8.2l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9Z" />, get title() { return t('KI-Coach · Ultra', 'AI coach · Ultra') }, get text() { return COACH_TEXT() } },
 ]
 
-/**
- * Emerald "slide to subscribe", like the phone's slide-to-answer: a gem knob
- * that nudges to the right while idle, a shimmering label, and a track that
- * fills in emerald as you drag. Past ~85 % it locks in; until purchases exist it
- * shows when they arrive and slides back.
- */
-function SlideToBuy({ label, doneLabel, onDone }: { label: string; doneLabel: string; onDone?: () => void }) {
-  const track = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ x0: number; max: number } | null>(null)
-  const [x, setX] = useState(0)
-  const [state, setState] = useState<'idle' | 'drag' | 'back' | 'done'>('idle')
-  const KNOB = 70, PAD = 5
-  const maxX = () => (track.current ? track.current.clientWidth - KNOB - PAD * 2 : 240)
-  const frac = Math.max(0, Math.min(1, x / Math.max(1, maxX())))
-
-  const down = (e: React.PointerEvent) => {
-    if (state === 'done') return
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    drag.current = { x0: e.clientX - x, max: maxX() }
-    setState('drag')
-    haptic()
-  }
-  const move = (e: React.PointerEvent) => {
-    if (!drag.current) return
-    setX(Math.max(0, Math.min(drag.current.max, e.clientX - drag.current.x0)))
-  }
-  const up = () => {
-    if (!drag.current) return
-    const done = x >= drag.current.max * 0.85
-    drag.current = null
-    if (done) {
-      setX(maxX())
-      setState('done')
-      haptic(true)
-      onDone?.()
-      setTimeout(() => { setState('back'); setX(0) }, 1900)
-    } else {
-      setState(x > 0 ? 'back' : 'idle') // a plain tap has nothing to slide back
-      setX(0)
-    }
-  }
-
-  return (
-    // the wrapper carries the glow: a clip-path would cut off a shadow on the track itself
-    <div className={'slide-wrap ' + state}>
-    <div className={'slide-buy ' + state} ref={track} style={{ ['--f' as string]: state === 'done' ? 1 : frac }}>
-      {/* light trail behind the knob: nothing at rest, it builds up as you slide */}
-      <div className="slide-trail" style={{ width: `${x + KNOB / 2 + PAD}px`, opacity: state === 'done' ? 1 : Math.min(1, x / 90) }} />
-      <div className="slide-label" style={{ opacity: state === 'done' ? 1 : Math.max(0, 1 - frac * 1.6) }}>
-        {state === 'done' ? doneLabel : <span className="slide-shine">{label}</span>}
-      </div>
-      <div
-        className="slide-knob" role="slider" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(frac * 100)}
-        style={{ transform: `translateX(${x}px)` }}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        onTransitionEnd={() => state === 'back' && setState('idle')}
-      >
-        {state === 'done'
-          ? <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter"><path d="M4.5 12.5l5 5L19.5 7" /></svg>
-          : <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="square" strokeLinejoin="miter" strokeMiterlimit="10"><path d="M8 3.5l9 8.5-9 8.5" /></svg>}
-      </div>
-    </div>
-    </div>
-  )
-}
-
 /** cloud versions kept per plan (supabase/migrations/0016_backup_retention.sql) */
 export function backupLabel(plan: Plan | 'free') {
   if (plan === 'ultra' || plan === 'fam' || plan === 'dev') return t('Letzte 2 + 14 Tage', 'Last 2 + 14 days')
@@ -310,11 +245,8 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           ))}
         </div>
 
-        <div className={'pw-switch' + (yearly ? ' right' : '')} style={{ marginTop: 20 }}>
-          <i aria-hidden="true" />
-          <button className={!yearly ? 'on' : ''} onClick={() => { haptic(); setYearly(false) }}>{t('Monatlich', 'Monthly')}</button>
-          <button className={yearly ? 'on' : ''} onClick={() => { haptic(); setYearly(true) }}>{t('Jährlich', 'Yearly')} <span className="pw-switch-save">−17 %</span></button>
-        </div>
+        <Seg label={t('Abrechnung', 'Billing')} style={{ marginTop: 20 }} value={yearly ? 'y' : 'm'} onChange={(v) => { haptic(); setYearly(v === 'y') }}
+          options={[{ value: 'm', label: t('Monatlich', 'Monthly') }, { value: 'y', label: <>{t('Jährlich', 'Yearly')} <span className="pw-switch-save">−17 %</span></> }]} />
         <div className="pw-plans">
           {card('ultra')}
           {card('soloplus')}
@@ -324,11 +256,12 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         {current === pick ? (
           <button className="btn btn-chrome btn-block" style={{ marginTop: 18 }} disabled>{t('Dein aktueller Plan', 'Your current plan')}</button>
         ) : (
-          <SlideToBuy
-            key={pick}
-            label={t(`${PLAN_TIER[pick].label} kaufen`, `Get ${PLAN_TIER[pick].label}`)}
-            doneLabel={t('Kommt mit dem App-Store-Start', 'Coming with the App Store launch')}
-          />
+          <div style={{ marginTop: 18 }}>
+            <SlideConfirm key={pick} resetAfter={2200} onConfirm={() => haptic(true)}
+              success={t('Kommt mit dem App-Store-Start', 'Coming with the App Store launch')}>
+              {t(`${PLAN_TIER[pick].label} kaufen`, `Get ${PLAN_TIER[pick].label}`)}
+            </SlideConfirm>
+          </div>
         )}
         {reason === 'intro' && <button className="link pw-free-link" onClick={onClose}>{t('Weiter mit Free', 'Continue with Free')}</button>}
         <div className="pw-fine">

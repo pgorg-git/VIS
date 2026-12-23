@@ -7,6 +7,10 @@ import type { CSSProperties, ReactNode } from 'react'
 import { GlassTabs } from '../vendor/liquid-glass/glass-tabs'
 import { Switch } from '../vendor/liquid-glass/controls/Switch'
 import { GlassSlideToConfirm } from '../vendor/liquid-glass/glass-slide-to-confirm'
+import { SPRINGS } from '../vendor/liquid-glass/engine'
+
+// the lens moves to a new choice twice as fast as the kit's default (omega 14 → 28)
+;(SPRINGS as { slide: { omega: number; zeta: number } }).slide = { omega: 28, zeta: 0.75 }
 
 /** a segmented control as glass tabs: the choice slides as a lens */
 export function Seg<T extends string>({ options, value, onChange, label, style, className = '' }: {
@@ -30,12 +34,12 @@ export function GlassSwitch({ on, set, label }: { on: boolean; set: (v: boolean)
 }
 
 /** a deliberate action: drag the thumb to the end */
-export function SlideConfirm({ children, onConfirm, pending, success, disabled }: {
-  children: string; onConfirm: () => unknown; pending?: string; success?: string; disabled?: boolean
+export function SlideConfirm({ children, onConfirm, pending, success, disabled, resetAfter }: {
+  children: string; onConfirm: () => unknown; pending?: string; success?: string; disabled?: boolean; resetAfter?: number
 }) {
   return (
     <div className="slide-glass">
-      <GlassSlideToConfirm size="lg" fillClassName="bg-[#2fbf74] text-white" onConfirm={onConfirm} pendingLabel={pending} successLabel={success} disabled={disabled}>{children}</GlassSlideToConfirm>
+      <GlassSlideToConfirm size="lg" fillClassName="bg-[#2fbf74] text-white" onConfirm={onConfirm} pendingLabel={pending} successLabel={success} resetAfter={resetAfter} disabled={disabled}>{children}</GlassSlideToConfirm>
     </div>
   )
 }

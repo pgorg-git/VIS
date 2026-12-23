@@ -110,7 +110,9 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
     { key: 'help', title: t('Hilfe & Info', 'Help & info'), sub: t('Einführung, Feedback, Rechtliches', 'Intro, feedback, legal'), icon: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /> },
   ]
   const cur = SECTIONS.find((x) => x.key === sec)
-  const open = (k: Section) => { haptic(); setSec(k); window.scrollTo(0, 0); document.querySelector('.screen')?.scrollTo(0, 0) }
+  // back to the top, also once the new section has rendered (iOS can keep a bounce offset otherwise)
+  const toTop = () => { window.scrollTo(0, 0); document.querySelector('.screen')?.scrollTo(0, 0) }
+  const open = (k: Section) => { haptic(); setSec(k); toTop(); requestAnimationFrame(() => requestAnimationFrame(toTop)) }
 
   return (
     <div className="screen no-tabs">
@@ -169,10 +171,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             <>
               <div className="section-title"><h2>{t('Tab-Leiste', 'Tab bar')}</h2></div>
               <div className="card">
-                <div className="segmented">
-                  <button className={store.settings.tabBar !== 'web' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, tabBar: 'native' })}>{t('iOS (Liquid Glass)', 'iOS (Liquid Glass)')}</button>
-                  <button className={store.settings.tabBar === 'web' ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, tabBar: 'web' })}>VIS</button>
-                </div>
+                <Seg label={t('Tab-Leiste', 'Tab bar')} value={store.settings.tabBar === 'web' ? 'web' : 'native'} onChange={(tabBar) => store.saveSettings({ ...store.settings, tabBar })}
+            options={[{ value: 'native', label: t('iOS (Liquid Glass)', 'iOS (Liquid Glass)') }, { value: 'web', label: 'VIS' }]} />
                 <div className="faint" style={{ fontSize: 13, marginTop: 8 }}>{t('Die iOS-Leiste gibt es ab iOS 26, davor ist immer die VIS-Leiste aktiv.', 'The iOS bar needs iOS 26; before that the VIS bar is always used.')}</div>
               </div>
             </>

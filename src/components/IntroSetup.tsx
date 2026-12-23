@@ -6,6 +6,7 @@ import { fmtInt, haptic, today } from '../lib'
 import { useStore } from '../store'
 import { img } from './Onboarding'
 import { Icon } from './ui'
+import { Seg } from './glass'
 
 /**
  * A few settings at the end of the intro, before the sign-up, each with a preview that
@@ -62,9 +63,8 @@ export function IntroSetup({ onDone }: { onDone: () => void }) {
   }
 
   const seg = <T extends string | number | boolean>(opts: [T, string][], v: T, set: (x: T) => void) => (
-    <div className="segmented ob-seg">
-      {opts.map(([o, l]) => <button key={String(o)} className={o === v ? 'on' : ''} onClick={() => { if (o !== v) { haptic(); set(o) } }}>{l}</button>)}
-    </div>
+    <Seg className="ob-seg" label={title} value={String(v)} onChange={(k) => { const o = opts.find(([x]) => String(x) === k); if (o && o[0] !== v) { haptic(); set(o[0]) } }}
+      options={opts.map(([o, l]) => ({ value: String(o), label: l }))} />
   )
 
   let title = '', points: string[] = [], preview: ReactNode = null, control: ReactNode = null

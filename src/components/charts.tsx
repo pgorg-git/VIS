@@ -97,7 +97,7 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
         {bands.map((b, i) => (
           <rect key={i} x={sx(Math.max(b.from, x0))} y={T} width={Math.max(0, sx(Math.min(b.to, x1)) - sx(Math.max(b.from, x0)))} height={height - T - B} fill={b.color} opacity={0.1} />
         ))}
-        <g className="grid">{lines.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
+        <g className="chart-grid">{lines.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
         <g className="axis">
           {lines.map((t) => <text key={t} x={L - 8} y={sy(t) + 4} textAnchor="end">{yFmt(t)}</text>)}
           {xt.map((t, i) => <text key={i} x={sx(t)} y={height - 6} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}>{span > 200 * 864e5 ? monthLabel(new Date(t)) : shortDate(new Date(t).toISOString())}</text>)}
@@ -188,7 +188,7 @@ export function BarChart({ bars, height = 160, yFmt = (v) => String(Math.round(v
   return (
     <div className="chart" ref={ref}>
       <svg height={height} onPointerLeave={() => setHover(null)}>
-        <g className="grid">{lines.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
+        <g className="chart-grid">{lines.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
         <g className="axis">
           {lines.map((t) => <text key={t} x={L - 6} y={sy(t) + 4} textAnchor="end">{yFmt(t)}</text>)}
           {bars.map((b, i) => (i % labelEvery === 0 ? <text key={i} x={L + i * slot + slot / 2} y={height - 6} textAnchor="middle">{b.label}</text> : null))}

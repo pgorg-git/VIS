@@ -6,6 +6,7 @@ import { fmtInt, shortDate } from '../lib'
 import { useStore } from '../store'
 import { scoreLabel, weekScore } from '../weekly'
 import { ScoreGauge, ScoreParts } from './ScoreGauge'
+import { Seg } from './glass'
 
 export function useWeekScore(weeksAgo = 0) {
   const { workouts, progress, weights, phases } = useStore()
@@ -25,10 +26,8 @@ export function WeeklyReport() {
     <div className="card chrome-edge score-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div className="eyebrow"><Info k="week-score">{t('Wochenscore', 'Week score')}</Info></div>
-        <div className="segmented" style={{ width: 190 }}>
-          <button className={ago === 0 ? 'on' : ''} onClick={() => setAgo(0)}>{t('Diese', 'This')}</button>
-          <button className={ago === 1 ? 'on' : ''} onClick={() => setAgo(1)}>{t('Letzte', 'Last')}</button>
-        </div>
+        <Seg label={t('Woche', 'Week')} style={{ width: 190 }} value={String(ago)} onChange={(v) => setAgo(Number(v))}
+          options={[{ value: '0', label: t('Diese', 'This') }, { value: '1', label: t('Letzte', 'Last') }]} />
       </div>
       <div className="pss-top">
         <div className="pss-gauge"><ScoreGauge score={s.score} size={128} label={scoreLabel(s.score)} /></div>

@@ -15,7 +15,7 @@ import { useNav } from '../nav'
 import { useStore } from '../store'
 import type { SetEntry, Template, Workout } from '../types'
 import { verseFor } from '../verses'
-import { SlideConfirm } from '../components/glass'
+import { Seg, SlideConfirm } from '../components/glass'
 
 const KG_BAR = Array.from({ length: 121 }, (_, i) => i * 2.5) // 0–300 kg in 2,5er Schritten
 const KG_DB = Array.from({ length: 41 }, (_, i) => i * 2) // Kurzhanteln: 0–80 kg in 2er Schritten
@@ -788,7 +788,7 @@ function RestDock({ left, msLeft, total, done, onAdd, onSkip }: {
   const frac = done ? 1 : Math.max(0, Math.min(1, msLeft / (total * 1000)))
   return (
     <div className={'dock' + (done ? ' over' : !done && left <= 3 && left > 0 ? ' ending' : '')}>
-      <svg className="ring" viewBox="0 0 48 48">
+      <svg className="rest-ring" viewBox="0 0 48 48">
         <circle cx="24" cy="24" r={r} fill="none" style={{ stroke: 'rgba(var(--fg-rgb),.1)' }} strokeWidth="4" />
         <circle
           cx="24" cy="24" r={r} fill="none" stroke={done ? 'var(--good)' : 'var(--gauge-1, #e5e5ea)'} strokeWidth="4" strokeLinecap="round"
@@ -873,13 +873,13 @@ function SetEditor({ initial, fallback, title, dumbbell, exerciseId, rir: withRi
     <Sheet onClose={onClose}>
       <h3>{title}</h3>
       {fallback && <p className="faint" style={{ fontSize: 13 }}>{tr('Letztes Mal', 'Last time')}: {fmtKg(fallback.weight ?? 0)} kg × {fallback.reps}</p>}
-      <div className="segmented" style={{ marginTop: 14 }}>
-        <button className={mode === 'wheel' ? 'on' : ''} onClick={() => switchMode('wheel')}>{tr('Drehrad', 'Wheel')}</button>
-        <button className={mode === 'keys' ? 'on' : ''} onClick={() => switchMode('keys')}>{tr('Tastatur', 'Keyboard')}</button>
-        {isPushup && faceOk && <button className={mode === 'face' ? 'on' : ''} onClick={() => switchMode('face')}>Face ID</button>}
-        {barbell && <button className={mode === 'plates' ? 'on' : ''} onClick={() => switchMode('plates')}>{tr('Scheiben', 'Plates')}</button>}
-        {stack && <button className={mode === 'sensor' ? 'on' : ''} onClick={() => switchMode('sensor')}>Sensor</button>}
-      </div>
+      <Seg label={tr('Eingabe', 'Input')} style={{ marginTop: 14 }} value={mode} onChange={switchMode} options={[
+        { value: 'wheel' as const, label: tr('Drehrad', 'Wheel') },
+        { value: 'keys' as const, label: tr('Tastatur', 'Keyboard') },
+        ...(isPushup && faceOk ? [{ value: 'face' as const, label: 'Face ID' }] : []),
+        ...(barbell ? [{ value: 'plates' as const, label: tr('Scheiben', 'Plates') }] : []),
+        ...(stack ? [{ value: 'sensor' as const, label: 'Sensor' }] : []),
+      ]} />
       {mode === 'face' && faceOk ? (
         <div className="pc-inline">
           <div className="pc-inline-reps num">{reps}<span>{tr('Wdh', 'reps')}</span></div>

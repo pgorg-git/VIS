@@ -412,10 +412,8 @@ function BodyCompCard({ onOpen }: { onOpen: () => void }) {
       </div>
       <div className="card bodycomp">
         {hasMuscle && (
-          <div className="segmented" style={{ marginBottom: 12 }}>
-            <button className={k === 'fat' ? 'on' : ''} onClick={() => pick('fat')}>{tr('KFA', 'Body fat')}</button>
-            <button className={k === 'muscle' ? 'on' : ''} onClick={() => pick('muscle')}>{tr('Muskelmasse', 'Muscle')}</button>
-          </div>
+          <Seg label={tr('Anzeige', 'Show')} style={{ marginBottom: 12 }} value={k} onChange={pick}
+            options={[{ value: 'fat', label: tr('KFA', 'Body fat') }, { value: 'muscle', label: tr('Muskelmasse', 'Muscle') }]} />
         )}
         <div className="bodycomp-now">
           <div>

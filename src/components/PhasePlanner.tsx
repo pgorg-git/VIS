@@ -12,6 +12,7 @@ import type { PhaseType } from '../types'
 import { CreditPill, useCredit } from './AiCredit'
 import { usePhaseScores } from './PhaseScores'
 import { AiWait, Icon, Tap } from './ui'
+import { Seg } from './glass'
 
 /** Height, birth year and sex (settings) – used by the phase planner. */
 export function BodyDataFields() {
@@ -38,11 +39,8 @@ export function BodyDataFields() {
             onBlur={() => { const v = Number(y); save({ birthYear: v >= year - 100 && v <= year - 10 ? v : undefined }) }} />
         </span>
       </label>
-      <div className="segmented body-sex">
-        {([['m', t('Mann', 'Male')], ['f', t('Frau', 'Female')]] as const).map(([k, l]) => (
-          <button key={k} className={s.sex === k ? 'on' : ''} onClick={() => save({ sex: k })}>{l}</button>
-        ))}
-      </div>
+      <Seg className="body-sex" label={t('Geschlecht', 'Sex')} value={s.sex ?? ''} onChange={(k) => { if (k) save({ sex: k }) }}
+        options={[{ value: 'm', label: t('Mann', 'Male') }, { value: 'f', label: t('Frau', 'Female') }] as const} />
     </div>
   )
 }
@@ -121,11 +119,8 @@ export function PhasePlanner({ onClose, onApply }: { onClose: () => void; onAppl
         {state !== 'result' || !plan ? (
           <>
             <label className="lbl">{t('Ziel', 'Goal')}</label>
-            <div className="segmented">
-              {(['bulk', 'maintain', 'cut'] as PhaseType[]).map((k) => (
-                <button key={k} className={goal === k ? 'on' : ''} onClick={() => setGoal(k)}>{phaseName(k)}</button>
-              ))}
-            </div>
+            <Seg label={t('Ziel', 'Goal')} value={goal} onChange={setGoal}
+              options={(['bulk', 'maintain', 'cut'] as PhaseType[]).map((k) => ({ value: k, label: phaseName(k) }))} />
 
             <label className="lbl">{t('Wie aktiv bist du gerade?', 'How active are you right now?')}</label>
             <textarea className="input plan-text" rows={3} value={activity} onChange={(e) => setActivity(e.target.value)}

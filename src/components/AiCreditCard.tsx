@@ -5,6 +5,7 @@ import {
 } from './AiCredit'
 import { TrainingImport } from './TrainingImport'
 import { dec, locale, t } from '../i18n'
+import { Seg } from './glass'
 
 const ct = (usd: number) => dec(usd * 100, 2) + ' ct'
 const who = (p: Person) => (p.isMe ? t('Du', 'You') : p.email.split('@')[0] || p.email)
@@ -58,10 +59,8 @@ function Offer({ credit }: { credit: Credit }) {
       <div className="muted" style={{ fontSize: 14, lineHeight: 1.45, marginTop: 4 }}>
         {t('Essen per Foto, Text oder Nährwerttabelle eintragen, Essensvorschläge, Phasenplaner und Import deiner alten Trainings.', 'Log food by photo, text or nutrition label, meal ideas, phase planner and import of your old workouts.')}
       </div>
-      <div className="segmented" style={{ marginTop: 14 }}>
-        <button className={!yearly ? 'on' : ''} onClick={() => setYearly(false)}>{t('Monatlich', 'Monthly')}</button>
-        <button className={yearly ? 'on' : ''} onClick={() => setYearly(true)}>{t('Jährlich', 'Yearly')}</button>
-      </div>
+      <Seg label={t('Abrechnung', 'Billing')} style={{ marginTop: 14 }} value={yearly ? 'y' : 'm'} onChange={(v) => setYearly(v === 'y')}
+        options={[{ value: 'm', label: t('Monatlich', 'Monthly') }, { value: 'y', label: t('Jährlich', 'Yearly') }]} />
       <div className="plan-offers">
         {(['solo', 'soloplus', 'ultra'] as const).map((k) => {
           const p = PLANS[k]
@@ -221,16 +220,11 @@ function UsageCard({ credit, reload, toast }: { credit: Credit; reload: () => vo
 
           <label className="lbl">{t('Abo vergeben', 'Grant subscription')}</label>
           <input className="input" type="email" inputMode="email" autoCapitalize="none" placeholder={t('E-Mail des Accounts', 'Account email')} value={email} onChange={(e) => setEmail(e.target.value)} />
-          <div className="segmented" style={{ marginTop: 8 }}>
-            {(['solo', 'soloplus', 'ultra', 'fam', 'friend', 'none'] as const).map((k) => (
-              <button key={k} className={newPlan === k ? 'on' : ''} onClick={() => setNewPlan(k)}>{k === 'none' ? '✕' : PLAN_NAME[k]}</button>
-            ))}
-          </div>
+          <Seg label={t('Plan', 'Plan')} style={{ marginTop: 8 }} value={newPlan} onChange={setNewPlan}
+            options={(['solo', 'soloplus', 'ultra', 'fam', 'friend', 'none'] as const).map((k) => ({ value: k, label: k === 'none' ? '✕' : PLAN_NAME[k] }))} />
           {isPaid(newPlan as never) && (
-            <div className="segmented" style={{ marginTop: 8 }}>
-              <button className={period === 'month' ? 'on' : ''} onClick={() => setPeriod('month')}>{t('1 Monat', '1 month')}</button>
-              <button className={period === 'year' ? 'on' : ''} onClick={() => setPeriod('year')}>{t('1 Jahr', '1 year')}</button>
-            </div>
+            <Seg label={t('Dauer', 'Length')} style={{ marginTop: 8 }} value={period} onChange={setPeriod}
+              options={[{ value: 'month', label: t('1 Monat', '1 month') }, { value: 'year', label: t('1 Jahr', '1 year') }]} />
           )}
           <button className="btn btn-chrome btn-block" style={{ marginTop: 8 }} disabled={busy || !email.includes('@')} onClick={grant}>
             {newPlan === 'none' ? t('Zugang entfernen', 'Remove access') : t('Vergeben', 'Grant')}
