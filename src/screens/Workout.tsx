@@ -14,6 +14,7 @@ import { useNav } from '../nav'
 import { useStore } from '../store'
 import type { SetEntry, Template, Workout } from '../types'
 import { verseFor } from '../verses'
+import { SlideConfirm } from '../components/glass'
 
 const KG_BAR = Array.from({ length: 121 }, (_, i) => i * 2.5) // 0–300 kg in 2,5er Schritten
 const KG_DB = Array.from({ length: 41 }, (_, i) => i * 2) // Kurzhanteln: 0–80 kg in 2er Schritten
@@ -737,10 +738,10 @@ export function WorkoutScreen({ workout, onClose, onFinished }: {
             <div className="card kpi"><div className="label">{tr('Sätze', 'Sets')}</div><div className="value" style={{ fontSize: 20 }}>{doneSets}</div></div>
             <div className="card kpi"><div className="label">{tr('Volumen', 'Volume')}</div><div className="value" style={{ fontSize: 20 }}>{fmtInt(workoutVolume({ ...w, exercises: w.exercises }))}</div></div>
           </div>
-          <button className="btn btn-chrome btn-block" disabled={doneSets === 0} onClick={() => {
+          <SlideConfirm disabled={doneSets === 0} onConfirm={() => {
             // exercises were moved: ask whether the template should keep the new order
             if (orderChanged) { setFinish(false); setAskTemplate(true) } else finishWorkout()
-          }}>{tr('Speichern & beenden', 'Save & finish')}</button>
+          }}>{tr('Zum Beenden schieben', 'Slide to finish')}</SlideConfirm>
           <button className="btn btn-ghost btn-block" style={{ marginTop: 10 }} onClick={() => setFinish(false)}>{tr('Weiter trainieren', 'Keep training')}</button>
         </Sheet>
       )}

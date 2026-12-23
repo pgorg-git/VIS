@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // version "MAJOR.n": n counts the commits since the major started, so it goes up with
@@ -66,6 +67,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    tailwindcss(),
     securityMeta(),
     VitePWA({
       registerType: 'autoUpdate',

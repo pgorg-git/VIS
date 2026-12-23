@@ -18,6 +18,7 @@ import { useStore } from '../store'
 import { applyTheme } from '../theme'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
+import { GlassSwitch, Seg } from '../components/glass'
 
 type Section = 'account' | 'options' | 'look' | 'health' | 'help'
 
@@ -154,17 +155,12 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
         <>
           <div className="section-title" style={{ marginTop: 0 }}><h2>{t('Sprache', 'Language')}</h2></div>
           <div className="card">
-            <div className="segmented">
-              <button className={lang === 'de' ? 'on' : ''} onClick={() => setLanguage('de')}>Deutsch</button>
-              <button className={lang === 'en' ? 'on' : ''} onClick={() => setLanguage('en')}>English</button>
-            </div>
+            <Seg label={t('Sprache', 'Language')} value={lang} onChange={setLanguage} options={[{ value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }]} />
           </div>
           <div className="section-title"><h2>{t('Modus', 'Mode')}</h2></div>
           <div className="card">
-            <div className="segmented">
-              <button className={store.settings.theme !== 'light' ? 'on' : ''} onClick={() => setTheme('dark')}>{t('Dunkel', 'Dark')}</button>
-              <button className={store.settings.theme === 'light' ? 'on' : ''} onClick={() => setTheme('light')}>{t('Hell', 'Light')}</button>
-            </div>
+            <Seg label={t('Modus', 'Mode')} value={store.settings.theme === 'light' ? 'light' : 'dark'} onChange={setTheme}
+              options={[{ value: 'dark', label: t('Dunkel', 'Dark') }, { value: 'light', label: t('Hell', 'Light') }]} />
           </div>
           <div className="section-title"><h2>{t('App-Icon', 'App icon')}</h2>{!paid && <span className="set-pro">Solo</span>}</div>
           <IconPicker toast={toast} />
@@ -214,13 +210,9 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
         
           <div className="faint set-group-sub">{t('Erholung', 'Recovery')}</div>
           <div className="card">
-            <div className="segmented" role="group" aria-label={t('Wie schnell du regenerierst', 'How fast you recover')}>
-              {(['fast', 'normal', 'slow'] as const).map((k) => (
-                <button key={k} className={(store.settings.recoverySpeed ?? 'normal') === k ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, recoverySpeed: k })}>
-                  {k === 'fast' ? t('Schneller', 'Faster') : k === 'slow' ? t('Langsamer', 'Slower') : 'Standard'}
-                </button>
-              ))}
-            </div>
+            <Seg label={t('Wie schnell du regenerierst', 'How fast you recover')} value={store.settings.recoverySpeed ?? 'normal'}
+              onChange={(k) => store.saveSettings({ ...store.settings, recoverySpeed: k })}
+              options={[{ value: 'fast', label: t('Schneller', 'Faster') }, { value: 'normal', label: 'Standard' }, { value: 'slow', label: t('Langsamer', 'Slower') }]} />
             <div className="faint" style={{ fontSize: 13, marginTop: 8 }}>
               {(store.settings.recoverySpeed ?? 'normal') === 'fast'
                 ? t('Muskeln sind nach 54 h wieder bereit (Schultern, Waden, Bauch, Unterarme, Nacken nach 36 h).', 'Muscles are ready again after 54 h (shoulders, calves, abs, forearms, neck after 36 h).')
@@ -232,13 +224,8 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
           </div>
         
           <div className="section-title"><h2>{t('Ernährung', 'Nutrition')}</h2></div>
-          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ flex: 1 }}>{t('Mahlzeiten aufteilen', 'Split into meals')}<div className="faint" style={{ fontSize: 13 }}>{t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}</div></div>
-            <div className="segmented" style={{ width: 120 }}>
-              <button className={!store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: false })}>{t('Aus', 'Off')}</button>
-              <button className={store.settings.mealSections ? 'on' : ''} onClick={() => store.saveSettings({ ...store.settings, mealSections: true })}>{t('An', 'On')}</button>
-            </div>
-          </div>
+          <Toggle label={t('Mahlzeiten aufteilen', 'Split into meals')} sub={t('Frühstück, Mittag, Abend und Snacks getrennt', 'Breakfast, lunch, dinner and snacks separately')}
+            on={!!store.settings.mealSections} set={(v) => store.saveSettings({ ...store.settings, mealSections: v })} />
           <Toggle label={t('Wöchentlicher Kalorien-Check-in', 'Weekly calorie check-in')} sub={t('Echter Verbrauch + neues Ziel, jede Woche (ab Solo)', 'Real expenditure + new target, every week (from Solo)')}
             on={store.settings.checkin !== false} set={(v) => store.saveSettings({ ...store.settings, checkin: v })} />
           <Toggle label={t('Sport-kcal zum Tagesziel', 'Add sport kcal to the daily target')} sub={t('Eingetragene Aktivität erhöht das Ziel um die Hälfte der verbrannten kcal', 'Logged activity raises the target by half of the burned kcal')}
@@ -378,10 +365,7 @@ function Toggle({ label, sub, on, set }: { label: string; sub: string; on: boole
   return (
     <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ flex: 1 }}>{label}<div className="faint" style={{ fontSize: 13 }}>{sub}</div></div>
-      <div className="segmented" role="group" aria-label={label} style={{ width: 120, flexShrink: 0 }}>
-        <button className={!on ? 'on' : ''} onClick={() => set(false)}>{t('Aus', 'Off')}</button>
-        <button className={on ? 'on' : ''} onClick={() => set(true)}>{t('An', 'On')}</button>
-      </div>
+      <GlassSwitch on={on} set={set} label={label} />
     </div>
   )
 }
