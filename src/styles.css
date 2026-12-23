@@ -268,7 +268,10 @@ label.wheel-item { display: grid; }
 }
 .celebrate-check svg { width: 34px; height: 34px; }
 .celebrate-title { text-align: center; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
-.celebrate-score { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+/* on the green glow the grey chrome / dim greys look muddy: plain light text instead */
+.celebrate-card > .eyebrow { color: rgba(var(--fg-rgb),.78); }
+.celebrate-card .celebrate-title { background: none; -webkit-text-fill-color: currentColor; color: var(--text); text-shadow: 0 1px 12px rgba(0,0,0,.25); }
+.celebrate-score { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(var(--fg-rgb),.78); }
 .celebrate-stat { display: flex; align-items: center; gap: 12px; padding: 14px; color: var(--text-3); }
 .celebrate-stat .n { font-size: 26px; font-weight: 800; color: var(--text-2); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .celebrate-stat .l { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
