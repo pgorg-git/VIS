@@ -142,6 +142,17 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
   const [pick, setPick] = useState<PaidPlan>('ultra')
   const expired = isPaid(s?.plan) && !s?.active
   const friend = !!s?.friend
+  // two pages that snap like the guide: what is in it, then the plans
+  const body = useRef<HTMLDivElement>(null)
+  const plansPage = useRef<HTMLElement>(null)
+  const [page, setPage] = useState(0)
+  const onScroll = () => {
+    const el = body.current, two = plansPage.current
+    if (!el || !two) return
+    const p = el.scrollTop > two.offsetTop - el.offsetTop - el.clientHeight / 2 ? 1 : 0
+    if (p !== page) { setPage(p); haptic() }
+  }
+  const toPlans = () => { haptic(); plansPage.current?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }) }
 
   const card = (k: PaidPlan) => {
     const tier = PLAN_TIER[k]
@@ -187,7 +198,9 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         <button className="icon-btn" onClick={onClose} aria-label={t('Schließen', 'Close')}><Icon.back /></button>
         <div className="grow" />
       </div>
-      <div className="fullsheet-body">
+      <div className="ob-dots" aria-hidden="true">{[0, 1].map((i) => <i key={i} className={i === page ? 'on' : ''} />)}</div>
+      <div className="fullsheet-body pw-snap" ref={body} onScroll={onScroll}>
+        <section className="pw-page">
         <div className="pw-hero aurora-host open">
           <Aurora soft />
           <div className="pw-spark" aria-hidden="true">✦</div>
@@ -245,6 +258,14 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
           ))}
         </div>
 
+        <button className="pw-next" onClick={toPlans}>
+          <span>{t('Zu den Abos', 'See the plans')}</span>
+          <span className="ob-scroll-hint" aria-hidden="true"><span /></span>
+        </button>
+        </section>
+
+        <section className="pw-page pw-page-plans" ref={plansPage}>
+        <h2 className="pw-h2">{t('Wähle dein Abo', 'Choose your plan')}</h2>
         <Seg label={t('Abrechnung', 'Billing')} style={{ marginTop: 20 }} value={yearly ? 'y' : 'm'} onChange={(v) => { haptic(); setYearly(v === 'y') }}
           options={[{ value: 'm', label: t('Monatlich', 'Monthly') }, { value: 'y', label: <>{t('Jährlich', 'Yearly')} <span className="pw-switch-save">−17 %</span></> }]} />
         <div className="pw-plans">
@@ -269,6 +290,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
             ? t('Für VIS Pro brauchst du einen Account: Profil › Einstellungen › Cloud.', 'VIS Pro needs an account: Profile › Settings › Cloud.')
             : t('Kündbar jederzeit. Das Kontingent startet jeden Monatsersten neu.', 'Cancel anytime. The quota resets on the 1st of every month.')}
         </div>
+        </section>
       </div>
     </div>,
     document.body,
