@@ -178,13 +178,13 @@ export function cleanFriendStats(v: unknown) {
 /** Week / month totals for challenges: only keys like 'w:2026-12-14' / 'm:2026-12', numbers in range. */
 function cleanPeriods(v: unknown) {
   if (!isObj(v)) return undefined
-  const out: Record<string, { workouts: number; sets: number; volume: number; records: number; progress: number; score: number; weighins?: number; kcalfit?: number }> = {}
+  const out: Record<string, { workouts: number; sets: number; volume: number; records: number; progress: number; score: number; weighins?: number; kcaldev?: number }> = {}
   for (const [k, p] of Object.entries(v).slice(0, 60)) {
     if (!/^(w:\d{4}-\d{2}-\d{2}|m:\d{4}-\d{2})$/.test(k) || !isObj(p)) continue
     const n = (x: unknown, max: number) => num(x, 0, max, 0) as number
     out[k] = { workouts: n(p.workouts, 1000), sets: n(p.sets, 100000), volume: n(p.volume, 1e9), records: n(p.records, 100000), progress: n(p.progress, 100000), score: n(p.score, 1e6),
       // newer fields: left out when an older app did not send them (shows "–" instead of 0)
-      ...(p.weighins != null ? { weighins: n(p.weighins, 31) } : {}), ...(p.kcalfit != null ? { kcalfit: n(p.kcalfit, 100) } : {}) }
+      ...(p.weighins != null ? { weighins: n(p.weighins, 31) } : {}), ...(p.kcaldev != null ? { kcaldev: n(p.kcaldev, 20000) } : {}) }
   }
   return out
 }

@@ -29,8 +29,10 @@ export interface PeriodStats {
   score: number
   /** days with a weigh-in (missing in older app versions) */
   weighins?: number
-  /** how close the days were to the calorie goal on average, 0–100 % (finished days with food logged) */
+  /** older app versions: closeness to the calorie goal in % – no longer read */
   kcalfit?: number
+  /** average kcal above or below the goal per finished day with food logged (missing without data) */
+  kcaldev?: number
 }
 
 export const METRICS: { id: Metric; label: () => string; hint: () => string }[] = [
@@ -41,12 +43,21 @@ export const METRICS: { id: Metric; label: () => string; hint: () => string }[] 
   { id: 'volume', label: () => t('Volumen', 'Volume'), hint: () => t('Bewegte Kilos', 'Kilos moved') },
   { id: 'sets', label: () => t('Sätze', 'Sets'), hint: () => t('Harte Arbeitssätze', 'Hard working sets') },
   { id: 'weighins', label: () => t('Wiegen', 'Weigh-ins'), hint: () => t('Tage mit eingetragenem Gewicht', 'Days with a weigh-in') },
-  { id: 'kcalfit', label: () => t('Kalorienziel', 'Calorie goal'), hint: () => t('Im Schnitt am nächsten am kcal-Ziel', 'Closest to the kcal goal on average') },
+  { id: 'kcalfit', label: () => t('Kalorienziel', 'Calorie goal'), hint: () => t('Kleinste Ø-Abweichung vom kcal-Ziel', 'Smallest average gap to the kcal goal') },
 ]
+
+/** metrics where the smaller number wins */
+export const lowerWins = (m: Metric) => m === 'kcalfit'
+/** a metric's number in a period (the calorie goal is published as kcaldev) */
+export function metricValue(p: PeriodStats | undefined, m: Metric): number | undefined {
+  if (!p) return undefined
+  return m === 'kcalfit' ? p.kcaldev : p[m]
+}
 export const metricLabel = (m: Metric) => METRICS.find((x) => x.id === m)?.label() ?? m
-export function fmtMetric(m: Metric, v: number | undefined) {
+/** short: compact for the duel score (no unit) */
+export function fmtMetric(m: Metric, v: number | undefined, short = false) {
   if (v == null) return '–'
-  if (m === 'kcalfit') return `${fmtInt(v)} %`
+  if (m === 'kcalfit') return short ? `±${fmtInt(v)}` : `± ${fmtInt(v)} kcal`
   if (m === 'volume') return v >= 1000 ? `${fmtKg(Math.round(v / 100) / 10)} t` : `${fmtInt(v)} kg`
   return fmtInt(v)
 }
@@ -97,15 +108,16 @@ export function publishedKeys(now = new Date()) {
  * How close the eaten kcal were to the goal: 100 % minus the average miss (over or
  * under) of the finished days in the period that have food and a goal. 0 without such days.
  */
-export function kcalFit(foodLog: FoodEntry[], phases: Phase[], from: string, to: string, now = new Date()) {
+/** average kcal above or below the goal (absolute) over finished days with food logged; undefined without such days */
+export function kcalDev(foodLog: FoodEntry[], phases: Phase[], from: string, to: string, now = new Date()) {
   const today = localIso(now).slice(0, 10)
   const days = [...new Set(foodLog.map((e) => e.date))].filter((d) => d >= from && d < to && d < today)
   const misses = days.flatMap((d) => {
     const goal = kcalTarget(phases, d)
-    return goal ? [Math.abs(dayTotals(foodLog, d).kcal - goal) / goal] : []
+    return goal ? [Math.abs(dayTotals(foodLog, d).kcal - goal)] : []
   })
-  if (!misses.length) return 0
-  return Math.max(0, Math.round(100 - (misses.reduce((a, b) => a + b, 0) / misses.length) * 100))
+  if (!misses.length) return undefined
+  return Math.round(misses.reduce((a, b) => a + b, 0) / misses.length)
 }
 
 export function periodStats(
@@ -122,8 +134,9 @@ export function periodStats(
   const out: PeriodStats = {
     workouts: 0, sets: 0, volume: 0, records: 0, progress: 0, score: 0,
     weighins: new Set(weights.filter((w) => inside(w.date)).map((w) => w.date)).size,
-    kcalfit: kcalFit(foodLog, phases, from, to, now),
   }
+  const dev = kcalDev(foodLog, phases, from, to, now)
+  if (dev != null) out.kcaldev = dev
   for (const w of workouts) {
     const day = w.startedAt.slice(0, 10)
     if (w.status !== 'done' || day < from || day >= to) continue
@@ -198,7 +211,9 @@ export async function cancelChallenge(id: number) {
 }
 
 /** who leads: 1 = me, -1 = the other, 0 = tie / no data */
-export function leader(mine?: number, theirs?: number) {
+export function leader(mine?: number, theirs?: number, m?: Metric) {
+  // smaller wins (calorie goal): whoever has a number at all is ahead of no number
+  if (m && lowerWins(m) && (mine == null) !== (theirs == null)) return mine == null ? -1 : 1
   if (mine == null || theirs == null || mine === theirs) return 0
-  return mine > theirs ? 1 : -1
+  return (mine > theirs) !== (!!m && lowerWins(m)) ? 1 : -1
 }

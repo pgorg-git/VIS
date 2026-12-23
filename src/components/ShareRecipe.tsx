@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import * as fr from '../friends'
+import { FrAvatar } from './Friends'
 import { t } from '../i18n'
 import { haptic } from '../lib'
 import { sendRecipe } from '../recipeShare'
@@ -43,7 +44,7 @@ export function ShareRecipe({ recipe, onClose }: { recipe: Recipe; onClose: () =
           <div className="card fr-list" style={{ padding: '2px 0' }}>
             {friends.map((f) => (
               <div key={f.userId} className="fr-row share-row">
-                <span className="fr-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
+                <FrAvatar name={f.name} img={f.avatar} />
                 <span className="grow"><b>{f.name}</b></span>
                 {sent.has(f.userId)
                   ? <span className="faint" style={{ fontSize: 13 }}>{t('Gesendet ✓', 'Sent ✓')}</span>

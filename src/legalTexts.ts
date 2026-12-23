@@ -41,7 +41,7 @@ const DE: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Rechtsgrundlage: Vertragserfüllung und, soweit Gesundheitsdaten betroffen sind, deine ausdrückliche Einwilligung. KI-Funktionen werden nur genutzt, wenn du sie selbst startest.',
       ] },
       { h: '6. Freunde', p: [
-        'Wenn du die Freunde-Funktion nutzt, speichern wir einen selbst gewählten Namen und einen Freundescode. Angenommene Freunde sehen eine kleine Zusammenfassung (z. B. Wochenscore, Anzahl der Trainings, Rang, Bestleistungen) – nie deine E-Mail-Adresse.',
+        'Wenn du die Freunde-Funktion nutzt, speichern wir einen selbst gewählten Namen und einen Freundescode. Angenommene Freunde sehen eine kleine Zusammenfassung (z. B. Wochenscore, Anzahl der Trainings, Rang, Bestleistungen) und dein Profilbild, falls du eines gesetzt hast (verkleinert) – nie deine E-Mail-Adresse. Entfernst du das Bild, wird es auch dort gelöscht.',
       ] },
       { h: '7. Lebensmittelsuche', p: [
         'Suchbegriffe und gescannte Barcodes werden ohne Bezug zu deinem Konto an die freie Datenbank Open Food Facts (Frankreich) gesendet. Dabei sieht Open Food Facts technisch deine IP-Adresse. Korrekturen, die du zu Produkten schickst, speichern wir mit deinem Konto.',
@@ -154,7 +154,7 @@ const EN: Record<LegalDoc, { title: string; sections: LegalSection[] }> = {
         'Legal basis: performance of the contract and, where health data is involved, your explicit consent. AI features only run when you start them.',
       ] },
       { h: '6. Friends', p: [
-        'If you use friends, we store a name you choose and a friend code. Accepted friends see a small summary (e.g. week score, number of workouts, rank, best lifts) – never your email address.',
+        'If you use friends, we store a name you choose and a friend code. Accepted friends see a small summary (e.g. week score, number of workouts, rank, best lifts) and your profile picture if you set one (scaled down) – never your email address. Removing the picture deletes it there too.',
       ] },
       { h: '7. Food search', p: [
         'Search terms and scanned barcodes are sent to the open database Open Food Facts (France) without any link to your account. Open Food Facts technically sees your IP address. Corrections you send for products are stored with your account.',

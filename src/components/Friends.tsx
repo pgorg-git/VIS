@@ -50,11 +50,25 @@ export function useMyFriendStats(): fr.FriendStats {
 /** Publishes the summary after changes (signed in with a friend profile only). */
 export function FriendsSync() {
   const stats = useMyFriendStats()
+  const avatar = useStore().settings.avatar
+  useEffect(() => {
+    const id = setTimeout(() => { fr.publishAvatar(avatar).catch(() => {}) }, 5000)
+    return () => clearTimeout(id)
+  }, [avatar])
   useEffect(() => {
     const id = setTimeout(() => { fr.publishStats(stats).catch(() => {}) }, 4000)
     return () => clearTimeout(id)
   }, [stats])
   return null
+}
+
+/** A friend's picture, or the first letter of the name */
+export function FrAvatar({ name, img, big }: { name: string; img?: string; big?: boolean }) {
+  return (
+    <span className={'fr-avatar' + (big ? ' big' : '') + (img ? ' pic' : '')}>
+      {img ? <img src={img} alt="" /> : name.slice(0, 1).toUpperCase()}
+    </span>
+  )
 }
 
 /** Button in the profile header with a dot for open requests. */
@@ -176,7 +190,7 @@ function Friends({ onClose }: { onClose: () => void }) {
                 <div className="section-title"><h2>{t('Anfragen', 'Requests')}</h2></div>
                 {incoming.map((r) => (
                   <div key={r.id} className="card fr-req">
-                    <span className="fr-avatar">{r.name.slice(0, 1).toUpperCase()}</span>
+                    <FrAvatar name={r.name} />
                     <b className="grow">{r.name}</b>
                     <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => fr.respond(r.id, false))}>{t('Ablehnen', 'Decline')}</button>
                     <button className="btn btn-chrome btn-sm" disabled={busy} onClick={() => run(() => fr.respond(r.id, true))}>{t('Annehmen', 'Accept')}</button>
@@ -189,11 +203,12 @@ function Friends({ onClose }: { onClose: () => void }) {
               <>
                 <div className="section-title"><h2>{t('Rezepte für dich', 'Recipes for you')}</h2></div>
                 {shares.filter((x) => x.receiver === me).map((x) => {
-                  const from = data.friends.find((f) => f.userId === x.sender)?.name ?? '?'
+                  const sender = data.friends.find((f) => f.userId === x.sender)
+                  const from = sender?.name ?? '?'
                   return (
                     <div key={x.id} className="card fr-share">
                       <div className="fr-share-top">
-                        <span className="fr-avatar">{from.slice(0, 1).toUpperCase()}</span>
+                        <FrAvatar name={from} img={sender?.avatar} />
                         <div className="grow">
                           <b>{x.recipe.name}</b>
                           <small className="faint">{t(`von ${from}`, `from ${from}`)} · {x.recipe.items.length} {t('Zutaten', 'ingredients')} · {fmtInt(recipeTotal(x.recipe).kcal)} kcal</small>
@@ -232,13 +247,13 @@ function Friends({ onClose }: { onClose: () => void }) {
 
             <div className="section-title"><h2>{t('Rangliste dieser Woche', 'This week’s ranking')}</h2></div>
             <div className="card fr-list">
-              {[{ userId: 'me', name: t('Du', 'You'), stats: mine, since: '', updatedAt: null } as fr.Friend, ...(data.friends)]
+              {[{ userId: 'me', name: t('Du', 'You'), stats: mine, since: '', updatedAt: null, avatar: store.settings.avatar } as fr.Friend, ...(data.friends)]
                 .sort((a, b) => (b.stats?.weekScore ?? -1) - (a.stats?.weekScore ?? -1))
                 .map((f, i) => (
                   <button key={f.userId} className={'fr-row' + (f.userId === 'me' ? ' me' : '') + (i === 0 && (f.stats?.weekScore ?? 0) > 0 ? ' lead aurora-host' : '')} disabled={f.userId === 'me'} onClick={() => setCmp(f)}>
                     {i === 0 && (f.stats?.weekScore ?? 0) > 0 && <Aurora strength={0.7} />}
                     <span className="fr-pos num">{i + 1}</span>
-                    <span className="fr-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
+                    <FrAvatar name={f.name} img={f.avatar} />
                     <span className="grow">
                       <b>{f.name}</b>
                       <small className="faint">
@@ -284,6 +299,7 @@ function Friends({ onClose }: { onClose: () => void }) {
 }
 
 function Compare({ me, friend, onClose, onRemove, onChallenge }: { me: fr.FriendStats; friend: fr.Friend; onClose: () => void; onRemove: () => void; onChallenge: () => void }) {
+  const myAvatar = useStore().settings.avatar
   const o = friend.stats
   const [sure, setSure] = useState(false)
   const [kind, setKind] = useState<ch.PeriodKind>('week')
@@ -301,9 +317,9 @@ function Compare({ me, friend, onClose, onRemove, onChallenge }: { me: fr.Friend
   return (
     <Sheet onClose={onClose}>
       <div className="fr-vs">
-        <div><span className="fr-avatar big">{(me.name || t('Du', 'You')).slice(0, 1).toUpperCase()}</span><b>{t('Du', 'You')}</b><small className="faint">{me.rank}</small></div>
+        <div><FrAvatar big name={me.name || t('Du', 'You')} img={myAvatar} /><b>{t('Du', 'You')}</b><small className="faint">{me.rank}</small></div>
         <span className="fr-vs-mid">vs</span>
-        <div><span className="fr-avatar big">{friend.name.slice(0, 1).toUpperCase()}</span><b>{friend.name}</b><small className="faint">{o?.rank ?? '–'}</small></div>
+        <div><FrAvatar big name={friend.name} img={friend.avatar} /><b>{friend.name}</b><small className="faint">{o?.rank ?? '–'}</small></div>
       </div>
       <div className="segmented fr-period">
         <button className={kind === 'week' ? 'on' : ''} onClick={() => setKind('week')}>{t('Diese Woche', 'This week')}</button>
@@ -311,12 +327,12 @@ function Compare({ me, friend, onClose, onRemove, onChallenge }: { me: fr.Friend
       </div>
       <div className="fr-cmp">
         {ch.METRICS.map((m) => {
-          const a = pa?.[m.id], b = pb?.[m.id]
+          const a = ch.metricValue(pa, m.id), b = ch.metricValue(pb, m.id)
           return (
             <div key={m.id} className="fr-cmp-row">
-              <b className={'num' + (ch.leader(a, b) > 0 ? ' win' : '')}>{ch.fmtMetric(m.id, a)}</b>
+              <b className={'num' + (ch.leader(a, b, m.id) > 0 ? ' win' : '')}>{ch.fmtMetric(m.id, a)}</b>
               <span>{m.label()}</span>
-              <b className={'num' + (ch.leader(a, b) < 0 ? ' win' : '')}>{ch.fmtMetric(m.id, b)}</b>
+              <b className={'num' + (ch.leader(a, b, m.id) < 0 ? ' win' : '')}>{ch.fmtMetric(m.id, b)}</b>
             </div>
           )
         })}
@@ -381,15 +397,19 @@ function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
   c: ch.Challenge; me: string | null; mine: fr.FriendStats; other: fr.Friend; busy: boolean
   onRespond: (c: ch.Challenge, accept: boolean) => void; onCancel: (c: ch.Challenge) => void
 }) {
-  const a = mine.periods?.[c.periodKey]?.[c.metric]
-  const b = other.stats?.periods?.[c.periodKey]?.[c.metric]
+  const myAvatar = useStore().settings.avatar
+  const low = ch.lowerWins(c.metric)
+  // a missing number counts as 0 – except where the smaller number wins (no data must not win)
+  const a = ch.metricValue(mine.periods?.[c.periodKey], c.metric) ?? (low ? undefined : 0)
+  const b = ch.metricValue(other.stats?.periods?.[c.periodKey], c.metric)
   const over = ch.periodOver(c.periodKey)
   const incoming = c.status === 'pending' && c.opponent === me
   const waiting = c.status === 'pending' && c.creator === me
-  const lead = ch.leader(a ?? 0, b ?? 0)
+  const lead = ch.leader(a, low ? b : b ?? 0, c.metric)
   const left = ch.daysLeft(c.periodKey)
   const total = (a ?? 0) + (b ?? 0)
-  const share = total > 0 ? (a ?? 0) / total : 0.5
+  // smaller wins: my share grows with the other's gap; no own number shows an empty bar
+  const share = low ? (a == null ? 0 : b == null ? 1 : total > 0 ? b / total : 0.5) : total > 0 ? (a ?? 0) / total : 0.5
   let pill: string, tone = ''
   if (incoming) { pill = t('Neu', 'New'); tone = ' new' }
   else if (waiting) pill = t('Wartet', 'Waiting')
@@ -406,16 +426,16 @@ function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
       </div>
       <div className="fr-ch-duel">
         <div className="fr-ch-side">
-          <span className="fr-avatar">{(mine.name || t('Du', 'You')).slice(0, 1).toUpperCase()}</span>
+          <FrAvatar name={mine.name || t('Du', 'You')} img={myAvatar} />
           <span>{t('Du', 'You')}</span>
         </div>
         <div className="fr-ch-score num">
-          <b className={lead > 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, a ?? 0)}</b>
+          <b className={lead > 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, a, true)}</b>
           <i>:</i>
-          <b className={lead < 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, b)}</b>
+          <b className={lead < 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, b, true)}</b>
         </div>
         <div className="fr-ch-side right">
-          <span className="fr-avatar">{other.name.slice(0, 1).toUpperCase()}</span>
+          <FrAvatar name={other.name} img={other.avatar} />
           <span>{other.name}</span>
         </div>
       </div>
@@ -455,7 +475,7 @@ function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const key = ch.periodKey(period)
-  const a = mine.periods?.[key]?.[metric], b = friend?.stats?.periods?.[key]?.[metric]
+  const a = ch.metricValue(mine.periods?.[key], metric), b = ch.metricValue(friend?.stats?.periods?.[key], metric)
   const go = async () => {
     if (!friend) return
     setBusy(true); setErr('')
@@ -468,7 +488,7 @@ function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
       <div className="fr-pick">
         {friends.map((f) => (
           <button key={f.userId} className={'fr-pick-item' + (friend?.userId === f.userId ? ' on' : '')} onClick={() => { haptic(); setFriend(f) }}>
-            <span className="fr-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
+            <FrAvatar name={f.name} img={f.avatar} />
             <span>{f.name}</span>
           </button>
         ))}
@@ -489,7 +509,7 @@ function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
       </div>
       <div className="fr-ch-now faint">
         {ch.periodLabel(key)} · {t(`noch ${ch.daysLeft(key)} Tage`, `${ch.daysLeft(key)} days left`)}
-        {friend && <> · {t('Stand jetzt', 'Right now')}: <b>{ch.fmtMetric(metric, a ?? 0)}</b> : <b>{ch.fmtMetric(metric, b)}</b></>}
+        {friend && <> · {t('Stand jetzt', 'Right now')}: <b>{ch.fmtMetric(metric, ch.lowerWins(metric) ? a : a ?? 0)}</b> : <b>{ch.fmtMetric(metric, b)}</b></>}
       </div>
       {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
       <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} disabled={!friend || busy} onClick={go}>
