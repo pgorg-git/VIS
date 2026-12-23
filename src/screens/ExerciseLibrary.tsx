@@ -6,6 +6,7 @@ import { haptic, isRealSet, uid } from '../lib'
 import { muscleLabel, musclesFor } from '../muscles'
 import { useNav } from '../nav'
 import { useStore } from '../store'
+import { Seg } from '../components/glass'
 
 const GROUPS = ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Beine', 'Waden', 'Bauch', 'Nacken', 'Unterarme', 'Sonstige']
 
@@ -59,10 +60,8 @@ export function ExerciseLibrary() {
           <button className={'chip' + (!group ? ' on' : '')} onClick={() => setGroup(null)}>{t('Alle', 'All')}</button>
           {groups.map((g) => <button key={g} className={'chip' + (group === g ? ' on' : '')} onClick={() => setGroup(group === g ? null : g)}>{muscleLabel(g)}</button>)}
         </div>
-        <div className="segmented" style={{ marginTop: 10 }}>
-          <button className={sort === 'az' ? 'on' : ''} onClick={() => setSort('az')}>A–Z</button>
-          <button className={sort === 'used' ? 'on' : ''} onClick={() => setSort('used')}>{t('Meist trainiert', 'Most trained')}</button>
-        </div>
+        <Seg label={t('Sortierung', 'Sort')} style={{ marginTop: 10 }} value={sort} onChange={setSort}
+          options={[{ value: 'az', label: 'A–Z' }, { value: 'used', label: t('Meist trainiert', 'Most trained') }]} />
       </div>
 
       <div className="exl-list">

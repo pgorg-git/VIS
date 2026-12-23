@@ -12,6 +12,7 @@ import { eatStreak } from '../screens/Nutrition'
 import { useAchievements } from '../screens/Profile'
 import { useWeekScore } from './WeeklyReport'
 import { Aurora, Icon, Sheet } from './ui'
+import { Seg } from './glass'
 
 /** The own summary friends see; published in the background (App). */
 export function useMyFriendStats(): fr.FriendStats {
@@ -321,10 +322,8 @@ function Compare({ me, friend, onClose, onRemove, onChallenge }: { me: fr.Friend
         <span className="fr-vs-mid">vs</span>
         <div><FrAvatar big name={friend.name} img={friend.avatar} /><b>{friend.name}</b><small className="faint">{o?.rank ?? '–'}</small></div>
       </div>
-      <div className="segmented fr-period">
-        <button className={kind === 'week' ? 'on' : ''} onClick={() => setKind('week')}>{t('Diese Woche', 'This week')}</button>
-        <button className={kind === 'month' ? 'on' : ''} onClick={() => setKind('month')}>{t('Dieser Monat', 'This month')}</button>
-      </div>
+      <Seg className="fr-period" label={t('Zeitraum', 'Period')} value={kind} onChange={setKind}
+        options={[{ value: 'week', label: t('Diese Woche', 'This week') }, { value: 'month', label: t('Dieser Monat', 'This month') }]} />
       <div className="fr-cmp">
         {ch.METRICS.map((m) => {
           const a = ch.metricValue(pa, m.id), b = ch.metricValue(pb, m.id)
@@ -503,10 +502,8 @@ function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
         ))}
       </div>
       <div className="eyebrow" style={{ margin: '16px 0 8px' }}>{t('Zeitraum', 'Period')}</div>
-      <div className="segmented">
-        <button className={period === 'week' ? 'on' : ''} onClick={() => setPeriod('week')}>{t('Diese Woche', 'This week')}</button>
-        <button className={period === 'month' ? 'on' : ''} onClick={() => setPeriod('month')}>{t('Dieser Monat', 'This month')}</button>
-      </div>
+      <Seg label={t('Zeitraum', 'Period')} value={period} onChange={setPeriod}
+        options={[{ value: 'week', label: t('Diese Woche', 'This week') }, { value: 'month', label: t('Dieser Monat', 'This month') }]} />
       <div className="fr-ch-now faint">
         {ch.periodLabel(key)} · {t(`noch ${ch.daysLeft(key)} Tage`, `${ch.daysLeft(key)} days left`)}
         {friend && <> · {t('Stand jetzt', 'Right now')}: <b>{ch.fmtMetric(metric, ch.lowerWins(metric) ? a : a ?? 0)}</b> : <b>{ch.fmtMetric(metric, b)}</b></>}

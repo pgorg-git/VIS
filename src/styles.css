@@ -322,7 +322,7 @@ label.wheel-item { display: grid; }
   border: 1px solid var(--line-strong); box-shadow: 0 20px 60px rgba(0,0,0,.7);
   animation: rise .28s cubic-bezier(.2,.9,.3,1.2);
 }
-.dock .ring { width: 48px; height: 48px; flex-shrink: 0; }
+.dock .rest-ring { width: 48px; height: 48px; flex-shrink: 0; }
 .dock .t { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .dock .lbl { font-size: 12px; color: var(--text-2); }
 .dock .grow { flex: 1; }
@@ -401,7 +401,7 @@ label.lbl { display: block; font-size: 12px; font-weight: 600; letter-spacing: .
 /* ---------- charts ---------- */
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; width: 100%; overflow: visible; }
-.chart .grid line { stroke: rgba(var(--fg-rgb),.06); }
+.chart .chart-grid line { stroke: rgba(var(--fg-rgb),.06); }
 .chart .axis text { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
 .tooltip {
   position: absolute; pointer-events: none; z-index: 5; transform: translate(-50%, -110%);
@@ -793,7 +793,7 @@ button.nut-ring:active { transform: scale(.97); transition: transform .1s; }
 @keyframes mark-in { from { transform: scale(0); opacity: 0; } }
 /* rest: last three seconds breathe, end glows once */
 .dock.ending .t { animation: rest-tick 1s ease-in-out infinite; }
-.dock.ending .ring { filter: drop-shadow(0 0 6px rgba(var(--fg-rgb),.35)); }
+.dock.ending .rest-ring { filter: drop-shadow(0 0 6px rgba(var(--fg-rgb),.35)); }
 @keyframes rest-tick { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .dock.over { animation: rest-over 1.2s ease-out; }
 @keyframes rest-over { 0% { box-shadow: 0 0 0 0 rgba(143,209,158,.45), 0 20px 60px rgba(0,0,0,.7); } 100% { box-shadow: 0 0 0 14px rgba(143,209,158,0), 0 20px 60px rgba(0,0,0,.7); } }
@@ -2361,3 +2361,4 @@ html[data-theme="light"] .medal.locked { opacity: .38; filter: grayscale(1); }
 .lic-list > div:last-child { border-bottom: 0; }
 .lic-list b { font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .lic-text { margin: 14px 0 0; max-height: 46vh; overflow: auto; font-size: 10.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--text-2); background: rgba(var(--fg-rgb),.04); border-radius: 14px; padding: 12px; }
+.switch-glass * { transition-duration: .1s !important; }

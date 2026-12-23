@@ -8,6 +8,7 @@ import { muscleLabel, musclesFor } from '../muscles'
 import { useNav } from '../nav'
 import { useStore } from '../store'
 import type { SetEntry } from '../types'
+import { Seg } from '../components/glass'
 
 type Session = {
   workoutId: string
@@ -161,9 +162,8 @@ export function ExerciseDetail({ id }: { id: string }) {
             )}
           </div>
           <div className="card">
-            <div className="segmented" style={{ marginBottom: 10 }}>
-              {CHARTS.map((c) => <button key={c.id} className={chart === c.id ? 'on' : ''} onClick={() => setChart(c.id)}>{c.label}</button>)}
-            </div>
+            <Seg label={t('Diagramm', 'Chart')} style={{ marginBottom: 10 }} value={chart} onChange={setChart}
+              options={CHARTS.map((c) => ({ value: c.id, label: c.label }))} />
             <LineChart
               points={points}
               dots={points.length < 60}

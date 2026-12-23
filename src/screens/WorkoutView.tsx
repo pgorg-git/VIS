@@ -7,6 +7,7 @@ import { useNav } from '../nav'
 import { useStore } from '../store'
 import type { Workout } from '../types'
 import { ExercisePicker } from './Workout'
+import { Seg } from '../components/glass'
 
 type DraftSet = { wt: string; rt: string }
 type Draft = Omit<Workout, 'exercises'> & { durationMin: string; exercises: { exerciseId: string; skipped?: boolean; sets: DraftSet[] }[] }
@@ -102,10 +103,8 @@ export function WorkoutView({ id }: { id: string }) {
           </div>
         </div>
         <label className="lbl">Status</label>
-        <div className="segmented">
-          <button className={draft.status === 'done' ? 'on' : ''} onClick={() => setDraft({ ...draft, status: 'done' })}>{t('Trainiert', 'Trained')}</button>
-          <button className={draft.status === 'skipped' ? 'on' : ''} onClick={() => setDraft({ ...draft, status: 'skipped' })}>{t('Ausgelassen', 'Skipped')}</button>
-        </div>
+        <Seg label="Status" value={draft.status === 'skipped' ? 'skipped' : 'done'} onChange={(status) => setDraft({ ...draft, status })}
+          options={[{ value: 'done', label: t('Trainiert', 'Trained') }, { value: 'skipped', label: t('Ausgelassen', 'Skipped') }]} />
 
         {draft.exercises.map((e, ei) => e.skipped ? (
           <div className="card ex-card ex-skipped" key={ei}>
