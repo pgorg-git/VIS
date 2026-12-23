@@ -19,6 +19,7 @@ import { applyTheme } from '../theme'
 import { normalizeSnapshot, snapshotOf, type Snapshot } from '../db'
 import { t, type Lang } from '../i18n'
 import { GlassSwitch, Seg } from '../components/glass'
+import { Licenses } from '../components/Licenses'
 
 type Section = 'account' | 'options' | 'look' | 'health' | 'help'
 
@@ -31,6 +32,7 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
   const [lastBackup, setLastBackup] = useState(() => { try { return localStorage.getItem('vis.lastBackup') } catch { return null } })
 
   const [pushOn, setPushOn] = useState(false)
+  const [licenses, setLicenses] = useState(false)
   const [pushBusy, setPushBusy] = useState(false)
   useEffect(() => { navigator.storage?.persisted?.().then(setPersisted) }, [])
   useEffect(() => { pushActive().then(setPushOn) }, [])
@@ -282,7 +284,12 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
               <Icon.chevron />
             </button>
           ))}
+          <button onClick={() => { haptic(); setLicenses(true) }}>
+            <span className="grow">{t('Open-Source-Lizenzen', 'Open-source licences')}</span>
+            <Icon.chevron />
+          </button>
         </div>
+        {licenses && <Licenses onClose={() => setLicenses(false)} />}
         </>
       )}
       <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importBackup(e.target.files[0])} />

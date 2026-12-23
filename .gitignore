@@ -27,3 +27,4 @@ __pycache__/
 
 scripts/icon/out/
 appstore/generator/raw-intro-*/
+public/licenses.txt

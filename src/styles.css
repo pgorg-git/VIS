@@ -2356,3 +2356,8 @@ html[data-theme="light"] .medal.locked { opacity: .38; filter: grayscale(1); }
 .switch-glass { display: inline-flex; flex-shrink: 0; }
 .switch-glass label > span:not(:has(canvas)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .slide-glass > * { width: 100%; }
+.lic-list { padding: 6px 14px; }
+.lic-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--line); }
+.lic-list > div:last-child { border-bottom: 0; }
+.lic-list b { font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.lic-text { margin: 14px 0 0; max-height: 46vh; overflow: auto; font-size: 10.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--text-2); background: rgba(var(--fg-rgb),.04); border-radius: 14px; padding: 12px; }
