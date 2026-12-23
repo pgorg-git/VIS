@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { rankFor } from '../achievements'
 import * as ch from '../challenges'
@@ -19,6 +19,7 @@ export function useMyFriendStats(): fr.FriendStats {
   const store = useStore()
   const week = useWeekScore(0)
   const ach = useAchievements()
+  const chKeys = useSyncExternalStore(ch.onChallengeKeys, ch.getChallengeKeys)
   return useMemo(() => {
     const done = store.workouts.filter((w) => w.status === 'done')
     // weeks in a row with at least one workout (this week counts once trained)
@@ -35,7 +36,7 @@ export function useMyFriendStats(): fr.FriendStats {
     }
     const stars = ach.reduce((n, a) => n + a.stars, 0)
     const eat = eatStreak(store.foodLog, store.phases)
-    const periods = Object.fromEntries(ch.publishedKeys().map((k) => [k, ch.periodStats(k, store.workouts, store.progress.byId, store.weights, store.phases, store.foodLog)]))
+    const periods = Object.fromEntries([...new Set([...ch.publishedKeys(), ...chKeys])].map((k) => [k, ch.periodStats(k, store.workouts, store.progress.byId, store.weights, store.phases, store.foodLog)]))
     return {
       name: store.settings.name ?? '',
       weekScore: week.score, weekWorkouts: week.workouts, totalWorkouts: done.length, streakWeeks: streak, eatStreak: eat.hasTarget ? eat.days : 0,
@@ -45,13 +46,20 @@ export function useMyFriendStats(): fr.FriendStats {
       lastWorkout: done[done.length - 1]?.startedAt.slice(0, 10),
       periods,
     }
-  }, [store.workouts, store.foodLog, store.phases, store.weights, store.progress, store.settings.name, week, ach])
+  }, [store.workouts, store.foodLog, store.phases, store.weights, store.progress, store.settings.name, week, ach, chKeys])
 }
 
 /** Publishes the summary after changes (signed in with a friend profile only). */
 export function FriendsSync() {
   const stats = useMyFriendStats()
   const avatar = useStore().settings.avatar
+  // which challenges are running (a friend may have accepted one): their numbers are published too
+  useEffect(() => {
+    const check = () => { if (!document.hidden) ch.loadChallenges().catch(() => {}) }
+    const id = setTimeout(check, 1500)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearTimeout(id); document.removeEventListener('visibilitychange', check) }
+  }, [])
   useEffect(() => {
     const id = setTimeout(() => { fr.publishAvatar(avatar).catch(() => {}) }, 5000)
     return () => clearTimeout(id)
@@ -281,7 +289,7 @@ function Friends({ onClose }: { onClose: () => void }) {
       {cmp && <Compare me={mine} friend={cmp} onClose={() => setCmp(null)} onChallenge={() => { setNewCh(cmp); setCmp(null) }} onRemove={() => run(async () => { await fr.removeFriend(cmp.userId); setCmp(null) })} />}
       {newCh && data && (
         <NewChallenge
-          friends={data.friends} preset={newCh === true ? null : newCh} mine={mine}
+          friends={data.friends} preset={newCh === true ? null : newCh}
           onClose={() => setNewCh(null)}
           onCreate={async (f, metric, period) => {
             const r = await ch.createChallenge(f.userId, metric, period)
@@ -420,7 +428,7 @@ function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
       {finishedWin && <Aurora strength={0.55} />}
       <div className="fr-ch-top">
         <span className="fr-ch-metric">{ch.metricLabel(c.metric)}</span>
-        <span className="faint">{ch.periodLabel(c.periodKey)}</span>
+        <span className="faint">{incoming || waiting ? t(`bis ${ch.lastDay(c.periodKey)}`, `until ${ch.lastDay(c.periodKey)}`) : ch.periodLabel(c.periodKey)}</span>
         <span className={'fr-ch-pill' + tone}>{pill}</span>
       </div>
       <div className="fr-ch-duel">
@@ -429,9 +437,11 @@ function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
           <span>{t('Du', 'You')}</span>
         </div>
         <div className="fr-ch-score num">
-          <b className={lead > 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, a, true)}</b>
-          <i>:</i>
-          <b className={lead < 0 && !incoming && !waiting ? 'win' : ''}>{ch.fmtMetric(c.metric, b, true)}</b>
+          {incoming || waiting ? <i>vs</i> : <>
+            <b className={lead > 0 ? 'win' : ''}>{ch.fmtMetric(c.metric, a, true)}</b>
+            <i>:</i>
+            <b className={lead < 0 ? 'win' : ''}>{ch.fmtMetric(c.metric, b, true)}</b>
+          </>}
         </div>
         <div className="fr-ch-side right">
           <FrAvatar name={other.name} img={other.avatar} />
@@ -443,14 +453,14 @@ function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
       )}
       {incoming && (
         <div className="fr-ch-actions">
-          <span className="faint">{t(`${other.name} fordert dich heraus`, `${other.name} challenges you`)}</span>
+          <span className="faint">{t('Startet, sobald du annimmst', 'Starts once you accept')}</span>
           <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => onRespond(c, false)}>{t('Ablehnen', 'Decline')}</button>
           <button className="btn btn-chrome btn-sm" disabled={busy} onClick={() => onRespond(c, true)}>{t('Annehmen', 'Accept')}</button>
         </div>
       )}
       {waiting && (
         <div className="fr-ch-actions">
-          <span className="faint">{t(`Wartet auf ${other.name}`, `Waiting for ${other.name}`)}</span>
+          <span className="faint">{t(`Startet, sobald ${other.name} annimmt`, `Starts once ${other.name} accepts`)}</span>
           <button className="link" disabled={busy} onClick={() => onCancel(c)}>{t('Zurückziehen', 'Withdraw')}</button>
         </div>
       )}
@@ -464,8 +474,8 @@ function ChallengeCard({ c, me, mine, other, busy, onRespond, onCancel }: {
   )
 }
 
-function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
-  friends: fr.Friend[]; preset: fr.Friend | null; mine: fr.FriendStats
+function NewChallenge({ friends, preset, onClose, onCreate }: {
+  friends: fr.Friend[]; preset: fr.Friend | null
   onClose: () => void; onCreate: (f: fr.Friend, m: ch.Metric, p: ch.PeriodKind) => Promise<string | null>
 }) {
   const [friend, setFriend] = useState<fr.Friend | null>(preset ?? (friends.length === 1 ? friends[0] : null))
@@ -474,7 +484,6 @@ function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const key = ch.periodKey(period)
-  const a = ch.metricValue(mine.periods?.[key], metric), b = ch.metricValue(friend?.stats?.periods?.[key], metric)
   const go = async () => {
     if (!friend) return
     setBusy(true); setErr('')
@@ -505,8 +514,8 @@ function NewChallenge({ friends, preset, mine, onClose, onCreate }: {
       <Seg label={t('Zeitraum', 'Period')} value={period} onChange={setPeriod}
         options={[{ value: 'week', label: t('Diese Woche', 'This week') }, { value: 'month', label: t('Dieser Monat', 'This month') }]} />
       <div className="fr-ch-now faint">
-        {ch.periodLabel(key)} · {t(`noch ${ch.daysLeft(key)} Tage`, `${ch.daysLeft(key)} days left`)}
-        {friend && <> · {t('Stand jetzt', 'Right now')}: <b>{ch.fmtMetric(metric, ch.lowerWins(metric) ? a : a ?? 0)}</b> : <b>{ch.fmtMetric(metric, b)}</b></>}
+        {friend ? t(`Startet an dem Tag, an dem ${friend.name} annimmt`, `Starts on the day ${friend.name} accepts`) : t('Startet an dem Tag, an dem dein Freund annimmt', 'Starts on the day your friend accepts')}
+        {' · '}{t(`läuft bis ${ch.lastDay(key)}`, `runs until ${ch.lastDay(key)}`)}
       </div>
       {err && <div className="hint" style={{ color: 'var(--danger)' }}><span>{err}</span></div>}
       <button className="btn btn-chrome btn-block" style={{ marginTop: 16 }} disabled={!friend || busy} onClick={go}>
