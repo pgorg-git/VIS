@@ -2360,3 +2360,13 @@ html[data-theme="light"] .medal.locked { opacity: .38; filter: grayscale(1); }
 .lic-list b { font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .lic-text { margin: 14px 0 0; max-height: 46vh; overflow: auto; font-size: 10.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: var(--text-2); background: rgba(var(--fg-rgb),.04); border-radius: 14px; padding: 12px; }
 .switch-glass * { transition-duration: .1s !important; }
+/* glows and glass canvases reach past the edge: never let that scroll a page sideways */
+.fullsheet-body, .sheet { overflow-x: hidden; }
+/* subscription page: features, then plans, each snaps in like the guide */
+.paywall .pw-snap { padding: 0; min-height: 0; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.pw-snap::-webkit-scrollbar { display: none; }
+.pw-page { min-height: 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; padding: 0 20px calc(var(--safe-bottom) + 16px); }
+.pw-page-plans { justify-content: center; padding-top: 26px; }
+.pw-h2 { margin: 0; text-align: center; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.pw-next { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: var(--text-2); }
+.pw-next .ob-scroll-hint { margin: 0; padding: 0; }
