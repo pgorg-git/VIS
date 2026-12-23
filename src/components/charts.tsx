@@ -28,6 +28,13 @@ function niceTicks(min: number, max: number, count = 4) {
   return ticks
 }
 
+/** at most three guide lines (bottom, middle, top); the scale itself stays the same */
+function guides(ticks: number[]) {
+  if (ticks.length <= 3) return ticks
+  const lo = ticks[0], hi = ticks[ticks.length - 1]
+  return [lo, (lo + hi) / 2, hi]
+}
+
 export interface Pt { x: number; y: number; note?: string }
 export interface Band { from: number; to: number; color: string }
 
@@ -53,6 +60,7 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
   const x0 = Math.min(...xs), x1 = Math.max(...xs)
   const ticks = niceTicks(Math.min(...ys), Math.max(...ys))
   const y0 = ticks[0], y1 = ticks[ticks.length - 1]
+  const lines = guides(ticks)
   const sx = (x: number) => L + ((x - x0) / (x1 - x0 || 1)) * (width - L - R)
   const sy = (y: number) => T + (1 - (y - y0) / (y1 - y0 || 1)) * (height - T - B)
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('')
@@ -89,9 +97,9 @@ export function LineChart({ points, height = 200, yFmt = (v) => String(Math.roun
         {bands.map((b, i) => (
           <rect key={i} x={sx(Math.max(b.from, x0))} y={T} width={Math.max(0, sx(Math.min(b.to, x1)) - sx(Math.max(b.from, x0)))} height={height - T - B} fill={b.color} opacity={0.1} />
         ))}
-        <g className="grid">{ticks.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
+        <g className="grid">{lines.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
         <g className="axis">
-          {ticks.map((t) => <text key={t} x={L - 8} y={sy(t) + 4} textAnchor="end">{yFmt(t)}</text>)}
+          {lines.map((t) => <text key={t} x={L - 8} y={sy(t) + 4} textAnchor="end">{yFmt(t)}</text>)}
           {xt.map((t, i) => <text key={i} x={sx(t)} y={height - 6} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}>{span > 200 * 864e5 ? monthLabel(new Date(t)) : shortDate(new Date(t).toISOString())}</text>)}
         </g>
         <path d={area} fill={`url(#${gid})`} />
@@ -170,6 +178,7 @@ export function BarChart({ bars, height = 160, yFmt = (v) => String(Math.round(v
   const anim = useBarTween(bars.map((b) => b.value), bars.map((b) => b.label).join('|'))
   const ticks = niceTicks(0, max, 3)
   const top = ticks[ticks.length - 1]
+  const lines = guides(ticks)
   const slot = (width - L - R) / Math.max(1, bars.length)
   const bw = Math.max(2, slot - 2)
   const sy = (v: number) => T + (1 - v / top) * (height - T - B)
@@ -179,9 +188,9 @@ export function BarChart({ bars, height = 160, yFmt = (v) => String(Math.round(v
   return (
     <div className="chart" ref={ref}>
       <svg height={height} onPointerLeave={() => setHover(null)}>
-        <g className="grid">{ticks.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
+        <g className="grid">{lines.map((t) => <line key={t} x1={L} x2={width - R} y1={sy(t)} y2={sy(t)} />)}</g>
         <g className="axis">
-          {ticks.map((t) => <text key={t} x={L - 6} y={sy(t) + 4} textAnchor="end">{yFmt(t)}</text>)}
+          {lines.map((t) => <text key={t} x={L - 6} y={sy(t) + 4} textAnchor="end">{yFmt(t)}</text>)}
           {bars.map((b, i) => (i % labelEvery === 0 ? <text key={i} x={L + i * slot + slot / 2} y={height - 6} textAnchor="middle">{b.label}</text> : null))}
         </g>
         {bars.map((b, i) => {
