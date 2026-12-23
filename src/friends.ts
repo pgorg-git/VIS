@@ -1,4 +1,4 @@
-import type { PeriodStats } from './challenges'
+import { periodOver, type PeriodStats } from './challenges'
 import { cleanFriendStats, cleanText } from './sanitize'
 import { getSession, hasConsent, supabase } from './cloud'
 
@@ -139,8 +139,8 @@ export async function incomingCount(): Promise<number> {
   if (!supabase || !s) return 0
   const [f, c, r] = await Promise.all([
     sb().from('friendships').select('id', { count: 'exact', head: true }).eq('addressee', s.user.id).eq('status', 'pending'),
-    sb().from('friend_challenges').select('id', { count: 'exact', head: true }).eq('opponent', s.user.id).eq('status', 'pending'),
+    sb().from('friend_challenges').select('period_key').eq('opponent', s.user.id).eq('status', 'pending'),
     sb().from('recipe_shares').select('id', { count: 'exact', head: true }).eq('receiver', s.user.id),
   ])
-  return (f.count ?? 0) + (c.count ?? 0) + (r.count ?? 0)
+  return (f.count ?? 0) + ((c.data ?? []) as { period_key: string }[]).filter((x) => !periodOver(x.period_key)).length + (r.count ?? 0)
 }

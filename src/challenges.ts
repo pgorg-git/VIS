@@ -69,8 +69,20 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export const periodKey = (kind: PeriodKind, d = new Date()) =>
   kind === 'week' ? `w:${weekKey(localIso(d).slice(0, 10))}` : `m:${d.getFullYear()}-${pad(d.getMonth() + 1)}`
 
+/**
+ * A challenge counts from the day it was accepted to the end of its week / month. Its
+ * numbers have their own key: 'w:2026-12-21@2026-12-22' (accepted on the first day: just the period).
+ */
+export function challengeKey(key: string, startedOn: string | null | undefined) {
+  if (!startedOn) return key
+  const [from, to] = periodRange(key)
+  return startedOn > from && startedOn < to ? `${key}@${startedOn}` : key
+}
+
 /** first day and the day after the last, YYYY-MM-DD */
 export function periodRange(key: string): [string, string] {
+  const at = key.indexOf('@')
+  if (at > 0) return [key.slice(at + 1), periodRange(key.slice(0, at))[1]]
   if (key.startsWith('w:')) {
     const s = new Date(key.slice(2) + 'T12:00:00')
     const e = new Date(s.getTime() + 7 * 864e5)
@@ -87,14 +99,19 @@ export function daysLeft(key: string, now = new Date()) {
 }
 export function periodLabel(key: string) {
   const [from, to] = periodRange(key)
-  if (key.startsWith('m:')) {
+  if (key.startsWith('m:') && !key.includes('@')) {
     const d = new Date(from + 'T12:00:00')
     return d.toLocaleDateString(t('de-AT', 'en-GB'), { month: 'long', year: 'numeric' })
   }
   const f = new Date(from + 'T12:00:00'), l = new Date(new Date(to + 'T12:00:00').getTime() - 864e5)
   const o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+  if (localIso(l).slice(0, 10) === from) return f.toLocaleDateString(t('de-AT', 'en-GB'), o)
   return `${f.toLocaleDateString(t('de-AT', 'en-GB'), o)} – ${l.toLocaleDateString(t('de-AT', 'en-GB'), o)}`
 }
+
+/** last day of a period, e.g. '27. Dez.' */
+export const lastDay = (key: string) => new Date(new Date(periodRange(key)[1] + 'T12:00:00').getTime() - 864e5)
+  .toLocaleDateString(t('de-AT', 'en-GB'), { day: 'numeric', month: 'short' })
 
 /** the periods friends can see: this and the 3 weeks before, this and the 2 months before */
 export function publishedKeys(now = new Date()) {
@@ -152,16 +169,21 @@ export function periodStats(
   out.volume = Math.round(out.volume)
   // score: the week score, for a month the average of its weeks (Mondays inside the month, up to now)
   const thisMonday = weekKey(localIso(now).slice(0, 10))
+  // started mid-week: the days of that week before the start don't count
+  const firstMonday = weekKey(from), partial = key.includes('@')
+  const counts = (d: string) => !partial || d < firstMonday || d >= from
+  const ws = partial ? workouts.filter((w) => counts(w.startedAt.slice(0, 10))) : workouts
+  const kg = partial ? weights.filter((w) => counts(w.date)) : weights
   const weeksAgo = (monday: string) => Math.round((new Date(thisMonday + 'T12:00:00').getTime() - new Date(monday + 'T12:00:00').getTime()) / (7 * 864e5))
   if (key.startsWith('w:')) {
-    const ago = weeksAgo(from)
-    if (ago >= 0) out.score = weekScore(workouts, progress, weights, phases, ago).score
+    const ago = weeksAgo(firstMonday)
+    if (ago >= 0) out.score = weekScore(ws, progress, kg, phases, ago).score
   } else {
     const scores: number[] = []
-    for (let d = new Date(from + 'T12:00:00'); localIso(d).slice(0, 10) < to; d = new Date(d.getTime() + 864e5)) {
+    for (let d = new Date((partial ? firstMonday : from) + 'T12:00:00'); localIso(d).slice(0, 10) < to; d = new Date(d.getTime() + 864e5)) {
       if (d.getDay() !== 1) continue
       const ago = weeksAgo(localIso(d).slice(0, 10))
-      if (ago >= 0) scores.push(weekScore(workouts, progress, weights, phases, ago).score)
+      if (ago >= 0) scores.push(weekScore(ws, progress, kg, phases, ago).score)
     }
     out.score = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0
   }
@@ -176,6 +198,7 @@ export interface Challenge {
   opponent: string
   metric: Metric
   period: PeriodKind
+  /** once accepted with its start day, see challengeKey */
   periodKey: string
   status: 'pending' | 'active'
   createdAt: string
@@ -186,14 +209,33 @@ const sb = () => supabase!
 export async function myId() { return (await getSession())?.user.id ?? null }
 
 export async function loadChallenges(): Promise<Challenge[]> {
-  if (!supabase || !(await getSession())) return []
+  if (!supabase || !(await getSession())) { setChallengeKeys([]); return [] }
   const { data, error } = await sb().from('friend_challenges')
-    .select('id, creator, opponent, metric, period, period_key, status, created_at')
+    .select('id, creator, opponent, metric, period, period_key, status, created_at, started_on')
     .order('created_at', { ascending: false }).limit(60)
   if (error) throw new Error(error.message)
-  return ((data ?? []) as { id: number; creator: string; opponent: string; metric: Metric; period: PeriodKind; period_key: string; status: Challenge['status']; created_at: string }[])
-    .map((r) => ({ id: r.id, creator: r.creator, opponent: r.opponent, metric: r.metric, period: r.period, periodKey: r.period_key, status: r.status, createdAt: r.created_at }))
+  const list = ((data ?? []) as { id: number; creator: string; opponent: string; metric: Metric; period: PeriodKind; period_key: string; status: Challenge['status']; created_at: string; started_on: string | null }[])
+    .map((r) => ({ id: r.id, creator: r.creator, opponent: r.opponent, metric: r.metric, period: r.period, periodKey: challengeKey(r.period_key, r.started_on), status: r.status, createdAt: r.created_at }))
+    // an invitation nobody answered in time is gone
+    .filter((c) => c.status === 'active' || !periodOver(c.periodKey))
+  setChallengeKeys(list.filter((c) => c.status === 'active').map((c) => c.periodKey))
+  return list
 }
+
+// The periods of the own running challenges: published along with the weeks and months, so
+// both sides see numbers that count from the start day.
+const KEYS = 'vis.challengeKeys'
+let challengeKeys: string[] = (() => { try { const v = JSON.parse(localStorage.getItem(KEYS) ?? '[]'); return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : [] } catch { return [] } })()
+const keyListeners = new Set<() => void>()
+function setChallengeKeys(keys: string[]) {
+  const next = [...new Set(keys)].slice(0, 20)
+  if (next.join() === challengeKeys.join()) return
+  challengeKeys = next
+  try { localStorage.setItem(KEYS, JSON.stringify(next)) } catch { /* ignore */ }
+  keyListeners.forEach((f) => f())
+}
+export const getChallengeKeys = () => challengeKeys
+export function onChallengeKeys(f: () => void) { keyListeners.add(f); return () => { keyListeners.delete(f) } }
 
 /** returns 'sent', 'exists' (same duel already open), 'limit' or 'not_friends' */
 export async function createChallenge(opponent: string, metric: Metric, period: PeriodKind): Promise<string> {
