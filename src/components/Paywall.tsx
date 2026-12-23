@@ -266,7 +266,7 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
 
         <section className="pw-page pw-page-plans" ref={plansPage}>
         <h2 className="pw-h2">{t('Wähle dein Abo', 'Choose your plan')}</h2>
-        <Seg label={t('Abrechnung', 'Billing')} style={{ marginTop: 20 }} value={yearly ? 'y' : 'm'} onChange={(v) => { haptic(); setYearly(v === 'y') }}
+        <Seg label={t('Abrechnung', 'Billing')} className="pw-billing" value={yearly ? 'y' : 'm'} onChange={(v) => { haptic(); setYearly(v === 'y') }}
           options={[{ value: 'm', label: t('Monatlich', 'Monthly') }, { value: 'y', label: <>{t('Jährlich', 'Yearly')} <span className="pw-switch-save">−17 %</span></> }]} />
         <div className="pw-plans">
           {card('ultra')}
@@ -275,9 +275,9 @@ export function Paywall({ onClose, reason }: { onClose: () => void; reason?: str
         </div>
 
         {current === pick ? (
-          <button className="btn btn-chrome btn-block" style={{ marginTop: 18 }} disabled>{t('Dein aktueller Plan', 'Your current plan')}</button>
+          <button className="btn btn-chrome btn-block pw-cta" disabled>{t('Dein aktueller Plan', 'Your current plan')}</button>
         ) : (
-          <div style={{ marginTop: 18 }}>
+          <div className="pw-cta">
             <SlideConfirm key={pick} resetAfter={2200} onConfirm={() => haptic(true)}
               success={t('Kommt mit dem App-Store-Start', 'Coming with the App Store launch')}>
               {t(`${PLAN_TIER[pick].label} kaufen`, `Get ${PLAN_TIER[pick].label}`)}
