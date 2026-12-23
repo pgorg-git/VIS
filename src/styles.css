@@ -2347,3 +2347,10 @@ html[data-theme="light"] .stars svg.on { fill: #2c2c2e; filter: none; }
 html[data-theme="light"] .fr-avatar { background: linear-gradient(180deg, #ffffff, #e5e5ea); color: #1c1c1e; border-color: rgba(0,0,0,.1); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 html[data-theme="light"] .medal { filter: drop-shadow(0 5px 10px rgba(0,0,0,.18)); }
 html[data-theme="light"] .medal.locked { opacity: .38; filter: grayscale(1); }
+
+/* ---- Liquid Glass kit (components/glass.tsx) */
+.seg-glass > [data-glass-host] { display: flex; width: 100%; }
+.seg-glass [data-glass-host] > button, .seg-glass [data-glass-host] > [role="radio"] { flex: 1 1 0; min-width: 0; }
+.switch-glass { display: inline-flex; flex-shrink: 0; }
+.switch-glass label > span:not(:has(canvas)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.slide-glass > * { width: 100%; }

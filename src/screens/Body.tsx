@@ -17,6 +17,7 @@ import { minKcal, safeCtx } from '../safety'
 import { KcalFloorHint } from '../components/Checkin'
 import { calorieSteps, type Phase, type PhaseType, type WeightEntry } from '../types'
 import { phaseName } from './Home'
+import { Seg } from '../components/glass'
 
 const KG = Array.from({ length: 1201 }, (_, i) => Math.round((40 + i / 10) * 10) / 10)
 const RANGES = [
@@ -285,11 +286,8 @@ function PhaseSheet({ phase, isNew, onClose }: { phase: Phase; isNew: boolean; o
     <Sheet onClose={onClose}>
       <h3>{isNew ? tr('Neue Phase', 'New phase') : tr('Phase bearbeiten', 'Edit phase')}</h3>
       <label className="lbl">{tr('Ziel', 'Goal')}</label>
-      <div className="segmented">
-        {(['bulk', 'maintain', 'cut'] as PhaseType[]).map((t) => (
-          <button key={t} className={p.type === t ? 'on' : ''} onClick={() => setP({ ...p, type: t })}>{phaseName(t)}</button>
-        ))}
-      </div>
+      <Seg label={tr('Ziel', 'Goal')} value={p.type} onChange={(type) => setP({ ...p, type })}
+        options={(['bulk', 'maintain', 'cut'] as PhaseType[]).map((t) => ({ value: t, label: phaseName(t) }))} />
       <label className="lbl">Start</label>
       <input className="input" type="date" value={p.start} onChange={(e) => setP({ ...p, start: e.target.value })} />
       <label className="lbl">{tr('Kalorien pro Tag', 'Calories per day')}</label>

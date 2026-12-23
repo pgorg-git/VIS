@@ -1,0 +1,11 @@
+/* Tailwind only for the Liquid Glass kit (src/vendor/liquid-glass): its utilities, no reset,
+   and only classes found in the kit's files, so the app's own CSS stays as it is. */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./vendor/liquid-glass";
+/* the one class the app passes in (components/glass.tsx: the slide in VIS green) */
+@source inline("bg-[#2fbf74]");
+
+/* VIS is dark unless <html data-theme="light"> */
+@custom-variant dark (&:where(:root:not([data-theme=light]), :root:not([data-theme=light]) *));

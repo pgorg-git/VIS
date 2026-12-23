@@ -13,6 +13,7 @@ import { dateLabel, dayShort, durationLabel, e1rm, fmtInt, fmtKg, isRealSet, mon
 import { muscleLabel } from '../muscles'
 import { kcalTarget } from '../nutrition'
 import { useStore } from '../store'
+import { Seg } from '../components/glass'
 
 const RANGES = [
   { id: '3m', get label() { return tr('3 Monate', '3 months') }, get short() { return tr('3 Monate', '3 months') }, days: 91 },
@@ -347,11 +348,8 @@ export function Stats() {
           <Kpi label={tr('Pro Workout', 'Per workout')} value={prog.per} fmt={(v) => dec(v, 1)} sub={tr('Rek. + Fort.', 'Rec. + prog.')} small />
         </div>
         <div className="card" style={{ marginTop: 12 }}>
-          <div className="segmented" style={{ marginBottom: 10 }}>
-            <button className={pmode === 'both' ? 'on' : ''} onClick={() => setPmode('both')}>{tr('Beides', 'Both')}</button>
-            <button className={pmode === 'pr' ? 'on' : ''} onClick={() => setPmode('pr')}>{tr('Rekorde', 'Records')}</button>
-            <button className={pmode === 'up' ? 'on' : ''} onClick={() => setPmode('up')}>{tr('Fortschritte', 'Progress')}</button>
-          </div>
+          <Seg label={tr('Anzeige', 'Show')} style={{ marginBottom: 10 }} value={pmode} onChange={setPmode}
+            options={[{ value: 'both', label: tr('Beides', 'Both') }, { value: 'pr', label: tr('Rekorde', 'Records') }, { value: 'up', label: tr('Fortschritte', 'Progress') }]} />
           <BarChart
             bars={weekly.map((w) => {
               const p = prog.perWeek.get(w.key) ?? { prs: 0, ups: 0 }

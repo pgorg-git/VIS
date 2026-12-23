@@ -23,5 +23,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // the Liquid Glass kit is copied as it is; only the parts the app imports are compiled
+  "exclude": ["src/vendor/liquid-glass/index.ts", "src/vendor/liquid-glass/glass-select.tsx", "src/vendor/liquid-glass/glass-sweep.ts", "src/vendor/liquid-glass/glass-wave-*.ts", "src/vendor/liquid-glass/glass-action-button.tsx"]
 }
