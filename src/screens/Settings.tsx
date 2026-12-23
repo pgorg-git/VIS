@@ -288,6 +288,15 @@ export function Settings({ toast }: { toast: (t: string) => void }) {
             </span>
             <Icon.chevron />
           </button>
+          {plan?.plan === 'dev' && (
+            <button className="card subtle-link" onClick={() => { haptic(); openPaywall() }}>
+              <span style={{ flex: 1 }}>
+                {t('Abo-Seite ansehen', 'View the subscription page')}
+                <span className="faint" style={{ display: 'block', fontSize: 12 }}>{t('Nur für Entwickler: so sehen andere die Paywall', 'Developers only: the paywall as others see it')}</span>
+              </span>
+              <Icon.chevron />
+            </button>
+          )}
           <FeedbackCard toast={toast} />
           <div className="section-title"><h2>{t('Rechtliches', 'Legal')}</h2></div>
           <div className="card set-menu">
