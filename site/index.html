@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FGyW3D3Cjo0V07H56qvZmYyBlhUZ0C49Z0dYjfKizA4=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://ozqfysoucrowkrjapmmn.supabase.co wss://ozqfysoucrowkrjapmmn.supabase.co https://world.openfoodfacts.org https://search.openfoodfacts.org; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- "black", not "black-translucent": the translucent bar makes iOS shrink the
+         viewport, which left a black strip under the tab bar -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <script>
+      // light mode: iOS reads the status bar colour when the home-screen app starts, so set
+      // it here, before anything else (white bar with dark text instead of the black strip)
+      // never inside someone else's frame (clickjacking); GitHub Pages can't send X-Frame-Options
+      // (browsers block the redirect without an error, so the page also hides itself)
+      if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(window.self.location.href) } catch (e) {} }
+      try { if (localStorage.getItem('vis.theme') === 'light') { document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default'); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff') } } catch (e) {}
+    </script>
+    <meta name="apple-mobile-web-app-title" content="VIS" />
+    <!-- icon file names carry a version so iOS cannot keep showing a cached old icon -->
+    <link rel="icon" type="image/png" href="./favicon-64-v5.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-v5.png" />
+    <title>VIS</title>
+    <script type="module" crossorigin src="./assets/main-BtiW17qT.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/styles-BzR7Ga0Z.js">
+    <link rel="stylesheet" crossorigin href="./assets/styles-2GgPii-p.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-DjsoLgZu.css">
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
