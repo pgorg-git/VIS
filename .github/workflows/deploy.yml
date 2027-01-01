@@ -1,3 +1,4 @@
+# Comes from VIS-app (scripts/pages-deploy.yml): change it there, every publish copies it over.
 name: Deploy to GitHub Pages
 
 # Hosts the finished app in site/. Do not rename this repo or make it private:
@@ -21,12 +22,28 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url || steps.third.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: test -s site/index.html && test -s site/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - id: deployment
+      # GitHub sometimes doesn't list the upload yet a second later ("No artifacts named
+      # github-pages were found"): wait a moment, then try up to three times. Only a third
+      # failure counts as failed and sends an email.
+      - run: sleep 8
+      - id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.first.outcome == 'failure'
+        run: sleep 20
+      - id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.second.outcome == 'failure'
+        run: sleep 60
+      - id: third
+        if: steps.second.outcome == 'failure'
         uses: actions/deploy-pages@v4
